@@ -6,8 +6,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -34,14 +36,19 @@ sealed class CarouselItem {
 fun PaletteCarousel(
     items: List<CarouselItem>,
     modifier: Modifier = Modifier,
-    itemWidthFraction: Float = 0.6f, // width as fraction of screen
-    spacing: Dp = 16.dp // space between items
+    itemWidthFraction: Float = 0.6f,
+    spacing: Dp = 16.dp
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+    val listState = rememberLazyListState()
+    val flingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
+
     LazyRow(
+        state = listState,
         modifier = modifier,
         contentPadding = PaddingValues(horizontal = spacing),
-        horizontalArrangement = Arrangement.spacedBy(spacing)
+        horizontalArrangement = Arrangement.spacedBy(spacing),
+        flingBehavior = flingBehavior,
     ) {
         itemsIndexed(items) { _, item ->
             val boxHeight = when (item) {
