@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.cs346.palette.R
+import com.cs346.palette.components.CarouselItem
 import com.cs346.palette.components.DisplayPage
 import com.cs346.palette.components.PaletteCarousel
 import com.cs346.palette.components.PaletteCarouselSection
@@ -26,18 +27,18 @@ import com.cs346.palette.components.PaletteCarouselSection
 @Preview(showBackground = true)
 fun Palettes() {
     val yourPalettes = listOf(
-        R.drawable.palette5,
-        R.drawable.palette6,
-        R.drawable.palette7,
-        R.drawable.palette8,
-        R.drawable.palette9,
+        CarouselItem.ImageItem(R.drawable.palette5),
+        CarouselItem.ImageItem(R.drawable.palette6),
+        CarouselItem.ImageItem(R.drawable.palette7),
+        CarouselItem.ImageItem(R.drawable.palette8),
+        CarouselItem.ImageItem(R.drawable.palette9),
     )
 
     val ourPalettes = listOf(
-        R.drawable.palette1,
-        R.drawable.palette2,
-        R.drawable.palette3,
-        R.drawable.palette4,
+        CarouselItem.ImageItem(R.drawable.palette1),
+        CarouselItem.ImageItem(R.drawable.palette2),
+        CarouselItem.ImageItem(R.drawable.palette3),
+        CarouselItem.ImageItem(R.drawable.palette4),
     )
 
     DisplayPage("Palettes") {

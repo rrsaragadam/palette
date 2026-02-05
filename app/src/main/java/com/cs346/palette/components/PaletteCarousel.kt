@@ -6,6 +6,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -19,34 +21,60 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import kotlin.math.absoluteValue
 
-@OptIn(ExperimentalMaterial3Api::class)
+
+sealed class CarouselItem {
+    data class ImageItem(val resId: Int) : CarouselItem()
+    data class OutfitItem(val content: @Composable () -> Unit) : CarouselItem()
+}
+
 @Composable
 fun PaletteCarousel(
-    images: List<Int>,
-    modifier: Modifier = Modifier
+    items: List<CarouselItem>,
+    modifier: Modifier = Modifier,
+    itemWidthFraction: Float = 0.6f, // width as fraction of screen
+    spacing: Dp = 16.dp // space between items
 ) {
-    HorizontalUncontainedCarousel(
-        state = rememberCarouselState { images.size },
+    val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+    LazyRow(
         modifier = modifier,
-        itemWidth = LocalConfiguration.current.screenWidthDp.dp * 0.6f
-    ) { i ->
-        Box(
-            modifier = Modifier
-                .height(220.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color.White),
-            contentAlignment = Alignment.Center
-        ) {
-            Image(
-                painter = painterResource(id = images[i]),
-                contentDescription = null,
-                contentScale = ContentScale.Fit,
+        contentPadding = PaddingValues(horizontal = spacing),
+        horizontalArrangement = Arrangement.spacedBy(spacing)
+    ) {
+        itemsIndexed(items) { _, item ->
+            val boxHeight = when (item) {
+                is CarouselItem.ImageItem -> 220.dp
+                is CarouselItem.OutfitItem -> 400.dp
+            }
+
+            Box(
                 modifier = Modifier
-                    .fillMaxHeight()
-                    .aspectRatio(1f, matchHeightConstraintsFirst = true)
-            )
+                    .width(screenWidth * itemWidthFraction)
+                    .height(boxHeight)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color.White),
+                contentAlignment = Alignment.Center
+            ) {
+                when (item) {
+                    is CarouselItem.ImageItem -> {
+                        Image(
+                            painter = painterResource(id = item.resId),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .aspectRatio(1f, matchHeightConstraintsFirst = true)
+                        )
+                    }
+                    is CarouselItem.OutfitItem -> {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            item.content()
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -54,7 +82,7 @@ fun PaletteCarousel(
 @Composable
 fun PaletteCarouselSection(
     title: String,
-    images: List<Int>
+    items: List<CarouselItem>
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -63,7 +91,7 @@ fun PaletteCarouselSection(
     ) {
         Text(title, style = androidx.compose.material.MaterialTheme.typography.h5)
         PaletteCarousel(
-            images = images,
+            items = items,
             modifier = Modifier
                 .fillMaxWidth()
         )

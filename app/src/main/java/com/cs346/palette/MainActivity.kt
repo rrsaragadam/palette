@@ -20,12 +20,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.cs346.palette.ui.theme.PaletteTheme
+import com.cs346.palette.views.Outfits
 import com.cs346.palette.views.Palettes
 import com.cs346.palette.views.Wardrobe
 
 @Composable
 fun DevNavBar() {
     var currentScreen by remember { mutableStateOf("Wardrobe") }
+
+    @Composable
+    fun navbarButton(name: String) {
+        Button(onClick = { currentScreen = name }) {
+            Text(name)
+        }
+    }
 
     Column {
         // Navbar
@@ -36,18 +44,16 @@ fun DevNavBar() {
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            Button(onClick = { currentScreen = "Wardrobe" }) {
-                Text("Wardrobe")
-            }
-            Button(onClick = { currentScreen = "Palettes" }) {
-                Text("Palettes")
-            }
+            navbarButton("Palettes")
+            navbarButton("Outfits")
+            navbarButton("Wardrobe")
         }
 
         // Display current screen
         when (currentScreen) {
             "Wardrobe" -> Wardrobe()
             "Palettes" -> Palettes()
+            "Outfits" -> Outfits()
         }
     }
 }
