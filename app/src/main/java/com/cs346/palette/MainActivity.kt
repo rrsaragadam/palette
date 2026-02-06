@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.cs346.palette.ui.theme.PaletteTheme
+import com.cs346.palette.views.CreatorModal
 import com.cs346.palette.views.Outfits
 import com.cs346.palette.views.Palettes
 import com.cs346.palette.views.Wardrobe
@@ -44,16 +45,23 @@ fun DevNavBar() {
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            navbarButton("Palettes")
-            navbarButton("Outfits")
-            navbarButton("Wardrobe")
+            navbarButton("P")
+            navbarButton("O")
+            navbarButton("W")
+            navbarButton("CM")
         }
 
         // Display current screen
         when (currentScreen) {
-            "Wardrobe" -> Wardrobe()
-            "Palettes" -> Palettes()
-            "Outfits" -> Outfits()
+            "W" -> Wardrobe()
+            "P" -> Palettes()
+            "O" -> Outfits()
+            "CM" -> CreatorModal("Hats", listOf(
+                R.drawable.hat1,
+                R.drawable.hat2,
+                R.drawable.hat3,
+                R.drawable.hat4,
+            ))
         }
     }
 }
