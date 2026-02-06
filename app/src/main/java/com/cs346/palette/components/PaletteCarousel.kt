@@ -1,5 +1,6 @@
 package com.cs346.palette.components
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -32,23 +33,25 @@ sealed class CarouselItem {
     data class OutfitItem(val content: @Composable () -> Unit) : CarouselItem()
 }
 
+@SuppressLint("ConfigurationScreenWidthHeight")
 @Composable
 fun PaletteCarousel(
     items: List<CarouselItem>,
     modifier: Modifier = Modifier,
-    itemWidthFraction: Float = 0.6f,
     spacing: Dp = 16.dp
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
+    val sidePadding = screenWidth / 4
+
     val listState = rememberLazyListState()
     val flingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
 
     LazyRow(
         state = listState,
         modifier = modifier,
-        contentPadding = PaddingValues(horizontal = spacing),
+        contentPadding = PaddingValues(horizontal = sidePadding),
         horizontalArrangement = Arrangement.spacedBy(spacing),
-        flingBehavior = flingBehavior,
+        flingBehavior = flingBehavior
     ) {
         itemsIndexed(items) { _, item ->
             val boxHeight = when (item) {
@@ -58,7 +61,6 @@ fun PaletteCarousel(
 
             Box(
                 modifier = Modifier
-                    .width(screenWidth * itemWidthFraction)
                     .height(boxHeight)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color.White),
@@ -76,9 +78,7 @@ fun PaletteCarousel(
                         )
                     }
                     is CarouselItem.OutfitItem -> {
-                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            item.content()
-                        }
+                        item.content()
                     }
                 }
             }
