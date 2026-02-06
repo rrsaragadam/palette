@@ -41,8 +41,10 @@ fun Palettes() {
         CarouselItem.ImageItem(R.drawable.palette4),
     )
 
+    val clickableOptions = listOf("Blacklist", "Favourite")
+
     DisplayPage("Palettes") {
-        PaletteCarouselSection("Your Palettes", yourPalettes)
-        PaletteCarouselSection("Our Palettes", ourPalettes)
+        PaletteCarouselSection("Your Palettes", yourPalettes, clickableOptions)
+        PaletteCarouselSection("Our Palettes", ourPalettes, clickableOptions)
     }
 }

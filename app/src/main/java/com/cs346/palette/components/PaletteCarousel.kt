@@ -7,12 +7,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.DropdownMenu
+import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Text
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.carousel.HorizontalUncontainedCarousel
@@ -37,6 +41,7 @@ sealed class CarouselItem {
 @Composable
 fun PaletteCarousel(
     items: List<CarouselItem>,
+    clickableOptions: List<String>,
     modifier: Modifier = Modifier,
     spacing: Dp = 16.dp
 ) {
@@ -54,6 +59,8 @@ fun PaletteCarousel(
         flingBehavior = flingBehavior
     ) {
         itemsIndexed(items) { _, item ->
+            var expanded by remember { mutableStateOf(false) }
+
             val boxHeight = when (item) {
                 is CarouselItem.ImageItem -> 220.dp
                 is CarouselItem.OutfitItem -> 400.dp
@@ -63,9 +70,11 @@ fun PaletteCarousel(
                 modifier = Modifier
                     .height(boxHeight)
                     .clip(RoundedCornerShape(12.dp))
-                    .background(Color.White),
+                    .background(Color.White)
+                    .clickable { expanded = true },
                 contentAlignment = Alignment.Center
             ) {
+
                 when (item) {
                     is CarouselItem.ImageItem -> {
                         Image(
@@ -81,6 +90,20 @@ fun PaletteCarousel(
                         item.content()
                     }
                 }
+
+                DropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false }
+                ) {
+                    clickableOptions.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(option) },
+                            onClick = {
+                                expanded = false
+                            }
+                        )
+                    }
+                }
             }
         }
     }
@@ -89,7 +112,8 @@ fun PaletteCarousel(
 @Composable
 fun PaletteCarouselSection(
     title: String,
-    items: List<CarouselItem>
+    items: List<CarouselItem>,
+    clickableOptions: List<String> = listOf("Edit", "Delete"),
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -99,6 +123,7 @@ fun PaletteCarouselSection(
         Text(title, style = androidx.compose.material.MaterialTheme.typography.h5)
         PaletteCarousel(
             items = items,
+            clickableOptions = clickableOptions,
             modifier = Modifier
                 .fillMaxWidth()
         )

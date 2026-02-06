@@ -18,7 +18,7 @@ fun CreatorModal(clothingItemName: String, items: List<Int>) {
     )
 
     Column {
-        PaletteCarouselSection(clothingItemName, items.map { item -> CarouselItem.ImageItem(item) })
-        PaletteCarouselSection("Palettes", palettes)
+        PaletteCarouselSection(clothingItemName, items.map { item -> CarouselItem.ImageItem(item) }, listOf())
+        PaletteCarouselSection("Palettes", palettes, listOf())
     }
 }

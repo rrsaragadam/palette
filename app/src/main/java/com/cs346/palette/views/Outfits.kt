@@ -70,6 +70,9 @@ fun Outfits() {
     )
 
     DisplayPage("Outfits") {
-        PaletteCarouselSection("Your Outfits", outfits)
+        PaletteCarouselSection(
+            "Your Outfits",
+            outfits,
+            listOf("Wear", "Favourite", "Edit", "Delete"))
     }
 }
