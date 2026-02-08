@@ -17,13 +17,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.cs346.palette.ui.theme.PaletteTheme
+
+// All the views
 import com.cs346.palette.views.CreatorModal
 import com.cs346.palette.views.Outfits
 import com.cs346.palette.views.Palettes
 import com.cs346.palette.views.Wardrobe
+// importing camera
+import com.cs346.palette.views.WardrobeCameraScreen
+
+// importing create page
+import com.cs346.palette.views.WardrobeCreatorScreen
+
 
 @Composable
 fun DevNavBar() {
@@ -72,7 +79,12 @@ class MainActivity : ComponentActivity() {
 //        enableEdgeToEdge()
         setContent {
             PaletteTheme {
-                DevNavBar()
+//                DevNavBar()
+//                WardrobeCreatorScreen()
+//                WardrobeCameraScreen()
+//                Outfits()
+//                Palettes()
+//                Wardrobe()
             }
         }
     }
