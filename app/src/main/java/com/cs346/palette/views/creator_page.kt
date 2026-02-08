@@ -1,6 +1,6 @@
 // FOR DEMO
 
-package com.cs346.palette.page_b
+package com.cs346.palette.views
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image

@@ -1,9 +1,10 @@
-package com.cs346.palette.page_b
+package com.cs346.palette.views
 
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.view.Surface
+import android.view.ViewGroup
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.core.AspectRatio
@@ -35,8 +36,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
-import android.view.ViewGroup
-
+import androidx.compose.ui.draw.clipToBounds
 
 @Composable
 // top 70% is camera
@@ -87,7 +87,8 @@ fun WardrobeCameraScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .weight(0.70f),
+                .weight(0.70f)
+                .clipToBounds(), // ✅ keep preview from drawing weird/outside bounds
             contentAlignment = Alignment.Center
         ) {
             // xx For previewing in android studio
@@ -258,11 +259,14 @@ private fun CameraPreview(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
-            implementationMode = PreviewView.ImplementationMode.PERFORMANCE
+
+            // ✅ COMPATIBLE fixes the "tiny preview stuck top-left" issue on some emulators/devices
+            // PERFORMANCE uses SurfaceView and can behave weird with scaling inside Compose layouts
+            implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+
             scaleType = PreviewView.ScaleType.FILL_CENTER
         }
     }
-
 
     val cameraProviderFuture = remember { ProcessCameraProvider.getInstance(context) }
 
@@ -287,7 +291,7 @@ private fun CameraPreview(
 
     AndroidView(
         factory = { previewView },
-        modifier = modifier
+        modifier = modifier.fillMaxSize()
     )
 }
 
@@ -304,7 +308,6 @@ private suspend fun <T> ListenableFuture<T>.await(context: Context): T =
             ContextCompat.getMainExecutor(context)
         )
     }
-
 
 // xx Android Studio preview only.
 // Not used at runtime. Safe to delete if not using android studio

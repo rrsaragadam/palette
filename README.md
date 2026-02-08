@@ -1,6 +1,6 @@
 # cs346_mywardrobe
 
-My-Wardrobe
+Palette
 An app to collate your personal clothing wardrobe for easy access.
 
 Team 102-05
