@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Camera
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.ui.graphics.vector.ImageVector
 
 // This class defines the "Address" for each page
@@ -17,4 +18,6 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
     object Camera : Screen("camera", "Camera", Icons.Filled.Camera)
 
     object OutfitCreator : Screen("outfit_creator", "Outfit Creator", Icons.Filled.Add)
+
+    object PaletteCreator : Screen("palette_creator", "Palette Creator", Icons.Filled.Add)
 }

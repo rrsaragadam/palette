@@ -130,6 +130,11 @@ fun MainApp() {
                     }
                 )
             }
+
+            composable(Screen.PaletteCreator.route) {
+                // todo : Once we merge Gian's code this is where you put the composable, i've put the outfit
+            //  selector here as a place holder
+            }
         }
 
         creatorModalSlot?.let { slot ->
