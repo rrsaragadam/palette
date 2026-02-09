@@ -121,9 +121,14 @@ fun MainApp() {
             }
 
             composable(Screen.OutfitCreator.route) {
-                WardrobeCreatorScreen(onPickSlot = { slot ->
-                    creatorModalSlot = slot
-                })
+                WardrobeCreatorScreen(
+                    onPickSlot = { slot ->
+                        creatorModalSlot = slot
+                    },
+                    onSave = {
+                        navController.navigate(Screen.Wardrobe.route)
+                    }
+                )
             }
         }
 
