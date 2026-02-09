@@ -5,6 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -16,7 +19,9 @@ import androidx.navigation.NavHostController
 import com.cs346.palette.R
 import com.cs346.palette.components.CarouselItem
 import com.cs346.palette.components.DisplayPage
+import com.cs346.palette.components.FloatingTransitionButton
 import com.cs346.palette.components.PaletteCarouselSection
+import com.cs346.palette.components.Screen
 
 @Composable
 fun Wardrobe(navController: NavHostController) {
@@ -58,5 +63,9 @@ fun Wardrobe(navController: NavHostController) {
         PaletteCarouselSection("Shirts", shirts)
         PaletteCarouselSection("Pants", pants)
         PaletteCarouselSection("Shoes", shoes)
+    }
+
+    FloatingTransitionButton(Icons.Outlined.Add) {
+        navController.navigate(Screen.Camera.route)
     }
 }

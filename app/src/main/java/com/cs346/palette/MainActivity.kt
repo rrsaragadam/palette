@@ -1,6 +1,7 @@
 package com.cs346.palette
 
 import android.os.Bundle
+import android.os.Parcelable
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
@@ -8,6 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,47 +38,6 @@ import com.cs346.palette.views.WardrobeCameraScreen
 // importing create page
 import com.cs346.palette.views.WardrobeCreatorScreen
 
-@Composable
-fun DevNavBar() {
-    var currentScreen by remember { mutableStateOf("Wardrobe") }
-
-    @Composable
-    fun navbarButton(name: String) {
-        Button(onClick = { currentScreen = name }) {
-            Text(name)
-        }
-    }
-
-    Column {
-        // Navbar
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp)
-        ) {
-            navbarButton("P")
-            navbarButton("O")
-            navbarButton("W")
-            navbarButton("CM")
-        }
-
-        // Display current screen
-        when (currentScreen) {
-            "W" -> Wardrobe(navController = rememberNavController())
-            "P" -> Palettes(navController = rememberNavController())
-            "O" -> Outfits(navController = rememberNavController())
-            "CM" -> CreatorModal("Hats", listOf(
-                R.drawable.hat1,
-                R.drawable.hat2,
-                R.drawable.hat3,
-                R.drawable.hat4,
-            ))
-        }
-    }
-}
-
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -91,6 +53,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MainApp() {
     val navController = rememberNavController()
+    var creatorModalSlot by remember { mutableStateOf<OutfitSlot?>(null) };
 
     // Define the items you want in the bottom bar
     val bottomNavItems = listOf(
@@ -125,6 +88,7 @@ fun MainApp() {
                         }
                     )
                 }
+
             }
         }
     ) { innerPadding ->
@@ -149,6 +113,65 @@ fun MainApp() {
             composable(Screen.AddItem.route) {
                 pictureColourPickerScreen(navController)
             }
+
+            composable(Screen.Camera.route) {
+                WardrobeCameraScreen({
+                    navController.navigate(Screen.AddItem.route)
+                }, {})
+            }
+
+            composable(Screen.OutfitCreator.route) {
+                WardrobeCreatorScreen(
+                    onPickSlot = { slot ->
+                        creatorModalSlot = slot
+                    },
+                    onSave = {
+                        navController.navigate(Screen.Wardrobe.route)
+                    }
+                )
+            }
+
+            composable(Screen.PaletteCreator.route) {
+                // todo : Once we merge Gian's code this is where you put the composable, I've put the color picker here as a placeholder
+                pictureColourPickerScreen(navController)
+            }
         }
+
+        creatorModalSlot?.let { slot ->
+            val (clothingItemName, items) = when (slot) {
+                OutfitSlot.Head -> "Hats" to listOf(
+                    R.drawable.hat1,
+                    R.drawable.hat2,
+                    R.drawable.hat3,
+                    R.drawable.hat4,
+                )
+                OutfitSlot.Body -> "Shirts" to listOf(
+                    R.drawable.shirt1,
+                    R.drawable.shirt2,
+                    R.drawable.shirt3,
+                    R.drawable.shirt4,
+                    R.drawable.shirt5,
+                    R.drawable.shirt6,
+                )
+                OutfitSlot.LowerBody -> "Pants" to listOf(
+                    R.drawable.pants1,
+                    R.drawable.pants2,
+                    R.drawable.pants3,
+                    R.drawable.pants4,
+                    R.drawable.pants5,
+                )
+                OutfitSlot.Shoes -> "Shoes" to listOf(
+                    R.drawable.shoes1,
+                    R.drawable.shoes2,
+                    R.drawable.shoes3,
+                    R.drawable.shoes4,
+                )
+            }
+
+            CreatorModal(clothingItemName, items) {
+                creatorModalSlot = null
+            }
+        }
+
     }
 }
