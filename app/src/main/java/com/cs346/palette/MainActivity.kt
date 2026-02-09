@@ -149,6 +149,12 @@ fun MainApp() {
             composable(Screen.AddItem.route) {
                 pictureColourPickerScreen(navController)
             }
+
+            composable(Screen.Camera.route) {
+                WardrobeCameraScreen({
+                    navController.navigate(Screen.AddItem.route)
+                }, {})
+            }
         }
     }
 }

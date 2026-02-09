@@ -66,9 +66,6 @@ fun Wardrobe(navController: NavHostController) {
     }
 
     FloatingTransitionButton(Icons.Outlined.Add) {
-        navController.navigate(Screen.AddItem.route)
+        navController.navigate(Screen.Camera.route)
     }
-
-
-
 }
