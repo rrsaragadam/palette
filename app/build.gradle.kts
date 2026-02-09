@@ -66,4 +66,5 @@ dependencies {
     implementation("androidx.camera:camera-view:$cameraxVersion")
     implementation("androidx.compose.material:material-icons-extended")
 
+    implementation("com.github.skydoves:colorpicker-compose:1.0.8")
 }
