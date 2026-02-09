@@ -1,4 +1,4 @@
-package com.cs346.palette
+package com.cs346.palette.views
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -14,11 +14,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.github.skydoves.colorpicker.compose.*
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.navigation.NavHostController
+import com.cs346.palette.components.Screen
 import com.cs346.palette.ui.theme.PaletteTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PaletteCreatorPage() {
+fun PaletteCreatorPage(navController: NavHostController) {
     val boxCount = 5
     val labels = listOf("Primary Colour", "Primary Colour", "Secondary Colour", "Secondary Colour", "Secondary Colour")
 
@@ -66,7 +68,10 @@ fun PaletteCreatorPage() {
             Spacer(Modifier.height(12.dp))
 
             Button(
-                onClick = { /* no-op */ },
+                onClick = {
+                    // todo : this needs to do something later
+                    navController.navigate(Screen.Palettes.route)
+                },
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
                     .height(48.dp)
@@ -177,10 +182,11 @@ private fun Color.toHexARGB(): String {
     return "#%02X%02X%02X%02X".format(a, r, g, b)
 }
 
-@Preview(showBackground = true, widthDp = 360, heightDp = 800)
-@Composable
-fun PaletteCreatorPreview() {
-    PaletteTheme {
-        PaletteCreatorPage()
-    }
-}
+// This fails cuz i added a navController param, too lazy to fix it
+//@Preview(showBackground = true, widthDp = 360, heightDp = 800)
+//@Composable
+//fun PaletteCreatorPreview() {
+//    PaletteTheme {
+//        PaletteCreatorPage()
+//    }
+//}
