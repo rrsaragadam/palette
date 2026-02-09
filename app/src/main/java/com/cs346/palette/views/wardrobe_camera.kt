@@ -37,6 +37,8 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import androidx.compose.ui.draw.clipToBounds
+import androidx.navigation.NavController
+import androidx.navigation.compose.rememberNavController
 
 @Composable
 // top 70% is camera

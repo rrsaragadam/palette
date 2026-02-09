@@ -12,14 +12,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
 import com.cs346.palette.R
 import com.cs346.palette.components.CarouselItem
 import com.cs346.palette.components.DisplayPage
 import com.cs346.palette.components.PaletteCarouselSection
 
 @Composable
-@Preview(showBackground = true)
-fun Wardrobe() {
+fun Wardrobe(navController: NavHostController) {
     val hats = listOf(
         CarouselItem.ImageItem(R.drawable.hat1),
         CarouselItem.ImageItem(R.drawable.hat2),
