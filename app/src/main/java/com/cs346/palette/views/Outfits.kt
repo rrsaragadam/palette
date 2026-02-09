@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
 import com.cs346.palette.R
 import com.cs346.palette.components.CarouselItem
 import com.cs346.palette.components.DisplayPage
@@ -25,7 +26,7 @@ import com.cs346.palette.components.PaletteCarouselSection
 
 
 @Composable
-fun Outfits() {
+fun Outfits(navController: NavHostController) {
     val outfits = listOf(
         CarouselItem.OutfitItem {
             Outfit(
