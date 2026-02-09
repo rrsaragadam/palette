@@ -15,4 +15,6 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
     object Palettes : Screen("palettes", "Palettes", Icons.Filled.List)
     object AddItem : Screen("add_item", "Add Item", Icons.Filled.Add)
     object Camera : Screen("camera", "Camera", Icons.Filled.Camera)
+
+    object OutfitCreator : Screen("outfit_creator", "Outfit Creator", Icons.Filled.Add)
 }
