@@ -1,4 +1,4 @@
-package com.cs346.palette.views
+package com.cs346.palette
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -13,51 +13,61 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.github.skydoves.colorpicker.compose.*
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.graphics.luminance
 import androidx.navigation.NavHostController
 import com.cs346.palette.components.Screen
+import androidx.compose.ui.tooling.preview.Preview
 import com.cs346.palette.ui.theme.PaletteTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PaletteCreatorPage(navController: NavHostController) {
-    val boxCount = 5
-    val labels = listOf("Primary Colour", "Primary Colour", "Secondary Colour", "Secondary Colour", "Secondary Colour")
+    // BOX SETUP
+    val cardCount = 5 // to set the number of boxes
+    val labels = listOf(
+        "Primary Colour",
+        "Primary Colour",
+        "Secondary Colour",
+        "Secondary Colour",
+        "Secondary Colour") // to set the labels for each box, must match the # of boxes in boxCount
 
-    var colors by remember { mutableStateOf(List(boxCount) { Color(0xFFEDEDED) }) }
+    // so we can recompose the colour of the boxes
+    var colourCards by remember { mutableStateOf(List(cardCount) { Color.White }) }
 
-    var showPicker by remember { mutableStateOf(false) }
-    var activeIndex by remember { mutableStateOf(-1) }
+    // COLOUR PICKER SETUP
+    val controller = rememberColorPickerController() // holds the colour picker's selected colour
+    var showColourPicker by remember { mutableStateOf(false) } // is the picker showing right away? no.
+    var activeCard by remember { mutableIntStateOf(-1) } // tracks which box is clicked
 
-    val controller = rememberColorPickerController()
-
-    fun openPickerFor(index: Int) {
-        activeIndex = index
-        showPicker = true
-        controller.selectByColor(colors[index], fromUser = false)
+    // to help with activating the selected cards' colour picker
+    fun openColourPicker(cardNumber: Int) {
+        activeCard = cardNumber // which card is selected?
+        showColourPicker = true // reveal the modal
+        controller.selectByColor(colourCards[cardNumber], fromUser = false)
     }
 
-    Scaffold(
-        topBar = { CenterAlignedTopAppBar(title = { Text("Palette Creator") }) }
+    Scaffold( // using the standard screen structure provided here
+        topBar = { CenterAlignedTopAppBar(
+            title = { Text("Palette Creator")}) } // setting the title
     ) { padding ->
-
-        Column(
+        Column( // holds the colour cards and save button
             modifier = Modifier
-                .padding(padding)
                 .fillMaxSize()
+                .padding(padding)
                 .padding(16.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(10.dp) // space between colour cards
             ) {
-                labels.forEachIndexed { i, label ->
-                    ResponsiveColorCard(
+                // create the colour cards
+                labels.forEachIndexed { i, label -> // for each i in label...
+                    ColourCard(
                         label = label,
-                        color = colors[i],
-                        onClick = { openPickerFor(i) },
+                        color = colourCards[i],
+                        onClick = { openColourPicker(i) },
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
@@ -65,48 +75,51 @@ fun PaletteCreatorPage(navController: NavHostController) {
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(20.dp)) // space between colour cards and the "save" button
 
+            // SAVE BUTTON
             Button(
-                onClick = {
-                    // todo : this needs to do something later
-                    navController.navigate(Screen.Palettes.route)
-                },
+                onClick = { navController.navigate(Screen.Palettes.route) },
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
                     .height(48.dp)
                     .widthIn(min = 180.dp),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFFF6F6F6),
+                    containerColor = Color.White,
                     contentColor = Color.Black
                 ),
                 border = ButtonDefaults.outlinedButtonBorder
             ) {
-                Text("Save")
+                Text("Save Palette")
             }
         }
     }
 
-    if (showPicker && activeIndex in 0 until boxCount) {
+    // COLOUR PICKER MODAL
+    if (showColourPicker && activeCard in 0 until cardCount) { // if box is selected...
         AlertDialog(
-            onDismissRequest = { showPicker = false },
+            onDismissRequest = { showColourPicker = false },
             confirmButton = {
                 TextButton(
-                    onClick = {
+                    onClick = { // applying the colour change
                         val selected = controller.selectedColor.value
-                        colors = colors.toMutableList().also { it[activeIndex] = selected }
-                        showPicker = false
+                        colourCards = colourCards.toMutableList().also { it[activeCard] = selected }
+                        showColourPicker = false
                     }
                 ) { Text("Apply") }
             },
-            dismissButton = {
-                TextButton(onClick = { showPicker = false }) { Text("Cancel") }
+            dismissButton = { // exit with no saved changes
+                TextButton(
+                    onClick = {
+                        showColourPicker = false
+                    }
+                ) { Text("Cancel") }
             },
             title = { Text("Pick a color") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(
+                    Box( // box to preview colour from colour picker
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(44.dp)
@@ -114,6 +127,7 @@ fun PaletteCreatorPage(navController: NavHostController) {
                             .border(1.dp, Color.Black.copy(alpha = 0.2f), RoundedCornerShape(10.dp))
                     )
 
+                    // HUE/SATURATION/VALUE Picker
                     HsvColorPicker(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -121,6 +135,7 @@ fun PaletteCreatorPage(navController: NavHostController) {
                         controller = controller
                     )
 
+                    // BRIGHTNESS SLIDER
                     BrightnessSlider(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -128,7 +143,8 @@ fun PaletteCreatorPage(navController: NavHostController) {
                         controller = controller
                     )
 
-                    AlphaSlider(
+                    // OPACITY SLIDER
+                    AlphaSlider( // select opacity
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(28.dp),
@@ -141,52 +157,53 @@ fun PaletteCreatorPage(navController: NavHostController) {
 }
 
 @Composable
-private fun ResponsiveColorCard(
-    label: String,
-    color: Color,
-    onClick: () -> Unit,
+private fun ColourCard( // for storing the colour picker's selected values
+    label: String, // primary or secondary?
+    color: Color, // what colour fills this box
+    onClick: () -> Unit, // passing a lambda... what will happen on a box click?
     modifier: Modifier = Modifier
 ) {
-    val hex = color.toHexARGB()
+
+    // determines text colour based on luminance of colour (whether closer to black or white)
+    fun getTextColour(background: Color): Color {
+        // text = white if background dark, and text = black if background is light
+        return if (background.luminance() < 0.5f) Color.White else Color.Black
+    }
+
+    val hex = "#${color.value.toString().takeLast(6).uppercase()}" // for displaying hex value
     val shape = RoundedCornerShape(16.dp)
+    val textColor = getTextColour(color)
 
     Box(
         modifier = modifier
             .background(color, shape)
             .border(1.5.dp, Color.Black.copy(alpha = 0.15f), shape)
-            .clickable { onClick() }
+            .clickable { onClick() } // insert the ability to transition to the modal
             .padding(12.dp)
     ) {
-        Text(
+        Text( // primary + secondary colour label
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = Color.Black.copy(alpha = 0.78f),
+            color = textColor, // changes with luminance
             modifier = Modifier.align(Alignment.TopStart)
         )
 
-        Text(
+        Text( // hex code label
             text = hex,
             style = MaterialTheme.typography.labelLarge,
-            color = Color.Black.copy(alpha = 0.78f),
+            color = textColor, // changes with luminance
             textAlign = TextAlign.End,
             modifier = Modifier.align(Alignment.BottomEnd)
         )
     }
 }
 
-private fun Color.toHexARGB(): String {
-    val a = (alpha * 255f).toInt().coerceIn(0, 255)
-    val r = (red * 255f).toInt().coerceIn(0, 255)
-    val g = (green * 255f).toInt().coerceIn(0, 255)
-    val b = (blue * 255f).toInt().coerceIn(0, 255)
-    return "#%02X%02X%02X%02X".format(a, r, g, b)
+/*
+@Preview(showBackground = true, widthDp = 360, heightDp = 800)
+@Composable
+fun PaletteCreatorPreview() {WS
+    PaletteTheme {
+        PaletteCreatorPage()
+    }
 }
-
-// This fails cuz i added a navController param, too lazy to fix it
-//@Preview(showBackground = true, widthDp = 360, heightDp = 800)
-//@Composable
-//fun PaletteCreatorPreview() {
-//    PaletteTheme {
-//        PaletteCreatorPage()
-//    }
-//}
+*/
