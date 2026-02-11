@@ -7,6 +7,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.lazy.LazyRow
@@ -63,7 +64,7 @@ fun PaletteCarousel(
 
             val boxHeight = when (item) {
                 is CarouselItem.ImageItem -> 220.dp
-                is CarouselItem.OutfitItem -> 400.dp
+                is CarouselItem.OutfitItem -> 600.dp
             }
 
             Box(
@@ -71,6 +72,7 @@ fun PaletteCarousel(
                     .height(boxHeight)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color.White)
+                    .border(1.5.dp, MaterialTheme.colorScheme.onBackground, RoundedCornerShape(16.dp))
                     .clickable { expanded = true },
                 contentAlignment = Alignment.Center
             ) {

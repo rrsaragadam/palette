@@ -21,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -135,19 +136,21 @@ private fun CreatorHeaderSection(title: String, subtitle: String) {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
         tonalElevation = 2.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        color = MaterialTheme.colorScheme.secondary,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onBackground)
     ) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.background
             )
             Spacer(Modifier.height(2.dp))
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.background
             )
         }
     }
@@ -168,7 +171,8 @@ private fun TagsDropdownSection(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onBackground),
+        color = MaterialTheme.colorScheme.secondary
     ) {
         Column(Modifier.padding(12.dp)) {
             Text("Tags", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
@@ -179,7 +183,7 @@ private fun TagsDropdownSection(
                 Text(
                     "No tags selected.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.background
                 )
             } else {
                 Row(
@@ -216,9 +220,9 @@ private fun TagsDropdownSection(
                     onClick = { expanded = true },
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
                 ) {
-                    Text("Add tag", style = MaterialTheme.typography.labelLarge)
+                    Text("Add tag", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.background)
                     Spacer(Modifier.width(6.dp))
-                    Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = "Open tag menu")
+                    Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = "Open tag menu", tint = MaterialTheme.colorScheme.background)
                 }
 
                 DropdownMenu(
@@ -249,7 +253,7 @@ private fun TagsDropdownSection(
             Text(
                 "Select multiple tags to categorize the outfit.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.background
             )
         }
     }
@@ -276,7 +280,7 @@ private fun OutfitSlotCard(
             .height(size.height)
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(10.dp),
-        color = MaterialTheme.colorScheme.surface,
+        color = Color.White,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Image(
