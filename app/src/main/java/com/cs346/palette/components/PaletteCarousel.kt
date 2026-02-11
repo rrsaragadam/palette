@@ -64,7 +64,7 @@ fun PaletteCarousel(
 
             val boxHeight = when (item) {
                 is CarouselItem.ImageItem -> 220.dp
-                is CarouselItem.OutfitItem -> 400.dp
+                is CarouselItem.OutfitItem -> 600.dp
             }
 
             Box(
