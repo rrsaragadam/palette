@@ -115,7 +115,7 @@ fun WardrobeCameraScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(0.20f)
-                .background(MaterialTheme.colorScheme.surface),
+                .background(MaterialTheme.colorScheme.background),
         ) {
             // Flip icon (top-right)
             IconButton(
@@ -131,11 +131,12 @@ fun WardrobeCameraScreen(
                     .padding(12.dp)
                     .size(48.dp)
                     .background(
-                        MaterialTheme.colorScheme.surfaceVariant,
+                        MaterialTheme.colorScheme.onBackground,
                         RoundedCornerShape(14.dp)
                     )
             ) {
                 Icon(
+                    tint = MaterialTheme.colorScheme.background,
                     imageVector = Icons.Outlined.FlipCameraAndroid,
                     contentDescription = "Flip camera"
                 )
@@ -217,7 +218,7 @@ private fun TakePhotoButton(
         Text(
             text = "●",
             style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onPrimary,
+            color = MaterialTheme.colorScheme.background,
             textAlign = TextAlign.Center
         )
     }
@@ -231,7 +232,7 @@ private fun OpenGalleryBar(
 ) {
     Box(
         modifier = modifier
-            .background(MaterialTheme.colorScheme.tertiaryContainer)
+            .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -241,6 +242,7 @@ private fun OpenGalleryBar(
         ) {
             Text(
                 text = "Open Gallery",
+                color = MaterialTheme.colorScheme.background,
                 style = MaterialTheme.typography.titleMedium
             )
         }

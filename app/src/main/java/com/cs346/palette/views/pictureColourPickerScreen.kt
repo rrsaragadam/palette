@@ -35,7 +35,7 @@ fun pictureColourPickerScreen(navController: NavController) {
     var selectedCategory by remember { mutableStateOf("Sweater") }
 
     Scaffold(
-        containerColor = Color(0xFFF9FAFB) // Matches bg-gray-50
+        containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
         Column(
             modifier = Modifier
@@ -145,11 +145,11 @@ fun pictureColourPickerScreen(navController: NavController) {
                 },
                 modifier = Modifier.fillMaxWidth().height(56.dp),
                 shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF4F46E5))
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
             ) {
-                Text("Save Item", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text("Save Item", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.background)
                 Spacer(Modifier.width(8.dp))
-                Icon(Icons.Default.ArrowForward, null)
+                Icon(Icons.Default.ArrowForward, null, tint = MaterialTheme.colorScheme.background)
             }
         }
     }
