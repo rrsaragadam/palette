@@ -29,6 +29,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.cs346.palette.R
+import com.cs346.palette.components.AddPageTemplate
+import com.cs346.palette.components.Screen
 
 enum class OutfitSlot { Head, Body, LowerBody, Shoes }
 
@@ -56,6 +58,7 @@ fun WardrobeCreatorScreen(
     allTags: List<String> = listOf("Casual", "Formal", "Work", "Date", "Gym"),
     onPickSlot: (OutfitSlot) -> Unit = {},
     onOpenPalette: () -> Unit = {}, // xxx This is the palette function currently does nothing
+    onBack: () -> Unit,
     onSave: (OutfitDraft) -> Unit = {}
 ) {
     var selectedTags by rememberSaveable { mutableStateOf(setOf<String>()) }
@@ -70,90 +73,59 @@ fun WardrobeCreatorScreen(
 
     val pageScroll = rememberScrollState()
 
-    Scaffold { innerPadding ->
-        // Overlay container: content scrolls, floating buttons "levitate"
-        Box(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            // ===== Scrollable content =====
-            Column(
-                modifier = Modifier
+    AddPageTemplate(
+        title = "Outfit Creator",
+        onBack = { onBack() },
+        onSave = { onSave(OutfitDraft(tags = selectedTags)) },
+        content = {
+            // Overlay container: content scrolls, floating buttons "levitate"
+            Box(
+                modifier = modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp)
-                    .verticalScroll(pageScroll)
-                    // leave space so floating buttons don't cover last content
-                    .padding(bottom = 120.dp)
-            )	trigger@{
-                Spacer(Modifier.height(10.dp))
-
-                CreatorHeaderSection(
-                    title = "Creator",
-                    subtitle = "Build an outfit fast — pick items and save."
-                )
-
-                Spacer(Modifier.height(12.dp))
-
-                TagsDropdownSection(
-                    allTags = allTags,
-                    selectedTags = selectedTags,
-                    onAddTag = { tag -> selectedTags = selectedTags + tag },
-                    onRemoveTag = { tag -> selectedTags = selectedTags - tag }
-                )
-
-                Spacer(Modifier.height(16.dp))
-
-                // Slots (compact: no labels below each box, tighter spacing)
+            ) {
+                // ===== Scrollable content =====
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    OutfitSlotCard("Head", layoutSpec.head) { onPickSlot(OutfitSlot.Head) }
-                    OutfitSlotCard("Body", layoutSpec.body) { onPickSlot(OutfitSlot.Body) }
-                    OutfitSlotCard("Lower", layoutSpec.lower) { onPickSlot(OutfitSlot.LowerBody) }
-                    OutfitSlotCard("Shoes", layoutSpec.shoes) { onPickSlot(OutfitSlot.Shoes) }
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 16.dp)
+                        .verticalScroll(pageScroll)
+                        // leave space so floating buttons don't cover last content
+                        .padding(bottom = 120.dp)
+                )	trigger@{
+
+                    TagsDropdownSection(
+                        allTags = allTags,
+                        selectedTags = selectedTags,
+                        onAddTag = { tag -> selectedTags = selectedTags + tag },
+                        onRemoveTag = { tag -> selectedTags = selectedTags - tag }
+                    )
+
+                    Spacer(Modifier.height(16.dp))
+
+                    // Slots (compact: no labels below each box, tighter spacing)
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutfitSlotCard("Head", layoutSpec.head) { onPickSlot(OutfitSlot.Head) }
+                        OutfitSlotCard("Body", layoutSpec.body) { onPickSlot(OutfitSlot.Body) }
+                        OutfitSlotCard("Lower", layoutSpec.lower) { onPickSlot(OutfitSlot.LowerBody) }
+                        OutfitSlotCard("Shoes", layoutSpec.shoes) { onPickSlot(OutfitSlot.Shoes) }
+                    }
+
+                    Spacer(Modifier.height(16.dp))
                 }
 
-                Spacer(Modifier.height(16.dp))
+                // ===== Floating buttons (no frame, no bar) =====
+                CreatorFloatingActions(
+                    saveEnabled = selectedTags.isNotEmpty(),
+                    onSaveClick = { onSave(OutfitDraft(tags = selectedTags)) },
+                    onPaletteClick = onOpenPalette
+                )
             }
-
-            // ===== Floating buttons (no frame, no bar) =====
-            CreatorFloatingActions(
-                saveEnabled = selectedTags.isNotEmpty(),
-                onSaveClick = { onSave(OutfitDraft(tags = selectedTags)) },
-                onPaletteClick = onOpenPalette
-            )
         }
-    }
-}
-
-@Composable
-// Top card with title and subtitle
-private fun CreatorHeaderSection(title: String, subtitle: String) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        tonalElevation = 2.dp,
-        color = MaterialTheme.colorScheme.secondary,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onBackground)
-    ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.background
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.background
-            )
-        }
-    }
+    )
 }
 
 @Composable
@@ -334,6 +306,7 @@ private fun CreatorFloatingActions(
     }
 }
 
+/*
 @Preview(showBackground = true, widthDp = 380, heightDp = 820)
 @Composable
 private fun WardrobeCreatorPreview() {
@@ -341,3 +314,4 @@ private fun WardrobeCreatorPreview() {
         WardrobeCreatorScreen()
     }
 }
+*/

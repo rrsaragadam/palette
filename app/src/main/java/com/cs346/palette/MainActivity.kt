@@ -125,12 +125,16 @@ fun MainApp() {
                     onPickSlot = { slot ->
                         creatorModalSlot = slot
                     },
+
+                    onBack = {navController.navigate(Screen.Outfits.route)},
+
                     // Opens the palette
                     onOpenPalette = {
                         navController.navigate(Screen.PaletteSelector.route)
                     },
+                    
                     onSave = {
-                        navController.navigate(Screen.Wardrobe.route)
+                        navController.navigate(Screen.Outfits.route)
                     }
                 )
             }
