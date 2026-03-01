@@ -9,7 +9,7 @@ import java.util.UUID
  * LLC -> Lazy Load Capable.
  */
 interface OutfitRepository {
-    enum class SortableAttribute { }
+    enum class SortableAttribute { META_NAME, META_OCCASION }
 
     /**
      * Retrieves a range of clothing items with optional sorting and filtering.
