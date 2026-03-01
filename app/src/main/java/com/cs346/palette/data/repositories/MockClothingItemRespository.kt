@@ -1,0 +1,133 @@
+package com.cs346.palette.data.repositories
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.util.Base64
+import com.cs346.palette.domain.ClothingItem
+import com.cs346.palette.domain.ClothingItemRepository
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.util.UUID
+import kotlin.math.min
+
+
+class MockClothingItemRepository(private val context: Context) : ClothingItemRepository {
+
+    private val items = mutableListOf<ClothingItem>()
+
+    init {
+        items.addAll(
+            listOf(
+                ClothingItem(UUID.randomUUID(), "green_sweater.jpg", 0xFF00FF00L, mapOf("favourite" to "true", "category" to "shirt")),
+                ClothingItem(UUID.randomUUID(), "hat.png", 0xFF000000L, mapOf("favourite" to "false", "category" to "hat")),
+                ClothingItem(UUID.randomUUID(), "hat1.webp", 0xFFFF0000L, mapOf("favourite" to "true", "category" to "hat")),
+                ClothingItem(UUID.randomUUID(), "hat2.jpg", 0xFF0000FFL, mapOf("favourite" to "false", "category" to "hat")),
+                ClothingItem(UUID.randomUUID(), "hat3.jpg", 0xFF00FF00L, mapOf("favourite" to "true", "category" to "hat")),
+                ClothingItem(UUID.randomUUID(), "hat4.jpg", 0xFFFFFF00L, mapOf("favourite" to "false", "category" to "hat")),
+                ClothingItem(UUID.randomUUID(), "hat5.webp", 0xFF0000FFL, mapOf("favourite" to "true", "category" to "hat")),
+                ClothingItem(UUID.randomUUID(), "hat6.webp", 0xFF000000L, mapOf("favourite" to "false", "category" to "hat")),
+                ClothingItem(UUID.randomUUID(), "jean.png", 0xFF0000FFL, mapOf("favourite" to "true", "category" to "pants")),
+                ClothingItem(UUID.randomUUID(), "pants1.png", 0xFF0000FFL, mapOf("favourite" to "true", "category" to "pants")),
+                ClothingItem(UUID.randomUUID(), "pants2.png", 0xFF000000L, mapOf("favourite" to "false", "category" to "pants")),
+                ClothingItem(UUID.randomUUID(), "pants3.jpg", 0xFFFF0000L, mapOf("favourite" to "true", "category" to "pants")),
+                ClothingItem(UUID.randomUUID(), "pants4.png", 0xFF00FF00L, mapOf("favourite" to "false", "category" to "pants")),
+                ClothingItem(UUID.randomUUID(), "pants5.jpg", 0xFF0000FFL, mapOf("favourite" to "true", "category" to "pants")),
+                ClothingItem(UUID.randomUUID(), "shirt.png", 0xFFFFFFFFL, mapOf("favourite" to "true", "category" to "shirt")),
+                ClothingItem(UUID.randomUUID(), "shirt1.png", 0xFF0000FFL, mapOf("favourite" to "false", "category" to "shirt")),
+                ClothingItem(UUID.randomUUID(), "shirt2.png", 0xFFFF0000L, mapOf("favourite" to "true", "category" to "shirt")),
+                ClothingItem(UUID.randomUUID(), "shirt3.png", 0xFF00FF00L, mapOf("favourite" to "false", "category" to "shirt")),
+                ClothingItem(UUID.randomUUID(), "shirt4.png", 0xFFFFFF00L, mapOf("favourite" to "true", "category" to "shirt")),
+                ClothingItem(UUID.randomUUID(), "shirt5.jpg", 0xFF000000L, mapOf("favourite" to "false", "category" to "shirt")),
+                ClothingItem(UUID.randomUUID(), "shirt6.jpg", 0xFF0000FFL, mapOf("favourite" to "true", "category" to "shirt")),
+                ClothingItem(UUID.randomUUID(), "shoes.png", 0xFFFFFFFFL, mapOf("favourite" to "true", "category" to "shoes")),
+                ClothingItem(UUID.randomUUID(), "shoes1.png", 0xFF000000L, mapOf("favourite" to "false", "category" to "shoes")),
+                ClothingItem(UUID.randomUUID(), "shoes2.png", 0xFFFF0000L, mapOf("favourite" to "true", "category" to "shoes")),
+                ClothingItem(UUID.randomUUID(), "shoes3.jpg", 0xFF0000FFL, mapOf("favourite" to "false", "category" to "shoes")),
+                ClothingItem(UUID.randomUUID(), "shoes4.webp", 0xFF00FF00L, mapOf("favourite" to "true", "category" to "shoes")),
+                ClothingItem(UUID.randomUUID(), "strawberry.png", 0xFFFF0000L, mapOf("favourite" to "true", "category" to "shirt"))
+            )
+        )
+    }
+
+//    todo: might need something like this later
+//            imageURL.startsWith("http") -> loadFromNetwork(imageURL)
+//            File(imageURL).exists() -> BitmapFactory.decodeFile(imageURL)
+//            else -> { // assume drawable
+//                val resId = context.resources.getIdentifier(
+//                    imageURL.substringBeforeLast("."),
+//                    "drawable",
+//                    context.packageName
+//                )
+//                BitmapFactory.decodeResource(context.resources, resId)
+//            }
+
+    override fun getRange(
+        start: Int,
+        size: Int,
+        sortBy: ClothingItemRepository.SortableAttribute?,
+        ascending: Boolean,
+    ): List<ClothingItem> {
+        val sorted = if (sortBy != null) {
+            val sorted = items.sortedWith(compareBy { clothingItem ->
+                when (sortBy) {
+                    ClothingItemRepository.SortableAttribute.PRIMARYCOLOR -> clothingItem.primaryColor
+                    ClothingItemRepository.SortableAttribute.META_CATEGORY -> clothingItem.metadata["category"] as? String
+                        ?: ""
+                }
+            })
+
+            if (ascending) {
+                sorted
+            } else {
+                sorted.reversed()
+            }
+        } else {
+            items
+        }
+
+        return sorted.slice(start until min(start + size, sorted.size))
+    }
+
+    override fun getClothingItem(id: UUID): ClothingItem? {
+        return items.find { it.id == id };
+    }
+
+    override fun createClothingItem(image: Bitmap): UUID {
+        val id = UUID.randomUUID();
+
+        val filename = "clothing_${id}.png"
+        val file = File(context.cacheDir, filename)
+
+        FileOutputStream(file).use { out ->
+            image.compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
+
+        val newItem = ClothingItem(
+            id = id,
+            imageURL = file.absolutePath,
+            primaryColor = null,
+            metadata = mapOf(),
+        )
+
+        items.add(newItem)
+        return id
+    }
+
+    override fun setClothingItemMeta(
+        id: UUID,
+        primaryColor: Long?,
+        metadata: Map<String, String>?
+    ) {
+        val index = items.indexOfFirst { it.id == id }
+        if (index == -1) return
+
+        val current = items[index]
+        val newItem = current.copy(
+            primaryColor = primaryColor ?: current.primaryColor,
+            metadata = if (metadata != null) current.metadata + metadata else current.metadata
+        )
+
+        items[index] = newItem
+    }
+}
