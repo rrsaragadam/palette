@@ -20,4 +20,10 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
     object OutfitCreator : Screen("outfit_creator", "Outfit Creator", Icons.Filled.Add)
 
     object PaletteCreator : Screen("palette_creator", "Palette Creator", Icons.Filled.Add)
+
+    object PaletteSelector : Screen(
+        route = "palette_selector",
+        title = "Palette Selector",
+        Icons.Filled.Add
+    )
 }

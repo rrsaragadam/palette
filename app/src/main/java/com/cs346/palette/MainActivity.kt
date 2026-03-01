@@ -125,7 +125,14 @@ fun MainApp() {
                     onPickSlot = { slot ->
                         creatorModalSlot = slot
                     },
+
                     onBack = {navController.navigate(Screen.Outfits.route)},
+
+                    // Opens the palette
+                    onOpenPalette = {
+                        navController.navigate(Screen.PaletteSelector.route)
+                    },
+                    
                     onSave = {
                         navController.navigate(Screen.Outfits.route)
                     }
@@ -134,6 +141,11 @@ fun MainApp() {
 
             composable(Screen.PaletteCreator.route) {
                 PaletteCreatorPage(navController)
+            }
+
+            // For palette
+            composable(Screen.PaletteSelector.route) {
+                PaletteSelectorScreen(navController)
             }
         }
 

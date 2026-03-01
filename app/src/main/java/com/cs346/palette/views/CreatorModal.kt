@@ -37,7 +37,7 @@ fun CreatorModal(
             modifier = Modifier.fillMaxHeight(0.7f)
         ) {
             PaletteCarouselSection(clothingItemName, items.map { item -> CarouselItem.ImageItem(item) }, listOf())
-            PaletteCarouselSection("Palettes", palettes, listOf())
+//            PaletteCarouselSection("Palettes", palettes, listOf())
         }
     }
 }
