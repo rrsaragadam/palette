@@ -125,8 +125,9 @@ fun MainApp() {
                     onPickSlot = { slot ->
                         creatorModalSlot = slot
                     },
+                    onBack = {navController.navigate(Screen.Outfits.route)},
                     onSave = {
-                        navController.navigate(Screen.Wardrobe.route)
+                        navController.navigate(Screen.Outfits.route)
                     }
                 )
             }

@@ -26,6 +26,7 @@ import com.github.skydoves.colorpicker.compose.rememberColorPickerController
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.NavController
 import com.cs346.palette.R
+import com.cs346.palette.components.AddPageTemplate
 import com.cs346.palette.components.Screen
 
 @Composable
@@ -34,36 +35,11 @@ fun pictureColourPickerScreen(navController: NavController) {
     var selectedColor by remember { mutableStateOf(Color.White) }
     var selectedCategory by remember { mutableStateOf("Sweater") }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            // HEADER
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = {
-                    navController.navigate(Screen.Wardrobe.route) {
-                        // clears the "add item stack" so user can't hit back button and come to this page
-                        popUpTo(Screen.Wardrobe.route) { inclusive = true }
-                    }
-                }) {
-                    Icon(Icons.Default.Close, contentDescription = "Close")
-                }
-                Text(
-                    "New Item",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Center
-                )
-                Spacer(modifier = Modifier.width(48.dp))
-            }
-
+    AddPageTemplate(
+        title = "New Item",
+        onBack = { navController.navigate(Screen.Wardrobe.route) },
+        onSave = { navController.navigate(Screen.Wardrobe.route) },
+        content = {
             // IMAGE PICKER CARD
             Card(
                 shape = RoundedCornerShape(24.dp),
@@ -129,30 +105,9 @@ fun pictureColourPickerScreen(navController: NavController) {
                     Text("CATEGORY", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
                     CategoryDropdown(selected = selectedCategory, onSelect = { selectedCategory = it })
                 }
-            }
-
-            // SAVE BUTTON
-            Button(
-                onClick = {
-                    // TODO add database connection here
-
-                    //navigating straight to wardrobe page can also
-                    // navController.popBackStack() to go back to the last page open
-                    navController.navigate(Screen.Wardrobe.route) {
-                        // clears the "add item stack" so user can't hit back button and come to this page
-                        popUpTo(Screen.Wardrobe.route) { inclusive = true }
-                    }
-                },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-            ) {
-                Text("Save Item", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.background)
-                Spacer(Modifier.width(8.dp))
-                Icon(Icons.Default.ArrowForward, null, tint = MaterialTheme.colorScheme.background)
-            }
+                }
         }
-    }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

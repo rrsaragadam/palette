@@ -16,8 +16,7 @@ import com.github.skydoves.colorpicker.compose.*
 import androidx.compose.ui.graphics.luminance
 import androidx.navigation.NavHostController
 import com.cs346.palette.components.Screen
-import androidx.compose.ui.tooling.preview.Preview
-import com.cs346.palette.ui.theme.PaletteTheme
+import com.cs346.palette.components.AddPageTemplate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -29,7 +28,8 @@ fun PaletteCreatorPage(navController: NavHostController) {
         "Primary Colour",
         "Secondary Colour",
         "Secondary Colour",
-        "Secondary Colour") // to set the labels for each box, must match the # of boxes in boxCount
+        "Secondary Colour"
+    ) // to set the labels for each box, must match the # of boxes in boxCount
 
     // so we can recompose the colour of the boxes
     var colourCards by remember { mutableStateOf(List(cardCount) { Color.White }) }
@@ -46,16 +46,11 @@ fun PaletteCreatorPage(navController: NavHostController) {
         controller.selectByColor(colourCards[cardNumber], fromUser = false)
     }
 
-    Scaffold( // using the standard screen structure provided here
-        topBar = { CenterAlignedTopAppBar(
-            title = { Text("Palette Creator")}) } // setting the title
-    ) { padding ->
-        Column( // holds the colour cards and save button
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(16.dp)
-        ) {
+    AddPageTemplate(
+        title = "Palette Creator",
+        onBack = { navController.navigate(Screen.Palettes.route) },
+        onSave = { navController.navigate(Screen.Palettes.route) },
+        content = {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -74,27 +69,8 @@ fun PaletteCreatorPage(navController: NavHostController) {
                     )
                 }
             }
-
-            Spacer(Modifier.height(20.dp)) // space between colour cards and the "save" button
-
-            // SAVE BUTTON
-            Button(
-                onClick = { navController.navigate(Screen.Palettes.route) },
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .height(48.dp)
-                    .widthIn(min = 180.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.White,
-                    contentColor = Color.Black
-                ),
-                border = ButtonDefaults.outlinedButtonBorder
-            ) {
-                Text("Save Palette")
-            }
         }
-    }
+    )
 
     // COLOUR PICKER MODAL
     if (showColourPicker && activeCard in 0 until cardCount) { // if box is selected...
@@ -157,7 +133,7 @@ fun PaletteCreatorPage(navController: NavHostController) {
 }
 
 @Composable
-private fun ColourCard( // for storing the colour picker's selected values
+fun ColourCard( // for storing the colour picker's selected values
     label: String, // primary or secondary?
     color: Color, // what colour fills this box
     onClick: () -> Unit, // passing a lambda... what will happen on a box click?
@@ -197,13 +173,3 @@ private fun ColourCard( // for storing the colour picker's selected values
         )
     }
 }
-
-/*
-@Preview(showBackground = true, widthDp = 360, heightDp = 800)
-@Composable
-fun PaletteCreatorPreview() {WS
-    PaletteTheme {
-        PaletteCreatorPage()
-    }
-}
-*/
