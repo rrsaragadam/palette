@@ -10,7 +10,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -50,8 +49,8 @@ fun PaletteCarousel(
     items: List<CarouselItem>,
     clickableOptions: List<String>,
     modifier: Modifier = Modifier,
+    onItemClick: ((CarouselItem) -> Unit)? = null,
     onLoadMore: (() -> Unit)? = null,
-    onItemCentered: ((Int) -> Unit)? = null,
     spacing: Dp = 16.dp,
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
@@ -100,7 +99,14 @@ fun PaletteCarousel(
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color.White)
                     .border(1.5.dp, MaterialTheme.colorScheme.onBackground, RoundedCornerShape(16.dp))
-                    .clickable { expanded = true },
+                    .clickable {
+                        if (onItemClick != null) {
+                            onItemClick(item)
+                        } else if (clickableOptions.isNotEmpty()) {
+                            expanded = true
+                        }
+                    }, // If onItemClick provided, use it
+                        // if not, open dropdown menu
                 contentAlignment = Alignment.Center
             ) {
 
@@ -153,8 +159,8 @@ fun PaletteCarouselSection(
     title: String,
     items: List<CarouselItem>,
     clickableOptions: List<String> = listOf("Edit", "Delete"),
+    onItemClick: ((CarouselItem) -> Unit)? = null,
     onLoadMore: (() -> Unit)? = null,
-    onItemCentered: ((Int) -> Unit)? = null,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -163,11 +169,11 @@ fun PaletteCarouselSection(
     ) {
         Text(title, style = MaterialTheme.typography.titleLarge)
         PaletteCarousel(
-            items,
-            clickableOptions,
-            Modifier.fillMaxWidth(),
+            items = items,
+            clickableOptions = clickableOptions,
+            modifier = Modifier.fillMaxWidth(),
             onLoadMore,
-            onItemCentered
+            onItemClick = onItemClick
         )
     }
 }

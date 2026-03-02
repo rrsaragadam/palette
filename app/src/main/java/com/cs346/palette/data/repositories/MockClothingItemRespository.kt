@@ -105,6 +105,7 @@ class MockClothingItemRepository(private val context: Context) : ClothingItemRep
         val id = UUID.randomUUID();
 
         val filename = "clothing_${id}.png"
+        // Store into app cache
         val file = File(context.cacheDir, filename)
 
         FileOutputStream(file).use { out ->

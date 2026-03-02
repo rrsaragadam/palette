@@ -35,6 +35,7 @@ fun CreatorModal(
     items: List<CarouselItem>,
     loadMore: () -> Unit,
     onClose: () -> Unit,
+    onSelectItem: (Int) -> Unit,
 ) {
     val modalState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var currentIndex by remember { mutableStateOf(0) }
@@ -47,30 +48,18 @@ fun CreatorModal(
             modifier = Modifier.fillMaxHeight(0.4f)
         ) {
             PaletteCarouselSection(
-                clothingItemName,
-                items,
-                listOf(),
-                loadMore
-            ) { centeredItem -> currentIndex = centeredItem }
-            // todo : use the current index for selection
-            Spacer(modifier = Modifier.height(16.dp))
-            Button(
-                onClick = onClose,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
-            ) {
-                Text(
-                    text = "Select",
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.background
-                )
-            }
+                title = clothingItemName,
+                items = items.map { CarouselItem.ImageItem(it) },
+                clickableOptions = listOf(),
+                loadMore,
+                onItemClick = { item ->
+                    if (item is CarouselItem.ImageItem) {
+                        onSelectItem(item.resId)
+                        onClose()
+                    }
+                }
+            )
+//            PaletteCarouselSection("Palettes", palettes, listOf())
         }
     }
 }
