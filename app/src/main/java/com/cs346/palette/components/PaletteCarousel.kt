@@ -32,7 +32,10 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import coil.compose.rememberAsyncImagePainter
+import kotlin.math.abs
 import kotlin.math.absoluteValue
+import kotlin.math.max
+import kotlin.math.min
 
 
 sealed class CarouselItem {
@@ -48,6 +51,7 @@ fun PaletteCarousel(
     clickableOptions: List<String>,
     modifier: Modifier = Modifier,
     onLoadMore: (() -> Unit)? = null,
+    onItemCentered: ((Int) -> Unit)? = null,
     spacing: Dp = 16.dp,
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
@@ -57,14 +61,21 @@ fun PaletteCarousel(
     val flingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
 
     LaunchedEffect(listState) {
-        snapshotFlow {
-            listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index
-        }.collect { lastVisibleIndex: Int? ->
-            // todo : find a good window size here (for now it's 3)
-            if (lastVisibleIndex != null && lastVisibleIndex >= items.size - 3) {
-                onLoadMore?.invoke()
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo }
+            .collect { visibleItems ->
+                if (visibleItems.isNotEmpty() && visibleItems.last().index >= items.size - 3) {
+                    onLoadMore?.invoke()
+                }
+
+                val viewportCenter = listState.layoutInfo.viewportEndOffset / 2
+
+                val centeredIndex = visibleItems.minByOrNull {
+                    val itemCenter = it.offset + it.size / 2
+                    abs(itemCenter - viewportCenter)
+                }?.index ?: 0
+
+                onItemCentered?.invoke(centeredIndex)
             }
-        }
     }
 
     LazyRow(
@@ -143,6 +154,7 @@ fun PaletteCarouselSection(
     items: List<CarouselItem>,
     clickableOptions: List<String> = listOf("Edit", "Delete"),
     onLoadMore: (() -> Unit)? = null,
+    onItemCentered: ((Int) -> Unit)? = null,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -151,10 +163,11 @@ fun PaletteCarouselSection(
     ) {
         Text(title, style = MaterialTheme.typography.titleLarge)
         PaletteCarousel(
-            items = items,
-            clickableOptions = clickableOptions,
-            modifier = Modifier .fillMaxWidth(),
-            onLoadMore
+            items,
+            clickableOptions,
+            Modifier.fillMaxWidth(),
+            onLoadMore,
+            onItemCentered
         )
     }
 }

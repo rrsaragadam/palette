@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.cs346.palette.ui.theme.PaletteTheme
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -34,6 +35,8 @@ import androidx.navigation.compose.rememberNavController
 import com.cs346.palette.views.*
 import com.cs346.palette.components.*
 import com.cs346.palette.data.repositories.MockClothingItemRepository
+import com.cs346.palette.domain.ClothingItemCategory
+import com.cs346.palette.domain.toCarouselItem
 // importing camera
 import com.cs346.palette.views.WardrobeCameraScreen
 
@@ -154,37 +157,22 @@ fun MainApp(context: Context) {
         }
 
         creatorModalSlot?.let { slot ->
-            val (clothingItemName, items) = when (slot) {
-                OutfitSlot.Head -> "Hats" to listOf(
-                    R.drawable.hat1,
-                    R.drawable.hat2,
-                    R.drawable.hat3,
-                    R.drawable.hat4,
-                )
-                OutfitSlot.Body -> "Shirts" to listOf(
-                    R.drawable.shirt1,
-                    R.drawable.shirt2,
-                    R.drawable.shirt3,
-                    R.drawable.shirt4,
-                    R.drawable.shirt5,
-                    R.drawable.shirt6,
-                )
-                OutfitSlot.LowerBody -> "Pants" to listOf(
-                    R.drawable.pants1,
-                    R.drawable.pants2,
-                    R.drawable.pants3,
-                    R.drawable.pants4,
-                    R.drawable.pants5,
-                )
-                OutfitSlot.Shoes -> "Shoes" to listOf(
-                    R.drawable.shoes1,
-                    R.drawable.shoes2,
-                    R.drawable.shoes3,
-                    R.drawable.shoes4,
-                )
+            val (title, category) = when (slot) {
+                OutfitSlot.Head -> "Hats" to ClothingItemCategory.HAT.name
+                OutfitSlot.Body -> "Shirts" to ClothingItemCategory.SHIRT.name
+                OutfitSlot.LowerBody -> "Pants" to ClothingItemCategory.PANTS.name
+                OutfitSlot.Shoes -> "Shoes" to ClothingItemCategory.SHOES.name
             }
 
-            CreatorModal(clothingItemName, items) {
+            val context = LocalContext.current
+
+            val (items, loadMore) = rememberPagedItems(4, { offset, size ->
+                clothingItemDomain
+                    .getRange(offset, size, null, true, category)
+                    .map { it.toCarouselItem(context) }
+            })
+
+            CreatorModal(title, items, loadMore) {
                 creatorModalSlot = null
             }
         }
