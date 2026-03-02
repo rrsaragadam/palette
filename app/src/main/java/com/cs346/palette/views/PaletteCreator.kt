@@ -14,30 +14,33 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.github.skydoves.colorpicker.compose.*
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.navigation.NavHostController
 import com.cs346.palette.components.Screen
 import com.cs346.palette.components.AddPageTemplate
+import com.cs346.palette.domain.PaletteColors
+import com.cs346.palette.domain.PaletteRepository
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PaletteCreatorPage(navController: NavHostController) {
+fun PaletteCreatorPage(navController: NavHostController, palettesRepo: PaletteRepository) {
     // BOX SETUP
-    val cardCount = 5 // to set the number of boxes
+    val cardCount = 5 // to set the number of cards
     val labels = listOf(
         "Primary Colour",
         "Primary Colour",
         "Secondary Colour",
         "Secondary Colour",
         "Secondary Colour"
-    ) // to set the labels for each box, must match the # of boxes in boxCount
+    ) // to set the labels for each card, must match the # of boxes in boxCount
 
-    // so we can recompose the colour of the boxes
+    // so we can recompose the colour of the card
     var colourCards by remember { mutableStateOf(List(cardCount) { Color.White }) }
 
     // COLOUR PICKER SETUP
     val controller = rememberColorPickerController() // holds the colour picker's selected colour
     var showColourPicker by remember { mutableStateOf(false) } // is the picker showing right away? no.
-    var activeCard by remember { mutableIntStateOf(-1) } // tracks which box is clicked
+    var activeCard by remember { mutableIntStateOf(-1) } // tracks which card is clicked
 
     // to help with activating the selected cards' colour picker
     fun openColourPicker(cardNumber: Int) {
@@ -49,7 +52,18 @@ fun PaletteCreatorPage(navController: NavHostController) {
     AddPageTemplate(
         title = "Palette Creator",
         onBack = { navController.navigate(Screen.Palettes.route) },
-        onSave = { navController.navigate(Screen.Palettes.route) },
+        onSave = {
+
+            val paletteColors = PaletteColors(
+                primary = listOf(colourCards[0].toArgb().toLong(),colourCards[1].toArgb().toLong()),
+                secondary = listOf(colourCards[2].toArgb().toLong(),colourCards[3].toArgb().toLong(),colourCards[4].toArgb().toLong())
+            )
+
+            palettesRepo.createPalette(paletteColors)
+
+            navController.navigate(Screen.Palettes.route)
+
+                 },
         saveText = "Save Palette",
         content = {
             Column(
