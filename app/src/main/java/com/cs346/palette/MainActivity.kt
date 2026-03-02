@@ -32,6 +32,9 @@ import androidx.navigation.compose.rememberNavController
 // All the views
 import com.cs346.palette.views.*
 import com.cs346.palette.components.*
+import com.cs346.palette.data.repositories.MockClothingItemRepository
+import com.cs346.palette.domain.ClothingItemCategory
+import com.cs346.palette.domain.toCarouselItem
 // importing camera
 import com.cs346.palette.views.WardrobeCameraScreen
 
@@ -75,6 +78,8 @@ fun MainApp() {
         Screen.Palettes
     )
 
+    val clothingItemDomain = MockClothingItemRepository(appContext); // todo : hopefully this is correct context
+
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -114,7 +119,7 @@ fun MainApp() {
             // screen routes are defined in components/screen.kt add more there
             composable(Screen.Wardrobe.route) {
                 // Pass navController if you want buttons inside this page to work
-                Wardrobe(navController)
+                Wardrobe(navController, clothingItemDomain)
             }
             composable(Screen.Outfits.route) {
                 Outfits(navController)
@@ -145,7 +150,6 @@ fun MainApp() {
                 )
             }
 
-            // Jar, pass image reference forward
             composable(Screen.Camera.route) {
                 WardrobeCameraScreen(
                     onTakePhoto = { tempImagePath ->
@@ -155,6 +159,7 @@ fun MainApp() {
                     onOpenGallery = {}
                 )
             }
+
             composable(Screen.OutfitCreator.route) {
                 WardrobeCreatorScreen(
                     headImageResId = headSlotImage,
@@ -189,36 +194,24 @@ fun MainApp() {
         }
 
         creatorModalSlot?.let { slot ->
-            val (clothingItemName, items) = when (slot) {
-                OutfitSlot.Head -> "Hats" to listOf(
-                    R.drawable.hat1,
-                    R.drawable.hat2,
-                    R.drawable.hat3,
-                    R.drawable.hat4,
-                )
-                OutfitSlot.Body -> "Shirts" to listOf(
-                    R.drawable.shirt1,
-                    R.drawable.shirt2,
-                    R.drawable.shirt3,
-                    R.drawable.shirt4,
-                    R.drawable.shirt5,
-                    R.drawable.shirt6,
-                )
-                OutfitSlot.LowerBody -> "Pants" to listOf(
-                    R.drawable.pants1,
-                    R.drawable.pants2,
-                    R.drawable.pants3,
-                    R.drawable.pants4,
-                    R.drawable.pants5,
-                )
-                OutfitSlot.Shoes -> "Shoes" to listOf(
-                    R.drawable.shoes1,
-                    R.drawable.shoes2,
-                    R.drawable.shoes3,
-                    R.drawable.shoes4,
-                )
+            val (title, category) = when (slot) {
+                OutfitSlot.Head -> "Hats" to ClothingItemCategory.HAT.name
+                OutfitSlot.Body -> "Shirts" to ClothingItemCategory.SHIRT.name
+                OutfitSlot.LowerBody -> "Pants" to ClothingItemCategory.PANTS.name
+                OutfitSlot.Shoes -> "Shoes" to ClothingItemCategory.SHOES.name
             }
 
+            val context = LocalContext.current
+
+            val (items, loadMore) = rememberPagedItems(4, { offset, size ->
+                clothingItemDomain
+                    .getRange(offset, size, null, true, category)
+                    .map { it.toCarouselItem(context) }
+            })
+
+            CreatorModal(title, items, loadMore) {
+                creatorModalSlot = null
+            }
             CreatorModal(
                 clothingItemName = clothingItemName,
                 items = items,

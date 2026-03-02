@@ -89,6 +89,7 @@ fun WardrobeCreatorScreen(
         title = "Outfit Creator",
         onBack = { onBack() },
         onSave = { onSave(OutfitDraft(tags = selectedTags)) },
+        saveText = "Save",
         content = {
             // Overlay container: content scrolls, floating buttons "levitate"
             Box(

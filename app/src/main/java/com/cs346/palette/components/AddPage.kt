@@ -22,10 +22,10 @@ fun AddPageTemplate(
     title: String,
     onBack: () -> Unit,
     onSave: () -> Unit,
+    saveText: String,
     modifier: Modifier = Modifier,
 
     // Save button
-    saveText: String = "Save",
     saveIcon: ImageVector = Icons.AutoMirrored.Filled.ArrowForward,
 
     // Internals

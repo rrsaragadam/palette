@@ -95,6 +95,8 @@ fun pictureColourPickerScreen(
         title = "New Item",
         onBack = { navController.navigate(Screen.Wardrobe.route) },
         onSave = { saveNewItem() },
+        onSave = { navController.navigate(Screen.Wardrobe.route) },
+        saveText = "Save Selection",
         content = {
             // IMAGE PICKER CARD
             Card(
@@ -161,7 +163,6 @@ fun pictureColourPickerScreen(
                     Text("CATEGORY", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
                     CategoryDropdown(selected = selectedCategory, onSelect = { selectedCategory = it })
                 }
-
             }
         }
     )

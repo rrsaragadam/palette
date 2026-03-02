@@ -50,6 +50,7 @@ fun PaletteCreatorPage(navController: NavHostController) {
         title = "Palette Creator",
         onBack = { navController.navigate(Screen.Palettes.route) },
         onSave = { navController.navigate(Screen.Palettes.route) },
+        saveText = "Save Palette",
         content = {
             Column(
                 modifier = Modifier
