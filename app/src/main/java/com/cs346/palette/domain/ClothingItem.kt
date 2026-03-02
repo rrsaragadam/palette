@@ -21,9 +21,13 @@ data class ClothingItem(
 
 fun ClothingItem.toCarouselItem(context: Context): CarouselItem {
     val name = imageURL.substringBeforeLast(".")
-
     val resId = context.resources.getIdentifier(name, "drawable", context.packageName)
 
-    return CarouselItem.ImageItem(resId)
+    return if (resId != 0) {
+        CarouselItem.ImageItem(resId)
+    } else {
+        val file = java.io.File(context.cacheDir, imageURL)
+        CarouselItem.FileItem(file)
+    }
 }
 

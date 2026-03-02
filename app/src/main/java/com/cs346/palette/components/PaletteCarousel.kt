@@ -31,11 +31,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import coil.compose.rememberAsyncImagePainter
 import kotlin.math.absoluteValue
 
 
 sealed class CarouselItem {
     data class ImageItem(val resId: Int) : CarouselItem()
+    data class FileItem(val file: java.io.File) : CarouselItem()
     data class OutfitItem(val content: @Composable () -> Unit) : CarouselItem()
 }
 
@@ -77,6 +79,7 @@ fun PaletteCarousel(
 
             val boxHeight = when (item) {
                 is CarouselItem.ImageItem -> 220.dp
+                is CarouselItem.FileItem -> 220.dp
                 is CarouselItem.OutfitItem -> 600.dp
             }
 
@@ -94,6 +97,16 @@ fun PaletteCarousel(
                     is CarouselItem.ImageItem -> {
                         Image(
                             painter = painterResource(id = item.resId),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .aspectRatio(1f, matchHeightConstraintsFirst = true)
+                        )
+                    }
+                    is CarouselItem.FileItem -> {
+                        Image(
+                            painter = rememberAsyncImagePainter(item.file),
                             contentDescription = null,
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
