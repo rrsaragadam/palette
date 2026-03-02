@@ -18,15 +18,15 @@ interface ClothingItemRepository {
      * @param start The starting index for the range.
      * @param size The number of palettes to retrieve.
      * @param sortBy Optional Field to sort by
-     * @param ascending Optional sort returns ascending or descending
-     * @param filterBy Optional Boolean function for filter function
+     * @param ascending Optional Sort returns ascending or descending
+     * @param category Optional Filter by category
      */
     fun getRange(
         start: Int,
         size: Int,
         sortBy: SortableAttribute? = null,
         ascending: Boolean = true,
-        // filterBy: ,// todo: figure out an implementation
+        category: String? = null,
     ): List<ClothingItem>
 
     fun getClothingItem(id: UUID): ClothingItem?
