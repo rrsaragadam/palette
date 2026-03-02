@@ -37,6 +37,12 @@ import com.cs346.palette.views.WardrobeCameraScreen
 
 // importing create page
 import com.cs346.palette.views.WardrobeCreatorScreen
+// For full workflow with camera
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
+import com.cs346.palette.data.repositories.MockClothingItemRepository
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -58,6 +64,9 @@ fun MainApp() {
     var bodySlotImage by remember { mutableStateOf<Int?>(null) }
     var lowerSlotImage by remember { mutableStateOf<Int?>(null) }
     var shoesSlotImage by remember { mutableStateOf<Int?>(null) }
+    // Jar
+    val appContext = LocalContext.current.applicationContext
+    val clothingItemRepository = remember { MockClothingItemRepository(appContext) }
 
     // Define the items you want in the bottom bar
     val bottomNavItems = listOf(
@@ -114,16 +123,38 @@ fun MainApp() {
                 Palettes(navController)
             }
             // This screen is not in the bottom bar, but we can navigate to it via buttons
-            composable(Screen.AddItem.route) {
-                pictureColourPickerScreen(navController)
+            // Jar
+            composable(
+                route = "${Screen.AddItem.route}?tempImagePath={tempImagePath}",
+                arguments = listOf(
+                    navArgument("tempImagePath") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = ""
+                    }
+                )
+            ) { backStackEntry ->
+                val tempImagePath = Uri.decode(
+                    backStackEntry.arguments?.getString("tempImagePath").orEmpty()
+                )
+
+                pictureColourPickerScreen(
+                    navController = navController,
+                    clothingItemRepository = clothingItemRepository,
+                    tempImagePath = tempImagePath
+                )
             }
 
+            // Jar, pass image reference forward
             composable(Screen.Camera.route) {
-                WardrobeCameraScreen({
-                    navController.navigate(Screen.AddItem.route)
-                }, {})
+                WardrobeCameraScreen(
+                    onTakePhoto = { tempImagePath ->
+                        val encodedPath = Uri.encode(tempImagePath)
+                        navController.navigate("${Screen.AddItem.route}?tempImagePath=$encodedPath")
+                    },
+                    onOpenGallery = {}
+                )
             }
-
             composable(Screen.OutfitCreator.route) {
                 WardrobeCreatorScreen(
                     headImageResId = headSlotImage,

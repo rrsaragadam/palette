@@ -41,12 +41,16 @@ import androidx.navigation.NavController
 import androidx.navigation.NavHost
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+// Jar
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import java.io.File
 
 @Composable
 // top 70% is camera
 // lower 30% is controls
 fun WardrobeCameraScreen(
-    onTakePhoto: () -> Unit = {},
+    onTakePhoto: (String) -> Unit = {}, // Temp image path to cache
     onOpenGallery: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -81,6 +85,8 @@ fun WardrobeCameraScreen(
 
     // Front/back state
     var lensFacing by remember { mutableStateOf(CameraSelector.LENS_FACING_BACK) }
+    // Jar, Stores the image capture before convert to bitmap
+    var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
 
     Column(
         modifier = Modifier
@@ -92,7 +98,7 @@ fun WardrobeCameraScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(0.70f)
-                .clipToBounds(), // ✅ keep preview from drawing weird/outside bounds
+                .clipToBounds(), // keep preview from drawing weird/outside bounds
             contentAlignment = Alignment.Center
         ) {
             // xx For previewing in android studio
@@ -105,7 +111,9 @@ fun WardrobeCameraScreen(
 
                 else -> CameraPreview(
                     modifier = Modifier.fillMaxSize(),
-                    lensFacing = lensFacing
+                    lensFacing = lensFacing,
+                    // Jar,
+                    onImageCaptureReady = { imageCapture = it }
                 )
             }
         }
@@ -143,9 +151,29 @@ fun WardrobeCameraScreen(
             }
 
             // Shutter button centered
+            //
             TakePhotoButton(
                 modifier = Modifier.align(Alignment.Center),
-                onClick = onTakePhoto
+                onClick = {
+                    val capture = imageCapture ?: return@TakePhotoButton
+
+                    val tempFile = File.createTempFile("capture_", ".png", context.cacheDir)
+                    val outputOptions = ImageCapture.OutputFileOptions.Builder(tempFile).build()
+
+                    capture.takePicture(
+                        outputOptions,
+                        ContextCompat.getMainExecutor(context),
+                        object : ImageCapture.OnImageSavedCallback {
+                            override fun onImageSaved(outputFileResults: ImageCapture.OutputFileResults) {
+                                onTakePhoto(tempFile.absolutePath)
+                            }
+
+                            override fun onError(exception: ImageCaptureException) {
+                                // TODO: show Toast/Snackbar if you want
+                            }
+                        }
+                    )
+                }
             )
         }
 
@@ -253,7 +281,8 @@ private fun OpenGalleryBar(
 // Using camera X to fake a preview
 private fun CameraPreview(
     modifier: Modifier = Modifier,
-    lensFacing: Int
+    lensFacing: Int,
+    onImageCaptureReady: (ImageCapture) -> Unit = {}
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -288,11 +317,24 @@ private fun CameraPreview(
             .build()
             .apply { setSurfaceProvider(previewView.surfaceProvider) }
 
+        // Jar
+        val imageCaptureUseCase = ImageCapture.Builder()
+            .setTargetAspectRatio(AspectRatio.RATIO_4_3)
+            .setTargetRotation(rotation)
+            .build()
+
+        onImageCaptureReady(imageCaptureUseCase)
+
         val selector = CameraSelector.Builder()
             .requireLensFacing(lensFacing)
             .build()
 
-        cameraProvider.bindToLifecycle(lifecycleOwner, selector, previewUseCase)
+        cameraProvider.bindToLifecycle(
+            lifecycleOwner,
+            selector,
+            previewUseCase,
+            imageCaptureUseCase
+        )
     }
 
     AndroidView(

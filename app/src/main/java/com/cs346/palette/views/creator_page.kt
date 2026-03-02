@@ -67,6 +67,14 @@ fun WardrobeCreatorScreen(
 ) {
     var selectedTags by rememberSaveable { mutableStateOf(setOf<String>()) }
 
+    val hasAnySelection =
+        selectedTags.isNotEmpty() ||
+                headImageResId != null ||
+                bodyImageResId != null ||
+                lowerImageResId != null ||
+                shoesImageResId != null
+
+
     // Proportion control lives here
     val layoutSpec = CreatorLayoutSpec(
         head = SlotSize(150.dp, 120.dp),
@@ -123,7 +131,7 @@ fun WardrobeCreatorScreen(
 
                 // ===== Floating buttons (no frame, no bar) =====
                 CreatorFloatingActions(
-                    saveEnabled = selectedTags.isNotEmpty(),
+                    saveEnabled = hasAnySelection,
                     onSaveClick = { onSave(OutfitDraft(tags = selectedTags)) },
                     onPaletteClick = onOpenPalette
                 )
