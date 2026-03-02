@@ -32,6 +32,8 @@ import androidx.navigation.compose.rememberNavController
 // All the views
 import com.cs346.palette.views.*
 import com.cs346.palette.components.*
+import com.cs346.palette.data.repositories.MockPaletteRepository
+import com.cs346.palette.domain.PaletteRepository
 // importing camera
 import com.cs346.palette.views.WardrobeCameraScreen
 
@@ -53,6 +55,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MainApp() {
     val navController = rememberNavController()
+    val palettesRepo = MockPaletteRepository()
     var creatorModalSlot by remember { mutableStateOf<OutfitSlot?>(null) };
 
     // Define the items you want in the bottom bar
@@ -140,7 +143,7 @@ fun MainApp() {
             }
 
             composable(Screen.PaletteCreator.route) {
-                PaletteCreatorPage(navController)
+                PaletteCreatorPage(navController, palettesRepo)
             }
 
             // For palette
