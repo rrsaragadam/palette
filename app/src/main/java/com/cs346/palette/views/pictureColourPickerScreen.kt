@@ -5,8 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowForward
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,14 +14,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.imageResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.github.skydoves.colorpicker.compose.ImageColorPicker
 import com.github.skydoves.colorpicker.compose.PaletteContentScale
 import com.github.skydoves.colorpicker.compose.rememberColorPickerController
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.NavController
 import com.cs346.palette.R
 import com.cs346.palette.components.AddPageTemplate
@@ -95,7 +89,6 @@ fun pictureColourPickerScreen(
         title = "New Item",
         onBack = { navController.navigate(Screen.Wardrobe.route) },
         onSave = { saveNewItem() },
-        onSave = { navController.navigate(Screen.Wardrobe.route) },
         saveText = "Save Selection",
         content = {
             // IMAGE PICKER CARD

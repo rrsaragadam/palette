@@ -49,17 +49,16 @@ fun CreatorModal(
         ) {
             PaletteCarouselSection(
                 title = clothingItemName,
-                items = items.map { CarouselItem.ImageItem(it) },
+                items = items,
                 clickableOptions = listOf(),
-                loadMore,
-                onItemClick = { item ->
+                onItemClick = { item: CarouselItem ->
                     if (item is CarouselItem.ImageItem) {
                         onSelectItem(item.resId)
                         onClose()
                     }
-                }
+                },
+                onLoadMore = loadMore,
             )
-//            PaletteCarouselSection("Palettes", palettes, listOf())
         }
     }
 }

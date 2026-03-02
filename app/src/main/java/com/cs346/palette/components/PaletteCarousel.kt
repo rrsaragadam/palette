@@ -65,15 +65,6 @@ fun PaletteCarousel(
                 if (visibleItems.isNotEmpty() && visibleItems.last().index >= items.size - 3) {
                     onLoadMore?.invoke()
                 }
-
-                val viewportCenter = listState.layoutInfo.viewportEndOffset / 2
-
-                val centeredIndex = visibleItems.minByOrNull {
-                    val itemCenter = it.offset + it.size / 2
-                    abs(itemCenter - viewportCenter)
-                }?.index ?: 0
-
-                onItemCentered?.invoke(centeredIndex)
             }
     }
 
@@ -172,8 +163,8 @@ fun PaletteCarouselSection(
             items = items,
             clickableOptions = clickableOptions,
             modifier = Modifier.fillMaxWidth(),
-            onLoadMore,
-            onItemClick = onItemClick
+            onItemClick = onItemClick,
+            onLoadMore = onLoadMore,
         )
     }
 }

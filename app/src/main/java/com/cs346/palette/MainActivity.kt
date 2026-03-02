@@ -45,7 +45,6 @@ import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
-import com.cs346.palette.data.repositories.MockClothingItemRepository
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -209,13 +208,12 @@ fun MainApp() {
                     .map { it.toCarouselItem(context) }
             })
 
-            CreatorModal(title, items, loadMore) {
-                creatorModalSlot = null
-            }
             CreatorModal(
-                clothingItemName = clothingItemName,
-                items = items,
-                onSelectItem = { selectedResId ->
+                title,
+                items,
+                loadMore,
+                { creatorModalSlot = null },
+                { selectedResId ->
                     when (slot) {
                         OutfitSlot.Head -> headSlotImage = selectedResId
                         OutfitSlot.Body -> bodySlotImage = selectedResId
@@ -224,7 +222,6 @@ fun MainApp() {
                     }
                     creatorModalSlot = null
                 },
-                onClose = { creatorModalSlot = null }
             )
         }
 
