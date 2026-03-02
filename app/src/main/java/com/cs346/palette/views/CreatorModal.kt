@@ -1,43 +1,64 @@
 package com.cs346.palette.views
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.cs346.palette.R
 import com.cs346.palette.components.CarouselItem
 import com.cs346.palette.components.PaletteCarouselSection
+import com.cs346.palette.components.rememberPagedItems
+import com.cs346.palette.domain.ClothingItem
+import com.cs346.palette.domain.ClothingItemRepository
 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreatorModal(
     clothingItemName: String,
-    items: List<Int>,
-    onClose: () -> Unit
+    items: List<CarouselItem>,
+    loadMore: () -> Unit,
+    onClose: () -> Unit,
+    onSelectItem: (Int) -> Unit,
 ) {
     val modalState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-
-    val palettes = listOf(
-        CarouselItem.ImageItem(R.drawable.palette1),
-        CarouselItem.ImageItem(R.drawable.palette2),
-        CarouselItem.ImageItem(R.drawable.palette3),
-        CarouselItem.ImageItem(R.drawable.palette4),
-        CarouselItem.ImageItem(R.drawable.palette5),
-    )
+    var currentIndex by remember { mutableStateOf(0) }
 
     ModalBottomSheet(
         onDismissRequest = onClose,
         sheetState = modalState,
     ) {
         Column(
-            modifier = Modifier.fillMaxHeight(0.7f)
+            modifier = Modifier.fillMaxHeight(0.4f)
         ) {
-            PaletteCarouselSection(clothingItemName, items.map { item -> CarouselItem.ImageItem(item) }, listOf())
-//            PaletteCarouselSection("Palettes", palettes, listOf())
+            PaletteCarouselSection(
+                title = clothingItemName,
+                items = items,
+                clickableOptions = listOf(),
+                onItemClick = { item: CarouselItem ->
+                    if (item is CarouselItem.ImageItem) {
+                        onSelectItem(item.resId)
+                        onClose()
+                    }
+                },
+                onLoadMore = loadMore,
+            )
         }
     }
 }

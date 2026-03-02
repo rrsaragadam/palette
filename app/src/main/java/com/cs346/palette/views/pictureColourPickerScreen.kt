@@ -5,8 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowForward
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,29 +14,81 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.imageResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.github.skydoves.colorpicker.compose.ImageColorPicker
 import com.github.skydoves.colorpicker.compose.PaletteContentScale
 import com.github.skydoves.colorpicker.compose.rememberColorPickerController
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.navigation.NavController
 import com.cs346.palette.R
 import com.cs346.palette.components.AddPageTemplate
 import com.cs346.palette.components.Screen
+// Camera workflow
+import android.graphics.BitmapFactory
+import android.util.Base64
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toArgb
+import com.cs346.palette.domain.ClothingItemRepository
+import java.io.ByteArrayOutputStream
 
 @Composable
-fun pictureColourPickerScreen(navController: NavController) {
+fun pictureColourPickerScreen(
+    navController: NavController,
+    clothingItemRepository: ClothingItemRepository,
+    tempImagePath: String = ""
+) {
     val controller = rememberColorPickerController()
     var selectedColor by remember { mutableStateOf(Color.White) }
     var selectedCategory by remember { mutableStateOf("Sweater") }
 
+    // Load captured image from temp cache path
+    val decodedBitmap = remember(tempImagePath) {
+        if (tempImagePath.isBlank()) null else BitmapFactory.decodeFile(tempImagePath)
+    }
+
+    // IMPORTANT: imageResource(...) is composable, so don't call it inside remember { }
+    val paletteBitmap =
+        decodedBitmap?.asImageBitmap() ?: ImageBitmap.imageResource(R.drawable.green_sweater)
+
+    fun saveNewItem() {
+        val bitmap = decodedBitmap ?: return
+
+        // 1) Create item first (repo remains simple)
+        val itemId = clothingItemRepository.createClothingItem(bitmap)
+
+        // 2) Metadata + base64 are built HERE (not in repository)
+        val pngBytes = ByteArrayOutputStream().use { baos ->
+            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, baos)
+            baos.toByteArray()
+        }
+        val base64Png = Base64.encodeToString(pngBytes, Base64.NO_WRAP)
+
+        val normalizedCategory = normalizeCategory(selectedCategory)
+        val sampledArgb = selectedColor.toArgb().toLong() and 0xFFFFFFFFL
+
+        clothingItemRepository.setClothingItemMeta(
+            id = itemId,
+            primaryColor = sampledArgb,
+            metadata = mapOf(
+                "favourite" to "false",
+                "category" to normalizedCategory,      // normalized for app logic
+                "uiCategory" to selectedCategory,      // raw dropdown label
+                "source" to "camera",
+                "sourceScreen" to "pictureColourPickerScreen",
+                "mimeType" to "image/png",
+                "encoding" to "base64",
+                "imageBase64Png" to base64Png,
+                "sampledColorHex" to colorToHex(selectedColor),
+                "captureTempPath" to tempImagePath
+            )
+        )
+        // Navigate back to Wardrobe
+        navController.navigate(Screen.Wardrobe.route)
+    }
+
     AddPageTemplate(
         title = "New Item",
         onBack = { navController.navigate(Screen.Wardrobe.route) },
-        onSave = { navController.navigate(Screen.Wardrobe.route) },
+        onSave = { saveNewItem() },
         saveText = "Save Selection",
         content = {
             // IMAGE PICKER CARD
@@ -51,7 +101,7 @@ fun pictureColourPickerScreen(navController: NavController) {
                     ImageColorPicker(
                         modifier = Modifier.fillMaxSize(),
                         controller = controller,
-                        paletteImageBitmap = ImageBitmap.imageResource(R.drawable.green_sweater),
+                        paletteImageBitmap = paletteBitmap,
                         paletteContentScale = PaletteContentScale.FIT,
                         onColorChanged = { selectedColor = it.color }
                     )
@@ -109,6 +159,23 @@ fun pictureColourPickerScreen(navController: NavController) {
             }
         }
     )
+}
+
+
+// Hardcoded mapping Jar
+private fun normalizeCategory(uiCategory: String): String {
+    return when (uiCategory) {
+        "Sweater", "T-Shirt", "Jacket" -> "shirt"
+        "Pants" -> "pants"
+        "Shoes" -> "shoes"
+        "Hat" -> "hat"
+        else -> "shirt"
+    }
+}
+
+private fun colorToHex(color: Color): String {
+    val argb = color.toArgb()
+    return String.format("#%08X", argb)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

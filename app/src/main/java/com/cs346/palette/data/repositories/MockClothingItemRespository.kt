@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.util.Base64
 import com.cs346.palette.domain.ClothingItem
+import com.cs346.palette.domain.ClothingItemCategory
 import com.cs346.palette.domain.ClothingItemRepository
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -19,33 +20,33 @@ class MockClothingItemRepository(private val context: Context) : ClothingItemRep
     init {
         items.addAll(
             listOf(
-                ClothingItem(UUID.randomUUID(), "green_sweater.jpg", 0xFF00FF00L, mapOf("favourite" to "true", "category" to "shirt")),
-                ClothingItem(UUID.randomUUID(), "hat.png", 0xFF000000L, mapOf("favourite" to "false", "category" to "hat")),
-                ClothingItem(UUID.randomUUID(), "hat1.webp", 0xFFFF0000L, mapOf("favourite" to "true", "category" to "hat")),
-                ClothingItem(UUID.randomUUID(), "hat2.jpg", 0xFF0000FFL, mapOf("favourite" to "false", "category" to "hat")),
-                ClothingItem(UUID.randomUUID(), "hat3.jpg", 0xFF00FF00L, mapOf("favourite" to "true", "category" to "hat")),
-                ClothingItem(UUID.randomUUID(), "hat4.jpg", 0xFFFFFF00L, mapOf("favourite" to "false", "category" to "hat")),
-                ClothingItem(UUID.randomUUID(), "hat5.webp", 0xFF0000FFL, mapOf("favourite" to "true", "category" to "hat")),
-                ClothingItem(UUID.randomUUID(), "hat6.webp", 0xFF000000L, mapOf("favourite" to "false", "category" to "hat")),
-                ClothingItem(UUID.randomUUID(), "jean.png", 0xFF0000FFL, mapOf("favourite" to "true", "category" to "pants")),
-                ClothingItem(UUID.randomUUID(), "pants1.png", 0xFF0000FFL, mapOf("favourite" to "true", "category" to "pants")),
-                ClothingItem(UUID.randomUUID(), "pants2.png", 0xFF000000L, mapOf("favourite" to "false", "category" to "pants")),
-                ClothingItem(UUID.randomUUID(), "pants3.jpg", 0xFFFF0000L, mapOf("favourite" to "true", "category" to "pants")),
-                ClothingItem(UUID.randomUUID(), "pants4.png", 0xFF00FF00L, mapOf("favourite" to "false", "category" to "pants")),
-                ClothingItem(UUID.randomUUID(), "pants5.jpg", 0xFF0000FFL, mapOf("favourite" to "true", "category" to "pants")),
-                ClothingItem(UUID.randomUUID(), "shirt.png", 0xFFFFFFFFL, mapOf("favourite" to "true", "category" to "shirt")),
-                ClothingItem(UUID.randomUUID(), "shirt1.png", 0xFF0000FFL, mapOf("favourite" to "false", "category" to "shirt")),
-                ClothingItem(UUID.randomUUID(), "shirt2.png", 0xFFFF0000L, mapOf("favourite" to "true", "category" to "shirt")),
-                ClothingItem(UUID.randomUUID(), "shirt3.png", 0xFF00FF00L, mapOf("favourite" to "false", "category" to "shirt")),
-                ClothingItem(UUID.randomUUID(), "shirt4.png", 0xFFFFFF00L, mapOf("favourite" to "true", "category" to "shirt")),
-                ClothingItem(UUID.randomUUID(), "shirt5.jpg", 0xFF000000L, mapOf("favourite" to "false", "category" to "shirt")),
-                ClothingItem(UUID.randomUUID(), "shirt6.jpg", 0xFF0000FFL, mapOf("favourite" to "true", "category" to "shirt")),
-                ClothingItem(UUID.randomUUID(), "shoes.png", 0xFFFFFFFFL, mapOf("favourite" to "true", "category" to "shoes")),
-                ClothingItem(UUID.randomUUID(), "shoes1.png", 0xFF000000L, mapOf("favourite" to "false", "category" to "shoes")),
-                ClothingItem(UUID.randomUUID(), "shoes2.png", 0xFFFF0000L, mapOf("favourite" to "true", "category" to "shoes")),
-                ClothingItem(UUID.randomUUID(), "shoes3.jpg", 0xFF0000FFL, mapOf("favourite" to "false", "category" to "shoes")),
-                ClothingItem(UUID.randomUUID(), "shoes4.webp", 0xFF00FF00L, mapOf("favourite" to "true", "category" to "shoes")),
-                ClothingItem(UUID.randomUUID(), "strawberry.png", 0xFFFF0000L, mapOf("favourite" to "true", "category" to "shirt"))
+                ClothingItem(UUID.randomUUID(), "hat1.webp", 0xFFFF0000L, mapOf("favourite" to "true", "category" to ClothingItemCategory.HAT.name)),
+                ClothingItem(UUID.randomUUID(), "hat2.jpg", 0xFF0000FFL, mapOf("favourite" to "false", "category" to ClothingItemCategory.HAT.name)),
+                ClothingItem(UUID.randomUUID(), "hat3.jpg", 0xFF00FF00L, mapOf("favourite" to "true", "category" to ClothingItemCategory.HAT.name)),
+                ClothingItem(UUID.randomUUID(), "hat4.jpg", 0xFFFFFF00L, mapOf("favourite" to "false", "category" to ClothingItemCategory.HAT.name)),
+                ClothingItem(UUID.randomUUID(), "hat5.webp", 0xFF0000FFL, mapOf("favourite" to "true", "category" to ClothingItemCategory.HAT.name)),
+                ClothingItem(UUID.randomUUID(), "hat6.webp", 0xFF000000L, mapOf("favourite" to "false", "category" to ClothingItemCategory.HAT.name)),
+
+                ClothingItem(UUID.randomUUID(), "jean.png", 0xFF0000FFL, mapOf("favourite" to "true", "category" to ClothingItemCategory.PANTS.name)),
+                ClothingItem(UUID.randomUUID(), "pants1.png", 0xFF0000FFL, mapOf("favourite" to "true", "category" to ClothingItemCategory.PANTS.name)),
+                ClothingItem(UUID.randomUUID(), "pants2.png", 0xFF000000L, mapOf("favourite" to "false", "category" to ClothingItemCategory.PANTS.name)),
+                ClothingItem(UUID.randomUUID(), "pants3.jpg", 0xFFFF0000L, mapOf("favourite" to "true", "category" to ClothingItemCategory.PANTS.name)),
+                ClothingItem(UUID.randomUUID(), "pants4.png", 0xFF00FF00L, mapOf("favourite" to "false", "category" to ClothingItemCategory.PANTS.name)),
+                ClothingItem(UUID.randomUUID(), "pants5.jpg", 0xFF0000FFL, mapOf("favourite" to "true", "category" to ClothingItemCategory.PANTS.name)),
+
+                ClothingItem(UUID.randomUUID(), "shirt.png", 0xFFFFFFFFL, mapOf("favourite" to "true", "category" to ClothingItemCategory.SHIRT.name)),
+                ClothingItem(UUID.randomUUID(), "shirt1.png", 0xFF0000FFL, mapOf("favourite" to "false", "category" to ClothingItemCategory.SHIRT.name)),
+                ClothingItem(UUID.randomUUID(), "shirt2.png", 0xFFFF0000L, mapOf("favourite" to "true", "category" to ClothingItemCategory.SHIRT.name)),
+                ClothingItem(UUID.randomUUID(), "shirt3.png", 0xFF00FF00L, mapOf("favourite" to "false", "category" to ClothingItemCategory.SHIRT.name)),
+                ClothingItem(UUID.randomUUID(), "shirt4.png", 0xFFFFFF00L, mapOf("favourite" to "true", "category" to ClothingItemCategory.SHIRT.name)),
+                ClothingItem(UUID.randomUUID(), "shirt5.jpg", 0xFF000000L, mapOf("favourite" to "false", "category" to ClothingItemCategory.SHIRT.name)),
+                ClothingItem(UUID.randomUUID(), "shirt6.jpg", 0xFF0000FFL, mapOf("favourite" to "true", "category" to ClothingItemCategory.SHIRT.name)),
+
+                ClothingItem(UUID.randomUUID(), "shoes.png", 0xFFFFFFFFL, mapOf("favourite" to "true", "category" to ClothingItemCategory.SHOES.name)),
+                ClothingItem(UUID.randomUUID(), "shoes1.png", 0xFF000000L, mapOf("favourite" to "false", "category" to ClothingItemCategory.SHOES.name)),
+                ClothingItem(UUID.randomUUID(), "shoes2.png", 0xFFFF0000L, mapOf("favourite" to "true", "category" to ClothingItemCategory.SHOES.name)),
+                ClothingItem(UUID.randomUUID(), "shoes3.jpg", 0xFF0000FFL, mapOf("favourite" to "false", "category" to ClothingItemCategory.SHOES.name)),
+                ClothingItem(UUID.randomUUID(), "shoes4.webp", 0xFF00FF00L, mapOf("favourite" to "true", "category" to ClothingItemCategory.SHOES.name)),
             )
         )
     }
@@ -67,9 +68,16 @@ class MockClothingItemRepository(private val context: Context) : ClothingItemRep
         size: Int,
         sortBy: ClothingItemRepository.SortableAttribute?,
         ascending: Boolean,
+        category: String?,
     ): List<ClothingItem> {
+        val filtered = if (category != null) {
+            items.filter { it.metadata["category"] == category }
+        } else {
+            items
+        }
+
         val sorted = if (sortBy != null) {
-            val sorted = items.sortedWith(compareBy { clothingItem ->
+            val sorted = filtered.sortedWith(compareBy { clothingItem ->
                 when (sortBy) {
                     ClothingItemRepository.SortableAttribute.PRIMARYCOLOR -> clothingItem.primaryColor
                     ClothingItemRepository.SortableAttribute.META_CATEGORY -> clothingItem.metadata["category"] as? String
@@ -83,7 +91,7 @@ class MockClothingItemRepository(private val context: Context) : ClothingItemRep
                 sorted.reversed()
             }
         } else {
-            items
+            filtered
         }
 
         return sorted.slice(start until min(start + size, sorted.size))
@@ -97,6 +105,7 @@ class MockClothingItemRepository(private val context: Context) : ClothingItemRep
         val id = UUID.randomUUID();
 
         val filename = "clothing_${id}.png"
+        // Store into app cache
         val file = File(context.cacheDir, filename)
 
         FileOutputStream(file).use { out ->

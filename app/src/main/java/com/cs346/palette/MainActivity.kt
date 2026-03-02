@@ -34,11 +34,19 @@ import com.cs346.palette.views.*
 import com.cs346.palette.components.*
 import com.cs346.palette.data.repositories.MockPaletteRepository
 import com.cs346.palette.domain.PaletteRepository
+import com.cs346.palette.data.repositories.MockClothingItemRepository
+import com.cs346.palette.domain.ClothingItemCategory
+import com.cs346.palette.domain.toCarouselItem
 // importing camera
 import com.cs346.palette.views.WardrobeCameraScreen
 
 // importing create page
 import com.cs346.palette.views.WardrobeCreatorScreen
+// For full workflow with camera
+import android.net.Uri
+import androidx.compose.ui.platform.LocalContext
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -57,6 +65,13 @@ fun MainApp() {
     val navController = rememberNavController()
     val palettesRepo = MockPaletteRepository()
     var creatorModalSlot by remember { mutableStateOf<OutfitSlot?>(null) };
+    var headSlotImage by remember { mutableStateOf<Int?>(null) }
+    var bodySlotImage by remember { mutableStateOf<Int?>(null) }
+    var lowerSlotImage by remember { mutableStateOf<Int?>(null) }
+    var shoesSlotImage by remember { mutableStateOf<Int?>(null) }
+    // Jar
+    val appContext = LocalContext.current.applicationContext
+    val clothingItemRepository = remember { MockClothingItemRepository(appContext) }
 
     // Define the items you want in the bottom bar
     val bottomNavItems = listOf(
@@ -64,6 +79,8 @@ fun MainApp() {
         Screen.Outfits,
         Screen.Palettes
     )
+
+    val clothingItemDomain = MockClothingItemRepository(appContext); // todo : hopefully this is correct context
 
     Scaffold(
         bottomBar = {
@@ -104,7 +121,7 @@ fun MainApp() {
             // screen routes are defined in components/screen.kt add more there
             composable(Screen.Wardrobe.route) {
                 // Pass navController if you want buttons inside this page to work
-                Wardrobe(navController)
+                Wardrobe(navController, clothingItemDomain)
             }
             composable(Screen.Outfits.route) {
                 Outfits(navController)
@@ -113,18 +130,44 @@ fun MainApp() {
                 Palettes(navController)
             }
             // This screen is not in the bottom bar, but we can navigate to it via buttons
-            composable(Screen.AddItem.route) {
-                pictureColourPickerScreen(navController)
+            // Jar
+            composable(
+                route = "${Screen.AddItem.route}?tempImagePath={tempImagePath}",
+                arguments = listOf(
+                    navArgument("tempImagePath") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = ""
+                    }
+                )
+            ) { backStackEntry ->
+                val tempImagePath = Uri.decode(
+                    backStackEntry.arguments?.getString("tempImagePath").orEmpty()
+                )
+
+                pictureColourPickerScreen(
+                    navController = navController,
+                    clothingItemRepository = clothingItemRepository,
+                    tempImagePath = tempImagePath
+                )
             }
 
             composable(Screen.Camera.route) {
-                WardrobeCameraScreen({
-                    navController.navigate(Screen.AddItem.route)
-                }, {})
+                WardrobeCameraScreen(
+                    onTakePhoto = { tempImagePath ->
+                        val encodedPath = Uri.encode(tempImagePath)
+                        navController.navigate("${Screen.AddItem.route}?tempImagePath=$encodedPath")
+                    },
+                    onOpenGallery = {}
+                )
             }
 
             composable(Screen.OutfitCreator.route) {
                 WardrobeCreatorScreen(
+                    headImageResId = headSlotImage,
+                    bodyImageResId = bodySlotImage,
+                    lowerImageResId = lowerSlotImage,
+                    shoesImageResId = shoesSlotImage,
                     onPickSlot = { slot ->
                         creatorModalSlot = slot
                     },
@@ -153,39 +196,36 @@ fun MainApp() {
         }
 
         creatorModalSlot?.let { slot ->
-            val (clothingItemName, items) = when (slot) {
-                OutfitSlot.Head -> "Hats" to listOf(
-                    R.drawable.hat1,
-                    R.drawable.hat2,
-                    R.drawable.hat3,
-                    R.drawable.hat4,
-                )
-                OutfitSlot.Body -> "Shirts" to listOf(
-                    R.drawable.shirt1,
-                    R.drawable.shirt2,
-                    R.drawable.shirt3,
-                    R.drawable.shirt4,
-                    R.drawable.shirt5,
-                    R.drawable.shirt6,
-                )
-                OutfitSlot.LowerBody -> "Pants" to listOf(
-                    R.drawable.pants1,
-                    R.drawable.pants2,
-                    R.drawable.pants3,
-                    R.drawable.pants4,
-                    R.drawable.pants5,
-                )
-                OutfitSlot.Shoes -> "Shoes" to listOf(
-                    R.drawable.shoes1,
-                    R.drawable.shoes2,
-                    R.drawable.shoes3,
-                    R.drawable.shoes4,
-                )
+            val (title, category) = when (slot) {
+                OutfitSlot.Head -> "Hats" to ClothingItemCategory.HAT.name
+                OutfitSlot.Body -> "Shirts" to ClothingItemCategory.SHIRT.name
+                OutfitSlot.LowerBody -> "Pants" to ClothingItemCategory.PANTS.name
+                OutfitSlot.Shoes -> "Shoes" to ClothingItemCategory.SHOES.name
             }
 
-            CreatorModal(clothingItemName, items) {
-                creatorModalSlot = null
-            }
+            val context = LocalContext.current
+
+            val (items, loadMore) = rememberPagedItems(4, { offset, size ->
+                clothingItemDomain
+                    .getRange(offset, size, null, true, category)
+                    .map { it.toCarouselItem(context) }
+            })
+
+            CreatorModal(
+                title,
+                items,
+                loadMore,
+                { creatorModalSlot = null },
+                { selectedResId ->
+                    when (slot) {
+                        OutfitSlot.Head -> headSlotImage = selectedResId
+                        OutfitSlot.Body -> bodySlotImage = selectedResId
+                        OutfitSlot.LowerBody -> lowerSlotImage = selectedResId
+                        OutfitSlot.Shoes -> shoesSlotImage = selectedResId
+                    }
+                    creatorModalSlot = null
+                },
+            )
         }
 
     }

@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
@@ -22,47 +23,39 @@ import com.cs346.palette.components.DisplayPage
 import com.cs346.palette.components.FloatingTransitionButton
 import com.cs346.palette.components.PaletteCarouselSection
 import com.cs346.palette.components.Screen
-
+import com.cs346.palette.components.rememberPagedItems
+import com.cs346.palette.domain.ClothingItemCategory
+import com.cs346.palette.domain.ClothingItemRepository
+import com.cs346.palette.domain.toCarouselItem
 @Composable
-fun Wardrobe(navController: NavHostController) {
-    val hats = listOf(
-        CarouselItem.ImageItem(R.drawable.hat1),
-        CarouselItem.ImageItem(R.drawable.hat2),
-        CarouselItem.ImageItem(R.drawable.hat3),
-        CarouselItem.ImageItem(R.drawable.hat4),
-        CarouselItem.ImageItem(R.drawable.hat5),
-        CarouselItem.ImageItem(R.drawable.hat6),
-    )
+fun Wardrobe(
+    navController: NavHostController,
+    clothingItemRepo: ClothingItemRepository
+) {
+    val context = LocalContext.current
 
-    val shirts = listOf(
-        CarouselItem.ImageItem(R.drawable.shirt1),
-        CarouselItem.ImageItem(R.drawable.shirt2),
-        CarouselItem.ImageItem(R.drawable.shirt3),
-        CarouselItem.ImageItem(R.drawable.shirt4),
-        CarouselItem.ImageItem(R.drawable.shirt5),
-        CarouselItem.ImageItem(R.drawable.shirt6),
-    )
+    fun loadPageForCategoryFactory(
+        category: String
+    ): (Int, Int) -> List<CarouselItem> {
 
-    val pants = listOf(
-        CarouselItem.ImageItem(R.drawable.pants1),
-        CarouselItem.ImageItem(R.drawable.pants2),
-        CarouselItem.ImageItem(R.drawable.pants3),
-        CarouselItem.ImageItem(R.drawable.pants4),
-        CarouselItem.ImageItem(R.drawable.pants5),
-    )
+        return { offset: Int, size: Int ->
+            clothingItemRepo
+                .getRange(offset, size, null, true, category)
+                .map { it.toCarouselItem(context) }
+        }
+    }
 
-    val shoes = listOf(
-        CarouselItem.ImageItem(R.drawable.shoes1),
-        CarouselItem.ImageItem(R.drawable.shoes2),
-        CarouselItem.ImageItem(R.drawable.shoes3),
-        CarouselItem.ImageItem(R.drawable.shoes4),
-    )
+    val pageSize = 4;
+    val (hats, loadMoreHats) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.HAT.name))
+    val (shirts, loadMoreShirts) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.SHIRT.name))
+    val (pants, loadMorePants) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.PANTS.name))
+    val (shoes, loadMoreShoes) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.SHOES.name))
 
     DisplayPage("Wardrobe") {
-        PaletteCarouselSection("Hats", hats)
-        PaletteCarouselSection("Shirts", shirts)
-        PaletteCarouselSection("Pants", pants)
-        PaletteCarouselSection("Shoes", shoes)
+        PaletteCarouselSection("Hats", hats, onLoadMore = loadMoreHats)
+        PaletteCarouselSection("Shirts", shirts, onLoadMore = loadMoreShirts)
+        PaletteCarouselSection("Pants", pants, onLoadMore = loadMorePants)
+        PaletteCarouselSection("Shoes", shoes, onLoadMore = loadMoreShoes)
     }
 
     FloatingTransitionButton(Icons.Outlined.Add) {
