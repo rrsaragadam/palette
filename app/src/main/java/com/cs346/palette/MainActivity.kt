@@ -54,6 +54,10 @@ class MainActivity : ComponentActivity() {
 fun MainApp() {
     val navController = rememberNavController()
     var creatorModalSlot by remember { mutableStateOf<OutfitSlot?>(null) };
+    var headSlotImage by remember { mutableStateOf<Int?>(null) }
+    var bodySlotImage by remember { mutableStateOf<Int?>(null) }
+    var lowerSlotImage by remember { mutableStateOf<Int?>(null) }
+    var shoesSlotImage by remember { mutableStateOf<Int?>(null) }
 
     // Define the items you want in the bottom bar
     val bottomNavItems = listOf(
@@ -122,6 +126,10 @@ fun MainApp() {
 
             composable(Screen.OutfitCreator.route) {
                 WardrobeCreatorScreen(
+                    headImageResId = headSlotImage,
+                    bodyImageResId = bodySlotImage,
+                    lowerImageResId = lowerSlotImage,
+                    shoesImageResId = shoesSlotImage,
                     onPickSlot = { slot ->
                         creatorModalSlot = slot
                     },
@@ -180,9 +188,20 @@ fun MainApp() {
                 )
             }
 
-            CreatorModal(clothingItemName, items) {
-                creatorModalSlot = null
-            }
+            CreatorModal(
+                clothingItemName = clothingItemName,
+                items = items,
+                onSelectItem = { selectedResId ->
+                    when (slot) {
+                        OutfitSlot.Head -> headSlotImage = selectedResId
+                        OutfitSlot.Body -> bodySlotImage = selectedResId
+                        OutfitSlot.LowerBody -> lowerSlotImage = selectedResId
+                        OutfitSlot.Shoes -> shoesSlotImage = selectedResId
+                    }
+                    creatorModalSlot = null
+                },
+                onClose = { creatorModalSlot = null }
+            )
         }
 
     }

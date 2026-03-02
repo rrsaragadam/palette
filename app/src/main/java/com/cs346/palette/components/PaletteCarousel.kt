@@ -44,7 +44,9 @@ fun PaletteCarousel(
     items: List<CarouselItem>,
     clickableOptions: List<String>,
     modifier: Modifier = Modifier,
-    spacing: Dp = 16.dp
+    spacing: Dp = 16.dp,
+    onItemClick: ((CarouselItem) -> Unit)? = null
+
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
     val sidePadding = screenWidth / 4
@@ -73,7 +75,14 @@ fun PaletteCarousel(
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color.White)
                     .border(1.5.dp, MaterialTheme.colorScheme.onBackground, RoundedCornerShape(16.dp))
-                    .clickable { expanded = true },
+                    .clickable {
+                        if (onItemClick != null) {
+                            onItemClick(item)
+                        } else if (clickableOptions.isNotEmpty()) {
+                            expanded = true
+                        }
+                    }, // If onItemClick provided, use it
+                        // if not, open dropdown menu
                 contentAlignment = Alignment.Center
             ) {
 
@@ -116,6 +125,7 @@ fun PaletteCarouselSection(
     title: String,
     items: List<CarouselItem>,
     clickableOptions: List<String> = listOf("Edit", "Delete"),
+    onItemClick: ((CarouselItem) -> Unit)? = null
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -127,7 +137,8 @@ fun PaletteCarouselSection(
             items = items,
             clickableOptions = clickableOptions,
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxWidth(),
+            onItemClick = onItemClick
         )
     }
 }

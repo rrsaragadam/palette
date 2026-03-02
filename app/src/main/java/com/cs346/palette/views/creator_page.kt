@@ -59,13 +59,17 @@ fun WardrobeCreatorScreen(
     onPickSlot: (OutfitSlot) -> Unit = {},
     onOpenPalette: () -> Unit = {}, // xxx This is the palette function currently does nothing
     onBack: () -> Unit,
-    onSave: (OutfitDraft) -> Unit = {}
+    onSave: (OutfitDraft) -> Unit = {},
+    headImageResId: Int? = null,
+    bodyImageResId: Int? = null,
+    lowerImageResId: Int? = null,
+    shoesImageResId: Int? = null,
 ) {
     var selectedTags by rememberSaveable { mutableStateOf(setOf<String>()) }
 
     // Proportion control lives here
     val layoutSpec = CreatorLayoutSpec(
-        head = SlotSize(120.dp, 90.dp),
+        head = SlotSize(150.dp, 120.dp),
         body = SlotSize(210.dp, 210.dp),
         lower = SlotSize(170.dp, 220.dp),
         shoes = SlotSize(120.dp, 70.dp)
@@ -108,10 +112,10 @@ fun WardrobeCreatorScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        OutfitSlotCard("Head", layoutSpec.head) { onPickSlot(OutfitSlot.Head) }
-                        OutfitSlotCard("Body", layoutSpec.body) { onPickSlot(OutfitSlot.Body) }
-                        OutfitSlotCard("Lower", layoutSpec.lower) { onPickSlot(OutfitSlot.LowerBody) }
-                        OutfitSlotCard("Shoes", layoutSpec.shoes) { onPickSlot(OutfitSlot.Shoes) }
+                        OutfitSlotCard("Head", layoutSpec.head, headImageResId) { onPickSlot(OutfitSlot.Head) }
+                        OutfitSlotCard("Body", layoutSpec.body, bodyImageResId) { onPickSlot(OutfitSlot.Body) }
+                        OutfitSlotCard("Lower", layoutSpec.lower, lowerImageResId) { onPickSlot(OutfitSlot.LowerBody) }
+                        OutfitSlotCard("Shoes", layoutSpec.shoes, shoesImageResId) { onPickSlot(OutfitSlot.Shoes) }
                     }
 
                     Spacer(Modifier.height(16.dp))
@@ -236,33 +240,64 @@ private fun TagsDropdownSection(
 private fun OutfitSlotCard(
     label: String,
     size: SlotSize,
+    selectedImageResId: Int? = null,
     onClick: () -> Unit
 ) {
-    val tempDrawableRes = when (label) {
-        "Head" -> R.drawable.hat
-        "Body" -> R.drawable.shirt
-        "Lower" -> R.drawable.jean
-        "Shoes" -> R.drawable.shoes
-        else -> R.drawable.shirt
-    }
-
     Surface(
         modifier = Modifier
             .width(size.width)
             .height(size.height)
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(14.dp),
         color = Color.White,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+        ),
+        tonalElevation = 1.dp,
+        shadowElevation = 2.dp
     ) {
-        Image(
-            painter = painterResource(id = tempDrawableRes),
-            contentDescription = "$label item",
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
-        )
+        Box(modifier = Modifier.fillMaxSize()) {
+
+            if (selectedImageResId != null) {
+                Image(
+                    painter = painterResource(id = selectedImageResId),
+                    contentDescription = "$label item",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Text(
+                    text = "[+]",
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.outline,
+                    modifier = Modifier.align(Alignment.Center)
+                )
+            }
+
+            // Label pill inside the box (bottom-left)
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                ),
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(10.dp)
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                )
+            }
+        }
     }
 }
+
 
 @Composable
 // the floating save button and the palette button

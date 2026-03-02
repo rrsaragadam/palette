@@ -17,6 +17,7 @@ import com.cs346.palette.components.PaletteCarouselSection
 fun CreatorModal(
     clothingItemName: String,
     items: List<Int>,
+    onSelectItem: (Int) -> Unit,
     onClose: () -> Unit
 ) {
     val modalState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -36,7 +37,17 @@ fun CreatorModal(
         Column(
             modifier = Modifier.fillMaxHeight(0.7f)
         ) {
-            PaletteCarouselSection(clothingItemName, items.map { item -> CarouselItem.ImageItem(item) }, listOf())
+            PaletteCarouselSection(
+                title = clothingItemName,
+                items = items.map { CarouselItem.ImageItem(it) },
+                clickableOptions = listOf(),
+                onItemClick = { item ->
+                    if (item is CarouselItem.ImageItem) {
+                        onSelectItem(item.resId)
+                        onClose()
+                    }
+                }
+            )
 //            PaletteCarouselSection("Palettes", palettes, listOf())
         }
     }
