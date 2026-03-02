@@ -1,5 +1,6 @@
 package com.cs346.palette
 
+import android.content.Context
 import android.os.Bundle
 import android.os.Parcelable
 import androidx.activity.ComponentActivity
@@ -32,6 +33,7 @@ import androidx.navigation.compose.rememberNavController
 // All the views
 import com.cs346.palette.views.*
 import com.cs346.palette.components.*
+import com.cs346.palette.data.repositories.MockClothingItemRepository
 // importing camera
 import com.cs346.palette.views.WardrobeCameraScreen
 
@@ -44,14 +46,14 @@ class MainActivity : ComponentActivity() {
 //        enableEdgeToEdge()
         setContent {
             PaletteTheme {
-                MainApp()
+                MainApp(this)
             }
         }
     }
 }
 
 @Composable
-fun MainApp() {
+fun MainApp(context: Context) {
     val navController = rememberNavController()
     var creatorModalSlot by remember { mutableStateOf<OutfitSlot?>(null) };
 
@@ -61,6 +63,8 @@ fun MainApp() {
         Screen.Outfits,
         Screen.Palettes
     )
+
+    val clothingItemDomain = MockClothingItemRepository(context); // todo : hopefully this is correct context
 
     Scaffold(
         bottomBar = {
@@ -101,7 +105,7 @@ fun MainApp() {
             // screen routes are defined in components/screen.kt add more there
             composable(Screen.Wardrobe.route) {
                 // Pass navController if you want buttons inside this page to work
-                Wardrobe(navController)
+                Wardrobe(navController, clothingItemDomain)
             }
             composable(Screen.Outfits.route) {
                 Outfits(navController)

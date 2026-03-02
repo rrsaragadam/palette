@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -30,11 +31,13 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import coil.compose.rememberAsyncImagePainter
 import kotlin.math.absoluteValue
 
 
 sealed class CarouselItem {
     data class ImageItem(val resId: Int) : CarouselItem()
+    data class FileItem(val file: java.io.File) : CarouselItem()
     data class OutfitItem(val content: @Composable () -> Unit) : CarouselItem()
 }
 
@@ -44,13 +47,25 @@ fun PaletteCarousel(
     items: List<CarouselItem>,
     clickableOptions: List<String>,
     modifier: Modifier = Modifier,
-    spacing: Dp = 16.dp
+    onLoadMore: (() -> Unit)? = null,
+    spacing: Dp = 16.dp,
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
     val sidePadding = screenWidth / 4
 
     val listState = rememberLazyListState()
     val flingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
+
+    LaunchedEffect(listState) {
+        snapshotFlow {
+            listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index
+        }.collect { lastVisibleIndex: Int? ->
+            // todo : find a good window size here (for now it's 3)
+            if (lastVisibleIndex != null && lastVisibleIndex >= items.size - 3) {
+                onLoadMore?.invoke()
+            }
+        }
+    }
 
     LazyRow(
         state = listState,
@@ -64,6 +79,7 @@ fun PaletteCarousel(
 
             val boxHeight = when (item) {
                 is CarouselItem.ImageItem -> 220.dp
+                is CarouselItem.FileItem -> 220.dp
                 is CarouselItem.OutfitItem -> 600.dp
             }
 
@@ -81,6 +97,16 @@ fun PaletteCarousel(
                     is CarouselItem.ImageItem -> {
                         Image(
                             painter = painterResource(id = item.resId),
+                            contentDescription = null,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .aspectRatio(1f, matchHeightConstraintsFirst = true)
+                        )
+                    }
+                    is CarouselItem.FileItem -> {
+                        Image(
+                            painter = rememberAsyncImagePainter(item.file),
                             contentDescription = null,
                             contentScale = ContentScale.Fit,
                             modifier = Modifier
@@ -116,6 +142,7 @@ fun PaletteCarouselSection(
     title: String,
     items: List<CarouselItem>,
     clickableOptions: List<String> = listOf("Edit", "Delete"),
+    onLoadMore: (() -> Unit)? = null,
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -126,8 +153,36 @@ fun PaletteCarouselSection(
         PaletteCarousel(
             items = items,
             clickableOptions = clickableOptions,
-            modifier = Modifier
-                .fillMaxWidth()
+            modifier = Modifier .fillMaxWidth(),
+            onLoadMore
         )
     }
 }
+
+@Composable
+fun <T> rememberPagedItems(
+    pageSize: Int = 4,
+    loadPage: (offset: Int, size: Int) -> List<T>
+): Pair<List<T>, () -> Unit> {
+
+    var offset by remember { mutableIntStateOf(0) }
+    var items by remember { mutableStateOf<List<T>>(emptyList()) }
+
+    LaunchedEffect(Unit) {
+        val newItems = loadPage(offset, pageSize)
+        items = newItems
+        offset += newItems.size
+    }
+
+    val loadMore = {
+        val newItems = loadPage(offset, pageSize)
+
+        if (newItems.isNotEmpty()) {
+            items = items + newItems
+            offset += newItems.size
+        }
+    }
+
+    return items to loadMore
+}
+
