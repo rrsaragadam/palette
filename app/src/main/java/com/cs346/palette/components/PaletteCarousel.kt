@@ -45,6 +45,73 @@ sealed class CarouselItem {
     data class Palette(val colors: PaletteColors): CarouselItem()
 }
 
+@Composable
+fun CarouselItemView(
+    item: CarouselItem,
+    modifier: Modifier = Modifier
+) {
+    when (item) {
+        is CarouselItem.ImageItem -> {
+            Image(
+                painter = painterResource(item.resId),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = modifier
+            )
+        }
+
+        is CarouselItem.FileItem -> {
+            Image(
+                painter = rememberAsyncImagePainter(item.file),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = modifier
+            )
+        }
+
+        is CarouselItem.OutfitItem -> {
+            item.content()
+        }
+
+        is CarouselItem.Palette -> {
+            val colors = item.colors
+
+            Column(
+                modifier = modifier,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    colors.primary.forEach {
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .background(Color(it))
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    colors.secondary.forEach {
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .background(Color(it))
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
 @SuppressLint("ConfigurationScreenWidthHeight")
 @Composable
 fun PaletteCarousel(
@@ -104,69 +171,11 @@ fun PaletteCarousel(
                 contentAlignment = Alignment.Center
             ) {
 
-                when (item) {
-                    is CarouselItem.ImageItem -> {
-                        Image(
-                            painter = painterResource(id = item.resId),
-                            contentDescription = null,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .aspectRatio(1f, matchHeightConstraintsFirst = true)
-                        )
-                    }
-                    is CarouselItem.FileItem -> {
-                        Image(
-                            painter = rememberAsyncImagePainter(item.file),
-                            contentDescription = null,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .aspectRatio(1f, matchHeightConstraintsFirst = true)
-                        )
-                    }
-                    is CarouselItem.OutfitItem -> {
-                        item.content()
-                    }
-                    is CarouselItem.Palette -> {
-                        val colors = item.colors
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .aspectRatio(1f, matchHeightConstraintsFirst = true),
-                            verticalArrangement = Arrangement.spacedBy(1.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.weight(1f),
-                                horizontalArrangement = Arrangement.spacedBy(1.dp)
-                            ) {
-                                colors.primary.forEach { argb ->
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxHeight()
-                                            .background(Color(argb))
-                                    )
-                                }
-                            }
-
-                            Row(
-                                modifier = Modifier.weight(1f),
-                                horizontalArrangement = Arrangement.spacedBy(1.dp)
-                            ) {
-                                colors.secondary.forEach { argb ->
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .fillMaxHeight()
-                                            .background(Color(argb))
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
+                CarouselItemView(item,
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .aspectRatio(1f, matchHeightConstraintsFirst = true)
+                )
 
                 DropdownMenu(
                     expanded = expanded,
