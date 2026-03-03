@@ -100,7 +100,7 @@ fun PaletteCarousel(
                         // if not, open dropdown menu
                 contentAlignment = Alignment.Center
             ) {
-
+                // Show image or file depending on item
                 when (item) {
                     is CarouselItem.ImageItem -> {
                         Image(
