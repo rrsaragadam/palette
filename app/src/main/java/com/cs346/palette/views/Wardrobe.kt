@@ -26,7 +26,7 @@ import com.cs346.palette.components.Screen
 import com.cs346.palette.components.rememberPagedItems
 import com.cs346.palette.domain.ClothingItemCategory
 import com.cs346.palette.domain.ClothingItemRepository
-import com.cs346.palette.domain.toCarouselItem
+
 @Composable
 fun Wardrobe(
     navController: NavHostController,
@@ -41,7 +41,7 @@ fun Wardrobe(
         return { offset: Int, size: Int ->
             clothingItemRepo
                 .getRange(offset, size, null, true, category)
-                .map { it.toCarouselItem(context) }
+                .toUiCarouselItems(context)
         }
     }
 
