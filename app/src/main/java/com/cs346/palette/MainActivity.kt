@@ -36,7 +36,7 @@ import com.cs346.palette.data.repositories.MockPaletteRepository
 import com.cs346.palette.domain.PaletteRepository
 import com.cs346.palette.data.repositories.MockClothingItemRepository
 import com.cs346.palette.domain.ClothingItemCategory
-import com.cs346.palette.domain.toCarouselItem
+import com.cs346.palette.domain.ClothingItem
 // importing camera
 import com.cs346.palette.views.WardrobeCameraScreen
 
@@ -65,10 +65,11 @@ fun MainApp() {
     val navController = rememberNavController()
     val palettesRepo = MockPaletteRepository()
     var creatorModalSlot by remember { mutableStateOf<OutfitSlot?>(null) };
-    var headSlotImage by remember { mutableStateOf<Int?>(null) }
-    var bodySlotImage by remember { mutableStateOf<Int?>(null) }
-    var lowerSlotImage by remember { mutableStateOf<Int?>(null) }
-    var shoesSlotImage by remember { mutableStateOf<Int?>(null) }
+    var headSlotImage by remember { mutableStateOf<CarouselItem?>(null) }
+    var bodySlotImage by remember { mutableStateOf<CarouselItem?>(null) }
+    var lowerSlotImage by remember { mutableStateOf<CarouselItem?>(null) }
+    var shoesSlotImage by remember { mutableStateOf<CarouselItem?>(null) }
+
     // Jar
     val appContext = LocalContext.current.applicationContext
     val clothingItemRepository = remember { MockClothingItemRepository(appContext) }
@@ -210,7 +211,7 @@ fun MainApp() {
             val (items, loadMore) = rememberPagedItems(4, { offset, size ->
                 clothingItemRepository
                     .getRange(offset, size, null, true, category)
-                    .map { it.toCarouselItem(context) }
+                    .map { item -> toUiCarouselItem(item, context) }
             })
 
             CreatorModal(
@@ -218,12 +219,12 @@ fun MainApp() {
                 items,
                 loadMore,
                 { creatorModalSlot = null },
-                { selectedResId ->
+                { selectedItem ->
                     when (slot) {
-                        OutfitSlot.Head -> headSlotImage = selectedResId
-                        OutfitSlot.Body -> bodySlotImage = selectedResId
-                        OutfitSlot.LowerBody -> lowerSlotImage = selectedResId
-                        OutfitSlot.Shoes -> shoesSlotImage = selectedResId
+                        OutfitSlot.Head -> headSlotImage = selectedItem
+                        OutfitSlot.Body -> bodySlotImage = selectedItem
+                        OutfitSlot.LowerBody -> lowerSlotImage = selectedItem
+                        OutfitSlot.Shoes -> shoesSlotImage = selectedItem
                     }
                     creatorModalSlot = null
                 },
@@ -231,4 +232,24 @@ fun MainApp() {
         }
 
     }
+}
+private fun toUiCarouselItem(
+    item: ClothingItem,
+    context: android.content.Context
+): CarouselItem {
+    val raw = item.imageURL
+
+    val absoluteFile = java.io.File(raw)
+    if (absoluteFile.isAbsolute && absoluteFile.exists()) {
+        return CarouselItem.FileItem(absoluteFile)
+    }
+
+    val drawableName = raw.substringBeforeLast(".")
+    val resId = context.resources.getIdentifier(drawableName, "drawable", context.packageName)
+    if (resId != 0) {
+        return CarouselItem.ImageItem(resId)
+    }
+
+    val cacheFile = java.io.File(context.cacheDir, raw)
+    return CarouselItem.FileItem(cacheFile)
 }

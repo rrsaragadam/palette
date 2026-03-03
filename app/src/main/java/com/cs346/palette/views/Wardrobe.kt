@@ -26,7 +26,9 @@ import com.cs346.palette.components.Screen
 import com.cs346.palette.components.rememberPagedItems
 import com.cs346.palette.domain.ClothingItemCategory
 import com.cs346.palette.domain.ClothingItemRepository
-import com.cs346.palette.domain.toCarouselItem
+import com.cs346.palette.domain.ClothingItem
+
+
 @Composable
 fun Wardrobe(
     navController: NavHostController,
@@ -41,7 +43,7 @@ fun Wardrobe(
         return { offset: Int, size: Int ->
             clothingItemRepo
                 .getRange(offset, size, null, true, category)
-                .map { it.toCarouselItem(context) }
+                .map { item -> toUiCarouselItem(item, context) }
         }
     }
 
@@ -61,4 +63,28 @@ fun Wardrobe(
     FloatingTransitionButton(Icons.Outlined.Add) {
         navController.navigate(Screen.Camera.route)
     }
+}
+
+private fun toUiCarouselItem(
+    item: ClothingItem,
+    context: android.content.Context
+): CarouselItem {
+    val raw = item.imageURL
+
+    // 1) If repo stored an absolute file path, use it directly
+    val absoluteFile = java.io.File(raw)
+    if (absoluteFile.isAbsolute && absoluteFile.exists()) {
+        return CarouselItem.FileItem(absoluteFile)
+    }
+
+    // 2) Try drawable resource name (e.g. "shirt1.png" -> "shirt1")
+    val drawableName = raw.substringBeforeLast(".")
+    val resId = context.resources.getIdentifier(drawableName, "drawable", context.packageName)
+    if (resId != 0) {
+        return CarouselItem.ImageItem(resId)
+    }
+
+    // 3) Fallback: treat as cache-relative filename
+    val cacheFile = java.io.File(context.cacheDir, raw)
+    return CarouselItem.FileItem(cacheFile)
 }

@@ -31,6 +31,8 @@ import androidx.compose.ui.unit.dp
 import com.cs346.palette.R
 import com.cs346.palette.components.AddPageTemplate
 import com.cs346.palette.components.Screen
+import coil.compose.rememberAsyncImagePainter
+import com.cs346.palette.components.CarouselItem
 
 enum class OutfitSlot { Head, Body, LowerBody, Shoes }
 
@@ -60,10 +62,10 @@ fun WardrobeCreatorScreen(
     onOpenPalette: () -> Unit = {}, // xxx This is the palette function currently does nothing
     onBack: () -> Unit,
     onSave: (OutfitDraft) -> Unit = {},
-    headImageResId: Int? = null,
-    bodyImageResId: Int? = null,
-    lowerImageResId: Int? = null,
-    shoesImageResId: Int? = null,
+    headImageResId: CarouselItem? = null,
+    bodyImageResId: CarouselItem? = null,
+    lowerImageResId: CarouselItem? = null,
+    shoesImageResId: CarouselItem? = null,
 ) {
     var selectedTags by rememberSaveable { mutableStateOf(setOf<String>()) }
 
@@ -249,7 +251,7 @@ private fun TagsDropdownSection(
 private fun OutfitSlotCard(
     label: String,
     size: SlotSize,
-    selectedImageResId: Int? = null,
+    selectedImageResId: CarouselItem? = null,
     onClick: () -> Unit
 ) {
     Surface(
@@ -268,20 +270,31 @@ private fun OutfitSlotCard(
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
 
-            if (selectedImageResId != null) {
-                Image(
-                    painter = painterResource(id = selectedImageResId),
-                    contentDescription = "$label item",
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            } else {
-                Text(
-                    text = "[+]",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.outline,
-                    modifier = Modifier.align(Alignment.Center)
-                )
+            when (selectedImageResId) {
+                is CarouselItem.ImageItem -> {
+                    Image(
+                        painter = painterResource(id = selectedImageResId.resId),
+                        contentDescription = "$label item",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+                is CarouselItem.FileItem -> {
+                    Image(
+                        painter = rememberAsyncImagePainter(selectedImageResId.file),
+                        contentDescription = "$label item",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                }
+                else -> {
+                    Text(
+                        text = "[+]",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.outline,
+                        modifier = Modifier.align(Alignment.Center)
+                    )
+                }
             }
 
             // Label pill inside the box (bottom-left)

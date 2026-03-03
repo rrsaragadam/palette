@@ -35,7 +35,7 @@ fun CreatorModal(
     items: List<CarouselItem>,
     loadMore: () -> Unit,
     onClose: () -> Unit,
-    onSelectItem: (Int) -> Unit,
+    onSelectItem: (CarouselItem) -> Unit,
 ) {
     val modalState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var currentIndex by remember { mutableStateOf(0) }
@@ -52,9 +52,15 @@ fun CreatorModal(
                 items = items,
                 clickableOptions = listOf(),
                 onItemClick = { item: CarouselItem ->
-                    if (item is CarouselItem.ImageItem) {
-                        onSelectItem(item.resId)
-                        onClose()
+                    when (item) {
+                        is CarouselItem.ImageItem,
+                        is CarouselItem.FileItem -> {
+                            onSelectItem(item)
+                            onClose()
+                        }
+                        is CarouselItem.OutfitItem -> {
+                            // ignore
+                        }
                     }
                 },
                 onLoadMore = loadMore,
