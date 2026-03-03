@@ -127,7 +127,7 @@ fun MainApp() {
                 Outfits(navController)
             }
             composable(Screen.Palettes.route) {
-                Palettes(navController)
+                Palettes(navController, palettesRepo)
             }
             // This screen is not in the bottom bar, but we can navigate to it via buttons
             // Jar

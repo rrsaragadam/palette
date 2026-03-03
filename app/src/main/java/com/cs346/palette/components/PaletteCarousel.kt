@@ -31,6 +31,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import coil.compose.rememberAsyncImagePainter
+import com.cs346.palette.domain.PaletteColors
 import kotlin.math.abs
 import kotlin.math.absoluteValue
 import kotlin.math.max
@@ -41,6 +42,7 @@ sealed class CarouselItem {
     data class ImageItem(val resId: Int) : CarouselItem()
     data class FileItem(val file: java.io.File) : CarouselItem()
     data class OutfitItem(val content: @Composable () -> Unit) : CarouselItem()
+    data class Palette(val colors: PaletteColors): CarouselItem()
 }
 
 @SuppressLint("ConfigurationScreenWidthHeight")
@@ -82,6 +84,7 @@ fun PaletteCarousel(
                 is CarouselItem.ImageItem -> 220.dp
                 is CarouselItem.FileItem -> 220.dp
                 is CarouselItem.OutfitItem -> 600.dp
+                is CarouselItem.Palette -> 220.dp
             }
 
             Box(
@@ -124,6 +127,44 @@ fun PaletteCarousel(
                     }
                     is CarouselItem.OutfitItem -> {
                         item.content()
+                    }
+                    is CarouselItem.Palette -> {
+                        val colors = item.colors
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxHeight()
+                                .aspectRatio(1f, matchHeightConstraintsFirst = true),
+                            verticalArrangement = Arrangement.spacedBy(1.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(1.dp)
+                            ) {
+                                colors.primary.forEach { argb ->
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight()
+                                            .background(Color(argb))
+                                    )
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                horizontalArrangement = Arrangement.spacedBy(1.dp)
+                            ) {
+                                colors.secondary.forEach { argb ->
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight()
+                                            .background(Color(argb))
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
 

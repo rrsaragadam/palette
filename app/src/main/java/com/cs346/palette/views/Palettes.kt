@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
@@ -26,30 +27,42 @@ import com.cs346.palette.components.FloatingTransitionButton
 import com.cs346.palette.components.PaletteCarousel
 import com.cs346.palette.components.PaletteCarouselSection
 import com.cs346.palette.components.Screen
+import com.cs346.palette.components.rememberPagedItems
+import com.cs346.palette.domain.PaletteRepository
+import com.cs346.palette.domain.toCarouselItem
 
 
 @Composable
-fun Palettes(navController: NavController) {
-    val yourPalettes = listOf(
-        CarouselItem.ImageItem(R.drawable.palette5),
-        CarouselItem.ImageItem(R.drawable.palette6),
-        CarouselItem.ImageItem(R.drawable.palette7),
-        CarouselItem.ImageItem(R.drawable.palette8),
-        CarouselItem.ImageItem(R.drawable.palette9),
-    )
+fun Palettes(navController: NavController, palettesRepo: PaletteRepository) {
+    val context = LocalContext.current
 
-    val ourPalettes = listOf(
-        CarouselItem.ImageItem(R.drawable.palette1),
-        CarouselItem.ImageItem(R.drawable.palette2),
-        CarouselItem.ImageItem(R.drawable.palette3),
-        CarouselItem.ImageItem(R.drawable.palette4),
-    )
+     // todo : these are the same right now but we will need to add some brains
+    val (yourPalettes, loadMoreYourPalettes) = rememberPagedItems(4) { offset, size ->
+        palettesRepo
+            .getRange(offset, size, null, null)
+            .map { it.toCarouselItem(context) }
+    }
+    val (ourPalettes, loadMoreOurPalettes) = rememberPagedItems(4) { offset, size ->
+        palettesRepo
+            .getRange(offset, size, null, null)
+            .map { it.toCarouselItem(context) }
+    }
 
     val clickableOptions = listOf("Blacklist", "Favourite")
 
     DisplayPage("Palettes") {
-        PaletteCarouselSection("Your Palettes", yourPalettes, clickableOptions)
-        PaletteCarouselSection("Our Palettes", ourPalettes, clickableOptions)
+        PaletteCarouselSection(
+            "Your Palettes",
+            yourPalettes,
+            clickableOptions,
+            onLoadMore = loadMoreYourPalettes
+        )
+        PaletteCarouselSection(
+            "Our Palettes",
+            ourPalettes,
+            clickableOptions,
+            onLoadMore = loadMoreOurPalettes
+        )
     }
 
     FloatingTransitionButton(Icons.Filled.Add) {
