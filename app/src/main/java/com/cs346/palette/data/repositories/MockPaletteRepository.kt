@@ -13,16 +13,20 @@ class MockPaletteRepository : PaletteRepository {
     private val palettes = mutableListOf<Palette>()
 
     init {
-        // Adding some initial mock data
         val mockUUID1 = UUID.randomUUID()
         val mockUUID2 = UUID.randomUUID()
+        val mockUUID3 = UUID.randomUUID()
+        val mockUUID4 = UUID.randomUUID()
+        val mockUUID5 = UUID.randomUUID()
+        val mockUUID6 = UUID.randomUUID()
+        val mockUUID7 = UUID.randomUUID()
 
         palettes.add(
             Palette(
                 uuid = mockUUID1,
                 colors = PaletteColors(
-                    primary = listOf(0xFFD0BCFFL, 0xFFCCC2DCL), // Purple80, PurpleGrey80
-                    secondary = listOf(0xFFEFB8C8L) // Pink80
+                    primary = listOf(0xFFD0BCFFL, 0xFFCCC2DCL),
+                    secondary = listOf(0xFFEFB8C8L)
                 ),
                 metadata = mapOf("name" to "Pastel Dream", "favorite" to "true")
             )
@@ -32,13 +36,69 @@ class MockPaletteRepository : PaletteRepository {
             Palette(
                 uuid = mockUUID2,
                 colors = PaletteColors(
-                    primary = listOf(0xFF6650a4L, 0xFF625b71L), // Purple40, PurpleGrey40
-                    secondary = listOf(0xFF7D5260L) // Pink40
+                    primary = listOf(0xFF6650A4L, 0xFF625B71L),
+                    secondary = listOf(0xFF7D5260L)
                 ),
                 metadata = mapOf("name" to "Deep Tones", "favorite" to "false")
             )
         )
+
+        palettes.add(
+            Palette(
+                uuid = mockUUID3,
+                colors = PaletteColors(
+                    primary = listOf(0xFFB3E5FCL, 0xFF81D4FAL),
+                    secondary = listOf(0xFF4FC3F7L)
+                ),
+                metadata = mapOf("name" to "Ocean Breeze", "favorite" to "false")
+            )
+        )
+
+        palettes.add(
+            Palette(
+                uuid = mockUUID4,
+                colors = PaletteColors(
+                    primary = listOf(0xFFC8E6C9L, 0xFFA5D6A7L),
+                    secondary = listOf(0xFF66BB6AL)
+                ),
+                metadata = mapOf("name" to "Forest Light", "favorite" to "true")
+            )
+        )
+
+        palettes.add(
+            Palette(
+                uuid = mockUUID5,
+                colors = PaletteColors(
+                    primary = listOf(0xFFFFF9C4L, 0xFFFFF59DL),
+                    secondary = listOf(0xFFFFEE58L)
+                ),
+                metadata = mapOf("name" to "Sunny Glow", "favorite" to "false")
+            )
+        )
+
+        palettes.add(
+            Palette(
+                uuid = mockUUID6,
+                colors = PaletteColors(
+                    primary = listOf(0xFFFFCCBCL, 0xFFFFAB91L),
+                    secondary = listOf(0xFFFF8A65L)
+                ),
+                metadata = mapOf("name" to "Coral Sunset", "favorite" to "true")
+            )
+        )
+
+        palettes.add(
+            Palette(
+                uuid = mockUUID7,
+                colors = PaletteColors(
+                    primary = listOf(0xFFD7CCC8L, 0xFFBCAAA4L),
+                    secondary = listOf(0xFFA1887FL)
+                ),
+                metadata = mapOf("name" to "Warm Neutrals", "favorite" to "false")
+            )
+        )
     }
+
 
     override fun getRange(
         start: Int,
