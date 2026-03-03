@@ -151,7 +151,6 @@ fun WardrobeCameraScreen(
             }
 
             // Shutter button centered
-            //
             TakePhotoButton(
                 modifier = Modifier.align(Alignment.Center),
                 onClick = {

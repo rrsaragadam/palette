@@ -80,8 +80,6 @@ fun MainApp() {
         Screen.Palettes
     )
 
-    val clothingItemDomain = MockClothingItemRepository(appContext); // todo : hopefully this is correct context
-
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -121,7 +119,7 @@ fun MainApp() {
             // screen routes are defined in components/screen.kt add more there
             composable(Screen.Wardrobe.route) {
                 // Pass navController if you want buttons inside this page to work
-                Wardrobe(navController, clothingItemDomain)
+                Wardrobe(navController, clothingItemRepository)
             }
             composable(Screen.Outfits.route) {
                 Outfits(navController)
@@ -130,7 +128,8 @@ fun MainApp() {
                 Palettes(navController)
             }
             // This screen is not in the bottom bar, but we can navigate to it via buttons
-            // Jar
+            // This code defines a route in navcontroller's route table
+            // The add item composable
             composable(
                 route = "${Screen.AddItem.route}?tempImagePath={tempImagePath}",
                 arguments = listOf(
@@ -141,6 +140,7 @@ fun MainApp() {
                     }
                 )
             ) { backStackEntry ->
+                // The original address to the image again
                 val tempImagePath = Uri.decode(
                     backStackEntry.arguments?.getString("tempImagePath").orEmpty()
                 )
@@ -154,7 +154,9 @@ fun MainApp() {
 
             composable(Screen.Camera.route) {
                 WardrobeCameraScreen(
+                    // TempImagePath now is tempFile.absolutePath
                     onTakePhoto = { tempImagePath ->
+                        // Avoid messy URL breaking navController routing
                         val encodedPath = Uri.encode(tempImagePath)
                         navController.navigate("${Screen.AddItem.route}?tempImagePath=$encodedPath")
                     },
@@ -206,7 +208,7 @@ fun MainApp() {
             val context = LocalContext.current
 
             val (items, loadMore) = rememberPagedItems(4, { offset, size ->
-                clothingItemDomain
+                clothingItemRepository
                     .getRange(offset, size, null, true, category)
                     .map { it.toCarouselItem(context) }
             })

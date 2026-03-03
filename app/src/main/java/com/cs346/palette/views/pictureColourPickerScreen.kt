@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import com.cs346.palette.domain.ClothingItemRepository
 import java.io.ByteArrayOutputStream
+import com.cs346.palette.domain.ClothingItemCategory
 
 @Composable
 fun pictureColourPickerScreen(
@@ -40,12 +41,13 @@ fun pictureColourPickerScreen(
     var selectedColor by remember { mutableStateOf(Color.White) }
     var selectedCategory by remember { mutableStateOf("Sweater") }
 
-    // Load captured image from temp cache path
+    // Load captured image to bitmap from temp cache path
     val decodedBitmap = remember(tempImagePath) {
         if (tempImagePath.isBlank()) null else BitmapFactory.decodeFile(tempImagePath)
     }
 
-    // IMPORTANT: imageResource(...) is composable, so don't call it inside remember { }
+    // If decode success, show the captured photo
+    // if not, show the original green sweater
     val paletteBitmap =
         decodedBitmap?.asImageBitmap() ?: ImageBitmap.imageResource(R.drawable.green_sweater)
 
@@ -162,14 +164,14 @@ fun pictureColourPickerScreen(
 }
 
 
-// Hardcoded mapping Jar
+// Hardcoded mapping Jar, to be changed later!!!
 private fun normalizeCategory(uiCategory: String): String {
     return when (uiCategory) {
-        "Sweater", "T-Shirt", "Jacket" -> "shirt"
-        "Pants" -> "pants"
-        "Shoes" -> "shoes"
-        "Hat" -> "hat"
-        else -> "shirt"
+        "Sweater", "T-Shirt", "Jacket" -> ClothingItemCategory.SHIRT.name
+        "Pants" -> ClothingItemCategory.PANTS.name
+        "Shoes" -> ClothingItemCategory.SHOES.name
+        "Hat" -> ClothingItemCategory.HAT.name
+        else -> ClothingItemCategory.SHIRT.name
     }
 }
 
