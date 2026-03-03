@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
+import com.cs346.palette.domain.toCarouselItems
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -229,7 +230,7 @@ fun MainApp() {
                 val (items, loadMore) = rememberPagedItems(4, { offset, size ->
                     clothingItemRepository
                         .getRange(offset, size, null, true, category)
-                        .toUiCarouselItems(context)
+                        .toCarouselItems(context)
                 })
 
                 CreatorModal(
@@ -398,7 +399,7 @@ fun MainApp() {
             val (items, loadMore) = rememberPagedItems(4, { offset, size ->
                 clothingItemRepository
                     .getRange(offset, size, null, true, category)
-                    .toUiCarouselItems(context)
+                    .toCarouselItems(context)
             })
 
             CreatorModal(
