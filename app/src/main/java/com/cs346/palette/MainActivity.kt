@@ -260,7 +260,7 @@ fun MainApp() {
     var shoesSlotImage by remember { mutableStateOf<CarouselItem?>(null) }
     // Jar
     val appContext = LocalContext.current.applicationContext
-    val clothingItemRepository = remember { MockClothingItemRepository(appContext) }
+    val clothingRepo = remember { MockClothingItemRepository(appContext) }
 
     // Define the items you want in the bottom bar
     val bottomNavItems = listOf(
@@ -308,7 +308,7 @@ fun MainApp() {
             // screen routes are defined in components/screen.kt add more there
             composable(Screen.Wardrobe.route) {
                 // Pass navController if you want buttons inside this page to work
-                Wardrobe(navController, clothingItemRepository)
+                Wardrobe(navController, clothingRepo)
             }
             composable(Screen.Outfits.route) {
                 Outfits(navController)
@@ -336,7 +336,7 @@ fun MainApp() {
 
                 pictureColourPickerScreen(
                     navController = navController,
-                    clothingItemRepository = clothingItemRepository,
+                    clothingItemRepository = clothingRepo,
                     tempImagePath = tempImagePath
                 )
             }
@@ -397,7 +397,7 @@ fun MainApp() {
             val context = LocalContext.current
 
             val (items, loadMore) = rememberPagedItems(4, { offset, size ->
-                clothingItemRepository
+                clothingRepo
                     .getRange(offset, size, null, true, category)
                     .toCarouselItems(context)
             })
