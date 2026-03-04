@@ -69,11 +69,23 @@ fun WardrobeCreatorScreen(
 ) {
     var selectedTags by rememberSaveable { mutableStateOf(setOf<String>()) }
 
-    val hasAnySelection =
-        selectedTags.isNotEmpty() ||
-                headImageResId != null ||
-                bodyImageResId != null ||
-                lowerImageResId != null ||
+    // Handle back button
+    val handleBack = {
+        selectedTags = emptySet()
+        onBack()
+    }
+
+    val handleSave = {
+        val draft = OutfitDraft(tags = selectedTags)
+        selectedTags = emptySet()
+        onSave(draft)
+    }
+
+    val canSave =
+        selectedTags.isNotEmpty() &&
+                headImageResId != null &&
+                bodyImageResId != null &&
+                lowerImageResId != null &&
                 shoesImageResId != null
 
 
@@ -89,8 +101,8 @@ fun WardrobeCreatorScreen(
 
     AddPageTemplate(
         title = "Outfit Creator",
-        onBack = { onBack() },
-        onSave = { onSave(OutfitDraft(tags = selectedTags)) },
+        onBack = handleBack,
+        onSave = handleSave,
         saveText = "Save",
         content = {
             // Overlay container: content scrolls, floating buttons "levitate"
@@ -132,10 +144,21 @@ fun WardrobeCreatorScreen(
                     Spacer(Modifier.height(16.dp))
                 }
 
-                // ===== Floating buttons (no frame, no bar) =====
+                val handleBack = {
+                    selectedTags = emptySet()
+                    onBack()
+                }
+
+                val handleSave = {
+                    val draft = OutfitDraft(tags = selectedTags)
+                    selectedTags = emptySet()
+                    onSave(draft)
+                }
+
+                // Floating buttons
                 CreatorFloatingActions(
-                    saveEnabled = hasAnySelection,
-                    onSaveClick = { onSave(OutfitDraft(tags = selectedTags)) },
+                    saveEnabled = canSave,
+                    onSaveClick = handleSave,
                     onPaletteClick = onOpenPalette
                 )
             }

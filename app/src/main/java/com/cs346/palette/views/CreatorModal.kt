@@ -34,19 +34,24 @@ import com.cs346.palette.components.CarouselItem
 import com.cs346.palette.components.PaletteCarouselSection
 import com.cs346.palette.components.rememberPagedItems
 import com.cs346.palette.domain.ClothingItem
-import com.cs346.palette.domain.ClothingItemRepository
+import androidx.compose.ui.platform.LocalContext
+import com.cs346.palette.domain.toCarouselItem
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreatorModal(
     clothingItemName: String,
-    items: List<CarouselItem>,
+    items: List<ClothingItem>,
     loadMore: () -> Unit,
     onClose: () -> Unit,
-    onSelectItem: (CarouselItem) -> Unit,
+    onSelectItem: (ClothingItem) -> Unit,
 ) {
     val modalState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var currentIndex by remember { mutableStateOf(0) }
+    val context = LocalContext.current
+    // convert to carouselItem here
+    val carouselItems = remember(items, context) {
+        items.map { it.toCarouselItem(context) }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onClose,
@@ -57,14 +62,17 @@ fun CreatorModal(
         ) {
             PaletteCarouselSection(
                 title = clothingItemName,
-                items = items,
+                items = carouselItems,
                 clickableOptions = listOf(),
                 onItemClick = { item: CarouselItem ->
                     when (item) {
                         is CarouselItem.ImageItem,
                         is CarouselItem.FileItem -> {
-                            onSelectItem(item)
-                            onClose()
+                            val selectedIndex = carouselItems.indexOfFirst { it === item }
+                            if (selectedIndex != -1) {
+                                onSelectItem(items[selectedIndex])
+                                onClose()
+                            }
                         }
                         is CarouselItem.OutfitItem,
                         is CarouselItem.Palette -> {
