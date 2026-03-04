@@ -31,6 +31,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import coil.compose.rememberAsyncImagePainter
+import com.cs346.palette.domain.PaletteColors
 import kotlin.math.abs
 import kotlin.math.absoluteValue
 import kotlin.math.max
@@ -41,6 +42,74 @@ sealed class CarouselItem {
     data class ImageItem(val resId: Int) : CarouselItem()
     data class FileItem(val file: java.io.File) : CarouselItem()
     data class OutfitItem(val content: @Composable () -> Unit) : CarouselItem()
+    data class Palette(val colors: PaletteColors): CarouselItem()
+}
+
+@Composable
+fun CarouselItemView(
+    item: CarouselItem,
+    modifier: Modifier = Modifier
+) {
+    when (item) {
+        is CarouselItem.ImageItem -> {
+            Image(
+                painter = painterResource(item.resId),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = modifier
+            )
+        }
+
+        is CarouselItem.FileItem -> {
+            Image(
+                painter = rememberAsyncImagePainter(item.file),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = modifier
+            )
+        }
+
+        is CarouselItem.OutfitItem -> {
+            item.content()
+        }
+
+        is CarouselItem.Palette -> {
+            val colors = item.colors
+
+            Column(
+                modifier = modifier,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    colors.primary.forEach {
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .background(Color(it))
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    colors.secondary.forEach {
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .background(Color(it))
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @SuppressLint("ConfigurationScreenWidthHeight")
@@ -82,6 +151,7 @@ fun PaletteCarousel(
                 is CarouselItem.ImageItem -> 220.dp
                 is CarouselItem.FileItem -> 220.dp
                 is CarouselItem.OutfitItem -> 600.dp
+                is CarouselItem.Palette -> 220.dp
             }
 
             Box(
@@ -101,31 +171,11 @@ fun PaletteCarousel(
                 contentAlignment = Alignment.Center
             ) {
 
-                when (item) {
-                    is CarouselItem.ImageItem -> {
-                        Image(
-                            painter = painterResource(id = item.resId),
-                            contentDescription = null,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .aspectRatio(1f, matchHeightConstraintsFirst = true)
-                        )
-                    }
-                    is CarouselItem.FileItem -> {
-                        Image(
-                            painter = rememberAsyncImagePainter(item.file),
-                            contentDescription = null,
-                            contentScale = ContentScale.Fit,
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .aspectRatio(1f, matchHeightConstraintsFirst = true)
-                        )
-                    }
-                    is CarouselItem.OutfitItem -> {
-                        item.content()
-                    }
-                }
+                CarouselItemView(item,
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .aspectRatio(1f, matchHeightConstraintsFirst = true)
+                )
 
                 DropdownMenu(
                     expanded = expanded,
@@ -168,6 +218,7 @@ fun PaletteCarouselSection(
         )
     }
 }
+
 
 @Composable
 fun <T> rememberPagedItems(

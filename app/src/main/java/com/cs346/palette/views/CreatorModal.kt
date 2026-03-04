@@ -1,6 +1,11 @@
 package com.cs346.palette.views
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,28 +22,36 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.rememberAsyncImagePainter
 import com.cs346.palette.R
 import com.cs346.palette.components.CarouselItem
 import com.cs346.palette.components.PaletteCarouselSection
 import com.cs346.palette.components.rememberPagedItems
 import com.cs346.palette.domain.ClothingItem
-import com.cs346.palette.domain.ClothingItemRepository
-
+import androidx.compose.ui.platform.LocalContext
+import com.cs346.palette.domain.toCarouselItem
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CreatorModal(
     clothingItemName: String,
-    items: List<CarouselItem>,
+    items: List<ClothingItem>,
     loadMore: () -> Unit,
     onClose: () -> Unit,
-    onSelectItem: (Int) -> Unit,
+    onSelectItem: (ClothingItem) -> Unit,
 ) {
     val modalState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var currentIndex by remember { mutableStateOf(0) }
+    val context = LocalContext.current
+    // convert to carouselItem here
+    val carouselItems = remember(items, context) {
+        items.map { it.toCarouselItem(context) }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onClose,
@@ -49,12 +62,22 @@ fun CreatorModal(
         ) {
             PaletteCarouselSection(
                 title = clothingItemName,
-                items = items,
+                items = carouselItems,
                 clickableOptions = listOf(),
                 onItemClick = { item: CarouselItem ->
-                    if (item is CarouselItem.ImageItem) {
-                        onSelectItem(item.resId)
-                        onClose()
+                    when (item) {
+                        is CarouselItem.ImageItem,
+                        is CarouselItem.FileItem -> {
+                            val selectedIndex = carouselItems.indexOfFirst { it === item }
+                            if (selectedIndex != -1) {
+                                onSelectItem(items[selectedIndex])
+                                onClose()
+                            }
+                        }
+                        is CarouselItem.OutfitItem,
+                        is CarouselItem.Palette -> {
+                            // ignore in clothing picker modal
+                        }
                     }
                 },
                 onLoadMore = loadMore,

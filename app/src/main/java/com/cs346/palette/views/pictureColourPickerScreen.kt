@@ -24,11 +24,10 @@ import com.cs346.palette.components.AddPageTemplate
 import com.cs346.palette.components.Screen
 // Camera workflow
 import android.graphics.BitmapFactory
-import android.util.Base64
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import com.cs346.palette.domain.ClothingItemRepository
-import java.io.ByteArrayOutputStream
+import com.cs346.palette.domain.ClothingItemCategory
 
 @Composable
 fun pictureColourPickerScreen(
@@ -38,14 +37,15 @@ fun pictureColourPickerScreen(
 ) {
     val controller = rememberColorPickerController()
     var selectedColor by remember { mutableStateOf(Color.White) }
-    var selectedCategory by remember { mutableStateOf("Sweater") }
+    var selectedCategory by remember { mutableStateOf(ClothingItemCategory.SHIRT.name) }
 
-    // Load captured image from temp cache path
+    // Load captured image to bitmap from temp cache path
     val decodedBitmap = remember(tempImagePath) {
         if (tempImagePath.isBlank()) null else BitmapFactory.decodeFile(tempImagePath)
     }
 
-    // IMPORTANT: imageResource(...) is composable, so don't call it inside remember { }
+    // If decode success, show the captured photo
+    // if not, show the original green sweater
     val paletteBitmap =
         decodedBitmap?.asImageBitmap() ?: ImageBitmap.imageResource(R.drawable.green_sweater)
 
@@ -55,14 +55,6 @@ fun pictureColourPickerScreen(
         // 1) Create item first (repo remains simple)
         val itemId = clothingItemRepository.createClothingItem(bitmap)
 
-        // 2) Metadata + base64 are built HERE (not in repository)
-        val pngBytes = ByteArrayOutputStream().use { baos ->
-            bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, baos)
-            baos.toByteArray()
-        }
-        val base64Png = Base64.encodeToString(pngBytes, Base64.NO_WRAP)
-
-        val normalizedCategory = normalizeCategory(selectedCategory)
         val sampledArgb = selectedColor.toArgb().toLong() and 0xFFFFFFFFL
 
         clothingItemRepository.setClothingItemMeta(
@@ -70,13 +62,7 @@ fun pictureColourPickerScreen(
             primaryColor = sampledArgb,
             metadata = mapOf(
                 "favourite" to "false",
-                "category" to normalizedCategory,      // normalized for app logic
-                "uiCategory" to selectedCategory,      // raw dropdown label
-                "source" to "camera",
-                "sourceScreen" to "pictureColourPickerScreen",
-                "mimeType" to "image/png",
-                "encoding" to "base64",
-                "imageBase64Png" to base64Png,
+                "category" to selectedCategory,
                 "sampledColorHex" to colorToHex(selectedColor),
                 "captureTempPath" to tempImagePath
             )
@@ -161,18 +147,6 @@ fun pictureColourPickerScreen(
     )
 }
 
-
-// Hardcoded mapping Jar
-private fun normalizeCategory(uiCategory: String): String {
-    return when (uiCategory) {
-        "Sweater", "T-Shirt", "Jacket" -> "shirt"
-        "Pants" -> "pants"
-        "Shoes" -> "shoes"
-        "Hat" -> "hat"
-        else -> "shirt"
-    }
-}
-
 private fun colorToHex(color: Color): String {
     val argb = color.toArgb()
     return String.format("#%08X", argb)
@@ -182,7 +156,7 @@ private fun colorToHex(color: Color): String {
 @Composable
 fun CategoryDropdown(selected: String, onSelect: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    val categories = listOf("Sweater", "T-Shirt", "Pants", "Jacket", "Shoes", "Hat")
+    val categories = ClothingItemCategory.entries.filter { it != ClothingItemCategory.NULL }.map { it.name }
 
     ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
         OutlinedTextField(
