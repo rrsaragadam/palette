@@ -12,32 +12,37 @@ class MockOutfitRepository(
     private val outfits = mutableListOf<Outfit>()
 
     init {
-        val allItems = clothingRepo.getRange(0, 100)
-        val allPalettes = paletteRepo.getRange(0, 100, null, null)
+        // init each clothing item with a repo
+        val hats = clothingRepo.getRange(0, 100, null, true, ClothingItemCategory.HAT.name)
+        val shirts = clothingRepo.getRange(0, 100, null, true, ClothingItemCategory.SHIRT.name)
+        val pants = clothingRepo.getRange(0, 100, null, true, ClothingItemCategory.PANTS.name)
+        val shoes = clothingRepo.getRange(0, 100, null, true, ClothingItemCategory.SHOES.name)
 
-        if (allItems.size >= 3 && allPalettes.isNotEmpty()) {
-            outfits.add(
-                Outfit(
-                    id = UUID.randomUUID(),
-                    clothingItemIds = allItems.take(3).map { it.id },
-                    paletteId = allPalettes[0].uuid,
-                    metadata = mapOf(
-                        "name" to "Casual Fit",
-                        "occasion" to "Everyday"
-                    )
-                )
+        val palettes = paletteRepo.getRange(0, 100, null, null)
+
+        val random = kotlin.random.Random
+        val outfitCount = 16
+
+        // Gets random outfits and create in outfit
+        // need some algo to take over later (Maybe)
+        for (i in 0 until outfitCount) {
+            val clothingIds = listOf(
+                hats[random.nextInt(hats.size)].id,
+                shirts[random.nextInt(shirts.size)].id,
+                pants[random.nextInt(pants.size)].id,
+                shoes[random.nextInt(shoes.size)].id
             )
-        }
 
-        if (allItems.size >= 6 && allPalettes.size > 1) {
+            val palette = palettes[random.nextInt(palettes.size)]
+
             outfits.add(
                 Outfit(
                     id = UUID.randomUUID(),
-                    clothingItemIds = allItems.subList(3, 6).map { it.id },
-                    paletteId = allPalettes[1].uuid,
+                    clothingItemIds = clothingIds,
+                    paletteId = palette.uuid,
                     metadata = mapOf(
-                        "name" to "Street Style",
-                        "occasion" to "Outdoor"
+                        "name" to "Outfit ${i + 1}",
+                        "occasion" to listOf("Everyday", "Outdoor", "Street", "Formal")[random.nextInt(4)]
                     )
                 )
             )
@@ -89,6 +94,7 @@ class MockOutfitRepository(
         val id = UUID.randomUUID()
 
         outfits.add(
+            0,
             Outfit(
                 id = id,
                 clothingItemIds = clothingItems,

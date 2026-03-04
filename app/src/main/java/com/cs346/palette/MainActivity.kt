@@ -1,29 +1,19 @@
 package com.cs346.palette
 
 import android.os.Bundle
-import android.os.Parcelable
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.cs346.palette.ui.theme.PaletteTheme
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -33,7 +23,6 @@ import androidx.navigation.compose.rememberNavController
 import com.cs346.palette.views.*
 import com.cs346.palette.components.*
 import com.cs346.palette.data.repositories.MockPaletteRepository
-import com.cs346.palette.domain.PaletteRepository
 import com.cs346.palette.data.repositories.MockClothingItemRepository
 import com.cs346.palette.domain.ClothingItemCategory
 import com.cs346.palette.domain.toCarouselItem
@@ -44,14 +33,21 @@ import com.cs346.palette.views.WardrobeCameraScreen
 import com.cs346.palette.views.WardrobeCreatorScreen
 // For full workflow with camera
 import android.net.Uri
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
+import com.cs346.palette.data.repositories.MockOutfitRepository
+import java.util.UUID
 
+
+// Startapp
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-//        enableEdgeToEdge()
         setContent {
             PaletteTheme {
                 MainApp()
@@ -65,14 +61,34 @@ fun MainApp() {
     val navController = rememberNavController()
     val palettesRepo = MockPaletteRepository()
     val selectedPalette by remember{ mutableStateOf<Int?>(0)}
-    var creatorModalSlot by remember { mutableStateOf<OutfitSlot?>(null) };
-    var headSlotImage by remember { mutableStateOf<Int?>(null) }
-    var bodySlotImage by remember { mutableStateOf<Int?>(null) }
-    var lowerSlotImage by remember { mutableStateOf<Int?>(null) }
-    var shoesSlotImage by remember { mutableStateOf<Int?>(null) }
+    // A selected item in creator_page
+    var creatorModalSlot by remember { mutableStateOf<OutfitSlot?>(null) }
+    var headSlotImage by remember { mutableStateOf<CarouselItem?>(null) }
+    var bodySlotImage by remember { mutableStateOf<CarouselItem?>(null) }
+    var lowerSlotImage by remember { mutableStateOf<CarouselItem?>(null) }
+    var shoesSlotImage by remember { mutableStateOf<CarouselItem?>(null) }
+    // UUID of selected item creator_page
+    var headSlotItemId by remember { mutableStateOf<UUID?>(null) }
+    var bodySlotItemId by remember { mutableStateOf<UUID?>(null) }
+    var lowerSlotItemId by remember { mutableStateOf<UUID?>(null) }
+    var shoesSlotItemId by remember { mutableStateOf<UUID?>(null) }
+
+    // Reset creator_page selections when exist
+    // Also reseting the selected item UUID
+    val resetCreatorSelections = {
+        creatorModalSlot = null
+        headSlotImage = null
+        bodySlotImage = null
+        lowerSlotImage = null
+        shoesSlotImage = null
+        headSlotItemId = null
+        bodySlotItemId = null
+        lowerSlotItemId = null
+        shoesSlotItemId = null
+    }
+
     // Jar
     val appContext = LocalContext.current.applicationContext
-    val clothingItemRepository = remember { MockClothingItemRepository(appContext) }
 
     // Define the items you want in the bottom bar
     val bottomNavItems = listOf(
@@ -81,7 +97,8 @@ fun MainApp() {
         Screen.Palettes
     )
 
-    val clothingItemDomain = MockClothingItemRepository(appContext); // todo : hopefully this is correct context
+    val clothingRepo = MockClothingItemRepository(appContext);
+    val outfitRepo = MockOutfitRepository(clothingRepo, palettesRepo);
 
     Scaffold(
         bottomBar = {
@@ -122,16 +139,15 @@ fun MainApp() {
             // screen routes are defined in components/screen.kt add more there
             composable(Screen.Wardrobe.route) {
                 // Pass navController if you want buttons inside this page to work
-                Wardrobe(navController, clothingItemDomain)
+                Wardrobe(navController, clothingRepo)
             }
             composable(Screen.Outfits.route) {
-                Outfits(navController)
+                Outfits(navController, outfitRepo, clothingRepo)
             }
             composable(Screen.Palettes.route) {
-                Palettes(navController)
+                Palettes(navController, palettesRepo)
             }
             // This screen is not in the bottom bar, but we can navigate to it via buttons
-            // Jar
             composable(
                 route = "${Screen.AddItem.route}?tempImagePath={tempImagePath}",
                 arguments = listOf(
@@ -142,20 +158,23 @@ fun MainApp() {
                     }
                 )
             ) { backStackEntry ->
+                // The original address to the image again
                 val tempImagePath = Uri.decode(
                     backStackEntry.arguments?.getString("tempImagePath").orEmpty()
                 )
 
                 pictureColourPickerScreen(
                     navController = navController,
-                    clothingItemRepository = clothingItemRepository,
+                    clothingItemRepository = clothingRepo,
                     tempImagePath = tempImagePath
                 )
             }
 
             composable(Screen.Camera.route) {
                 WardrobeCameraScreen(
+                    // TempImagePath now is tempFile.absolutePath
                     onTakePhoto = { tempImagePath ->
+                        // Avoid messy URL breaking navController routing
                         val encodedPath = Uri.encode(tempImagePath)
                         navController.navigate("${Screen.AddItem.route}?tempImagePath=$encodedPath")
                     },
@@ -174,15 +193,51 @@ fun MainApp() {
                         creatorModalSlot = slot
                     },
 
-                    onBack = {navController.navigate(Screen.Outfits.route)},
+                    onBack = {
+                        resetCreatorSelections()
+                        navController.navigate(Screen.Outfits.route)
+                    },
 
                     // Opens the palette
                     onOpenPalette = {
                         navController.navigate(Screen.PaletteSelector.route)
                     },
-                    
-                    onSave = {
-                        navController.navigate(Screen.Outfits.route)
+
+                    // Reads selected item UUID
+                    onSave = { draft ->
+                        val headId = headSlotItemId
+                        val bodyId = bodySlotItemId
+                        val lowerId = lowerSlotItemId
+                        val shoesId = shoesSlotItemId
+                        // default palette ID, to be change later maybe xx
+                        val defaultPaletteId = palettesRepo.getRange(0, 1, null, null).firstOrNull()?.uuid
+
+                        // If passed as legit outfit create item with outfitrepo
+                        if (
+                            headId != null &&
+                            bodyId != null &&
+                            lowerId != null &&
+                            shoesId != null &&
+                            defaultPaletteId != null
+                        ) {
+                            val newOutfitId = outfitRepo.createOutfit(
+                                clothingItems = listOf(headId, bodyId, lowerId, shoesId),
+                                paletteId = defaultPaletteId
+                            )
+
+                            // Saving the tag
+                            if (draft.tags.isNotEmpty()) {
+                                outfitRepo.setOutfitMeta(
+                                    newOutfitId,
+                                    mapOf("tags" to draft.tags.joinToString(","))
+                                )
+                            }
+
+                            // Possibly more metadata to be saved in the future
+
+                            resetCreatorSelections()
+                            navController.navigate(Screen.Outfits.route)
+                        }
                     }
                 )
             }
@@ -205,25 +260,39 @@ fun MainApp() {
                 OutfitSlot.Shoes -> "Shoes" to ClothingItemCategory.SHOES.name
             }
 
-            val context = LocalContext.current
+            // Load clothing item from clothingRepo
+            // Item now is a List of clothingItem
+            val (items, loadMore) = rememberPagedItems(4) { offset, size ->
+                clothingRepo.getRange(offset, size, null, true, category)
+            }
 
-            val (items, loadMore) = rememberPagedItems(4, { offset, size ->
-                clothingItemDomain
-                    .getRange(offset, size, null, true, category)
-                    .map { it.toCarouselItem(context) }
-            })
-
+            // CreatorModal now return ClothingItem
+            // image and UUID is returned to actually create an outfit item
             CreatorModal(
                 title,
                 items,
                 loadMore,
                 { creatorModalSlot = null },
-                { selectedResId ->
+                { selectedItem ->
+                    val selectedPreview = selectedItem.toCarouselItem(appContext)
+
                     when (slot) {
-                        OutfitSlot.Head -> headSlotImage = selectedResId
-                        OutfitSlot.Body -> bodySlotImage = selectedResId
-                        OutfitSlot.LowerBody -> lowerSlotImage = selectedResId
-                        OutfitSlot.Shoes -> shoesSlotImage = selectedResId
+                        OutfitSlot.Head -> {
+                            headSlotImage = selectedPreview
+                            headSlotItemId = selectedItem.id
+                        }
+                        OutfitSlot.Body -> {
+                            bodySlotImage = selectedPreview
+                            bodySlotItemId = selectedItem.id
+                        }
+                        OutfitSlot.LowerBody -> {
+                            lowerSlotImage = selectedPreview
+                            lowerSlotItemId = selectedItem.id
+                        }
+                        OutfitSlot.Shoes -> {
+                            shoesSlotImage = selectedPreview
+                            shoesSlotItemId = selectedItem.id
+                        }
                     }
                     creatorModalSlot = null
                 },

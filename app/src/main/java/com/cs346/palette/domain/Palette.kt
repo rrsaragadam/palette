@@ -1,5 +1,7 @@
 package com.cs346.palette.domain
 
+import android.content.Context
+import com.cs346.palette.components.CarouselItem
 import java.util.UUID
 
 /**
@@ -17,3 +19,7 @@ data class Palette(
     val colors: PaletteColors,
     val metadata: Map<String, String> = emptyMap()
 )
+
+fun Palette.toCarouselItem(context: Context): CarouselItem {
+    return CarouselItem.Palette(colors)
+}
