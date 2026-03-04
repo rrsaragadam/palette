@@ -41,7 +41,8 @@ import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.cs346.palette.data.repositories.MockOutfitRepository
-import com.cs346.palette.domain.toCarouselItems
+import java.util.UUID
+
 
 // Startapp
 class MainActivity : ComponentActivity() {
@@ -65,14 +66,24 @@ fun MainApp() {
     var bodySlotImage by remember { mutableStateOf<CarouselItem?>(null) }
     var lowerSlotImage by remember { mutableStateOf<CarouselItem?>(null) }
     var shoesSlotImage by remember { mutableStateOf<CarouselItem?>(null) }
+    // UUID of selected item creator_page
+    var headSlotItemId by remember { mutableStateOf<UUID?>(null) }
+    var bodySlotItemId by remember { mutableStateOf<UUID?>(null) }
+    var lowerSlotItemId by remember { mutableStateOf<UUID?>(null) }
+    var shoesSlotItemId by remember { mutableStateOf<UUID?>(null) }
 
     // Reset creator_page selections when exist
+    // Also reseting the selected item UUID
     val resetCreatorSelections = {
         creatorModalSlot = null
         headSlotImage = null
         bodySlotImage = null
         lowerSlotImage = null
         shoesSlotImage = null
+        headSlotItemId = null
+        bodySlotItemId = null
+        lowerSlotItemId = null
+        shoesSlotItemId = null
     }
 
     // Jar
@@ -136,7 +147,6 @@ fun MainApp() {
                 Palettes(navController, palettesRepo)
             }
             // This screen is not in the bottom bar, but we can navigate to it via buttons
-            // Jar
             composable(
                 route = "${Screen.AddItem.route}?tempImagePath={tempImagePath}",
                 arguments = listOf(
@@ -191,9 +201,41 @@ fun MainApp() {
                         navController.navigate(Screen.PaletteSelector.route)
                     },
 
-                    onSave = { _ ->
-                        resetCreatorSelections()
-                        navController.navigate(Screen.Outfits.route)
+                    // Reads selected item UUID
+                    onSave = { draft ->
+                        val headId = headSlotItemId
+                        val bodyId = bodySlotItemId
+                        val lowerId = lowerSlotItemId
+                        val shoesId = shoesSlotItemId
+                        // default palette ID, to be change later maybe xx
+                        val defaultPaletteId = palettesRepo.getRange(0, 1, null, null).firstOrNull()?.uuid
+
+                        // If passed as legit outfit create item with outfitrepo
+                        if (
+                            headId != null &&
+                            bodyId != null &&
+                            lowerId != null &&
+                            shoesId != null &&
+                            defaultPaletteId != null
+                        ) {
+                            val newOutfitId = outfitRepo.createOutfit(
+                                clothingItems = listOf(headId, bodyId, lowerId, shoesId),
+                                paletteId = defaultPaletteId
+                            )
+
+                            // Saving the tag
+                            if (draft.tags.isNotEmpty()) {
+                                outfitRepo.setOutfitMeta(
+                                    newOutfitId,
+                                    mapOf("tags" to draft.tags.joinToString(","))
+                                )
+                            }
+
+                            // Possibly more metadata to be saved in the future
+
+                            resetCreatorSelections()
+                            navController.navigate(Screen.Outfits.route)
+                        }
                     }
                 )
             }
@@ -216,25 +258,39 @@ fun MainApp() {
                 OutfitSlot.Shoes -> "Shoes" to ClothingItemCategory.SHOES.name
             }
 
-            val context = LocalContext.current
+            // Load clothing item from clothingRepo
+            // Item now is a List of clothingItem
+            val (items, loadMore) = rememberPagedItems(4) { offset, size ->
+                clothingRepo.getRange(offset, size, null, true, category)
+            }
 
-            val (items, loadMore) = rememberPagedItems(4, { offset, size ->
-                clothingRepo
-                    .getRange(offset, size, null, true, category)
-                    .toCarouselItems(context)
-            })
-
+            // CreatorModal now return ClothingItem
+            // image and UUID is returned to actually create an outfit item
             CreatorModal(
                 title,
                 items,
                 loadMore,
                 { creatorModalSlot = null },
-                { selectedResId ->
+                { selectedItem ->
+                    val selectedPreview = selectedItem.toCarouselItem(appContext)
+
                     when (slot) {
-                        OutfitSlot.Head -> headSlotImage = selectedResId
-                        OutfitSlot.Body -> bodySlotImage = selectedResId
-                        OutfitSlot.LowerBody -> lowerSlotImage = selectedResId
-                        OutfitSlot.Shoes -> shoesSlotImage = selectedResId
+                        OutfitSlot.Head -> {
+                            headSlotImage = selectedPreview
+                            headSlotItemId = selectedItem.id
+                        }
+                        OutfitSlot.Body -> {
+                            bodySlotImage = selectedPreview
+                            bodySlotItemId = selectedItem.id
+                        }
+                        OutfitSlot.LowerBody -> {
+                            lowerSlotImage = selectedPreview
+                            lowerSlotItemId = selectedItem.id
+                        }
+                        OutfitSlot.Shoes -> {
+                            shoesSlotImage = selectedPreview
+                            shoesSlotItemId = selectedItem.id
+                        }
                     }
                     creatorModalSlot = null
                 },
