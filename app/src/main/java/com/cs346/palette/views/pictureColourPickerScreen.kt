@@ -1,5 +1,6 @@
 package com.cs346.palette.views
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -24,8 +25,10 @@ import com.cs346.palette.components.AddPageTemplate
 import com.cs346.palette.components.Screen
 // Camera workflow
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.exifinterface.media.ExifInterface
 import com.cs346.palette.domain.ClothingItemRepository
 import com.cs346.palette.domain.ClothingItemCategory
 
@@ -41,7 +44,31 @@ fun pictureColourPickerScreen(
 
     // Load captured image to bitmap from temp cache path
     val decodedBitmap = remember(tempImagePath) {
-        if (tempImagePath.isBlank()) null else BitmapFactory.decodeFile(tempImagePath)
+        if (tempImagePath.isBlank()) return@remember null
+
+        val bitmap = BitmapFactory.decodeFile(tempImagePath) ?: return@remember null
+
+        val exif = ExifInterface(tempImagePath)
+        val orientation = exif.getAttributeInt(
+            ExifInterface.TAG_ORIENTATION,
+            ExifInterface.ORIENTATION_NORMAL
+        )
+
+        val matrix = Matrix()
+
+        when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+        }
+
+        Bitmap.createBitmap(
+            bitmap, 0, 0,
+            bitmap.width,
+            bitmap.height,
+            matrix,
+            true
+        )
     }
 
     // If decode success, show the captured photo

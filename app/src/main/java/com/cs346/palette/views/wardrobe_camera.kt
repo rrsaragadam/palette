@@ -52,6 +52,7 @@ fun WardrobeCameraScreen(
     onOpenGallery: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val localView = LocalView.current
 
     // xx Safe to delete if not using android studio
     // True only when rendered in android studio preview
@@ -144,11 +145,16 @@ fun WardrobeCameraScreen(
                 )
             }
 
+
             // Shutter button centered
             TakePhotoButton(
                 modifier = Modifier.align(Alignment.Center),
                 onClick = {
+
                     val capture = imageCapture ?: return@TakePhotoButton
+
+                    val rotation = localView.display?.rotation ?: Surface.ROTATION_0
+                    capture.targetRotation = rotation
 
                     val tempFile = File.createTempFile("capture_", ".png", context.cacheDir)
                     val outputOptions = ImageCapture.OutputFileOptions.Builder(tempFile).build()
@@ -162,7 +168,6 @@ fun WardrobeCameraScreen(
                             }
 
                             override fun onError(exception: ImageCaptureException) {
-                                // TODO: show Toast/Snackbar if you want
                             }
                         }
                     )
