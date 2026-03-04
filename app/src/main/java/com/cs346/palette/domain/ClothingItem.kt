@@ -19,15 +19,28 @@ data class ClothingItem(
     val metadata: Map<String, String> = emptyMap(),
 )
 
-fun ClothingItem.toCarouselItem(context: Context): CarouselItem {
-    val name = imageURL.substringBeforeLast(".")
-    val resId = context.resources.getIdentifier(name, "drawable", context.packageName)
 
-    return if (resId != 0) {
-        CarouselItem.ImageItem(resId)
-    } else {
-        val file = java.io.File(context.cacheDir, imageURL)
-        CarouselItem.FileItem(file)
+fun ClothingItem.toCarouselItem(context: Context): CarouselItem {
+    val raw = imageURL
+
+    // 1) Camera item: absolute file path already stored in imageURL
+    val absoluteFile = java.io.File(raw)
+    if (absoluteFile.isAbsolute && absoluteFile.exists()) {
+        return CarouselItem.FileItem(absoluteFile)
     }
+
+    // 2) Mock/demo item: drawable filename like "shirt1.png" -> "shirt1"
+    val drawableName = raw.substringBeforeLast(".")
+    val resId = context.resources.getIdentifier(drawableName, "drawable", context.packageName)
+    if (resId != 0) {
+        return CarouselItem.ImageItem(resId)
+    }
+
+    // 3) Fallback: repo may store only filename, assume cache-relative
+    val cacheFile = java.io.File(context.cacheDir, raw)
+    return CarouselItem.FileItem(cacheFile)
 }
+
+fun List<ClothingItem>.toCarouselItems(context: Context): List<CarouselItem> =
+    map { it.toCarouselItem(context) }
 
