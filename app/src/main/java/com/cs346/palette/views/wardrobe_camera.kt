@@ -47,8 +47,6 @@ import androidx.camera.core.ImageCaptureException
 import java.io.File
 
 @Composable
-// top 70% is camera
-// lower 30% is controls
 fun WardrobeCameraScreen(
     onTakePhoto: (String) -> Unit = {}, // Temp image path to cache
     onOpenGallery: () -> Unit = {}
@@ -93,7 +91,6 @@ fun WardrobeCameraScreen(
             .fillMaxSize()
             .navigationBarsPadding()
     ) {
-        // 1) Camera preview area - 70%
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -101,7 +98,6 @@ fun WardrobeCameraScreen(
                 .clipToBounds(), // keep preview from drawing weird/outside bounds
             contentAlignment = Alignment.Center
         ) {
-            // xx For previewing in android studio
             when {
                 isInPreview -> PlaceholderCamera()
 
@@ -118,14 +114,12 @@ fun WardrobeCameraScreen(
             }
         }
 
-        // 2) Control area - 20%
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(0.20f)
                 .background(MaterialTheme.colorScheme.background),
         ) {
-            // Flip icon (top-right)
             IconButton(
                 onClick = {
                     lensFacing =
@@ -176,7 +170,6 @@ fun WardrobeCameraScreen(
             )
         }
 
-        // 3) Bottom gallery bar - 10% (button instead of swipe)
         OpenGalleryBar(
             modifier = Modifier
                 .fillMaxWidth()

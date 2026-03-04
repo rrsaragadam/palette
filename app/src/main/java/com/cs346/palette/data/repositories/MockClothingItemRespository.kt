@@ -119,7 +119,7 @@ class MockClothingItemRepository(private val context: Context) : ClothingItemRep
             metadata = mapOf(),
         )
 
-        items.add(newItem)
+        items.add(0, newItem)
         return id
     }
 

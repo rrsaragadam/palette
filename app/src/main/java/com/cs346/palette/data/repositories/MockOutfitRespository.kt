@@ -94,6 +94,7 @@ class MockOutfitRepository(
         val id = UUID.randomUUID()
 
         outfits.add(
+            0,
             Outfit(
                 id = id,
                 clothingItemIds = clothingItems,
