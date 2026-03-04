@@ -12,6 +12,7 @@ class MockOutfitRepository(
     private val outfits = mutableListOf<Outfit>()
 
     init {
+        // init each clothing item with a repo
         val hats = clothingRepo.getRange(0, 100, null, true, ClothingItemCategory.HAT.name)
         val shirts = clothingRepo.getRange(0, 100, null, true, ClothingItemCategory.SHIRT.name)
         val pants = clothingRepo.getRange(0, 100, null, true, ClothingItemCategory.PANTS.name)
@@ -22,6 +23,8 @@ class MockOutfitRepository(
         val random = kotlin.random.Random
         val outfitCount = 16
 
+        // Gets random outfits and create in outfit
+        // need some algo to take over later (Maybe)
         for (i in 0 until outfitCount) {
             val clothingIds = listOf(
                 hats[random.nextInt(hats.size)].id,

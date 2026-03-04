@@ -219,6 +219,7 @@ fun PaletteCarouselSection(
     }
 }
 
+
 @Composable
 fun <T> rememberPagedItems(
     pageSize: Int = 4,

@@ -59,14 +59,24 @@ class MainActivity : ComponentActivity() {
 fun MainApp() {
     val navController = rememberNavController()
     val palettesRepo = MockPaletteRepository()
-    var creatorModalSlot by remember { mutableStateOf<OutfitSlot?>(null) };
+    // A selected item in creator_page
+    var creatorModalSlot by remember { mutableStateOf<OutfitSlot?>(null) }
     var headSlotImage by remember { mutableStateOf<CarouselItem?>(null) }
     var bodySlotImage by remember { mutableStateOf<CarouselItem?>(null) }
     var lowerSlotImage by remember { mutableStateOf<CarouselItem?>(null) }
     var shoesSlotImage by remember { mutableStateOf<CarouselItem?>(null) }
+
+    // Reset creator_page selections when exist
+    val resetCreatorSelections = {
+        creatorModalSlot = null
+        headSlotImage = null
+        bodySlotImage = null
+        lowerSlotImage = null
+        shoesSlotImage = null
+    }
+
     // Jar
     val appContext = LocalContext.current.applicationContext
-    val clothingItemRepository = remember { MockClothingItemRepository(appContext) }
 
     // Define the items you want in the bottom bar
     val bottomNavItems = listOf(
@@ -171,14 +181,18 @@ fun MainApp() {
                         creatorModalSlot = slot
                     },
 
-                    onBack = {navController.navigate(Screen.Outfits.route)},
+                    onBack = {
+                        resetCreatorSelections()
+                        navController.navigate(Screen.Outfits.route)
+                    },
 
                     // Opens the palette
                     onOpenPalette = {
                         navController.navigate(Screen.PaletteSelector.route)
                     },
 
-                    onSave = {
+                    onSave = { _ ->
+                        resetCreatorSelections()
                         navController.navigate(Screen.Outfits.route)
                     }
                 )

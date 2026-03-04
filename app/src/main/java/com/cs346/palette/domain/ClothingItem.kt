@@ -28,7 +28,7 @@ fun ClothingItem.toCarouselItem(context: Context): CarouselItem {
     if (absoluteFile.isAbsolute && absoluteFile.exists()) {
         return CarouselItem.FileItem(absoluteFile)
     }
-
+3
     // 2) Mock/demo item: drawable filename like "shirt1.png" -> "shirt1"
     val drawableName = raw.substringBeforeLast(".")
     val resId = context.resources.getIdentifier(drawableName, "drawable", context.packageName)
