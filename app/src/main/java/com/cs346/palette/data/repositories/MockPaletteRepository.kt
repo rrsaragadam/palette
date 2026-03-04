@@ -135,7 +135,7 @@ class MockPaletteRepository : PaletteRepository {
 
     override fun createPalette(paletteObject: PaletteColors): UUID {
         val newUuid = UUID.randomUUID()
-        palettes.add(Palette(uuid = newUuid, colors = paletteObject))
+        palettes.add(0, Palette(uuid = newUuid, colors = paletteObject))
         return newUuid
     }
 
