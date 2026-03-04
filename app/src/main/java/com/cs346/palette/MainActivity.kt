@@ -64,6 +64,7 @@ class MainActivity : ComponentActivity() {
 fun MainApp() {
     val navController = rememberNavController()
     val palettesRepo = MockPaletteRepository()
+    val selectedPalette by remember{ mutableStateOf<Int?>(0)}
     var creatorModalSlot by remember { mutableStateOf<OutfitSlot?>(null) };
     var headSlotImage by remember { mutableStateOf<Int?>(null) }
     var bodySlotImage by remember { mutableStateOf<Int?>(null) }
@@ -164,6 +165,7 @@ fun MainApp() {
 
             composable(Screen.OutfitCreator.route) {
                 WardrobeCreatorScreen(
+                    navController = navController,
                     headImageResId = headSlotImage,
                     bodyImageResId = bodySlotImage,
                     lowerImageResId = lowerSlotImage,

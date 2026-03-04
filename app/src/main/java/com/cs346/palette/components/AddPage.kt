@@ -25,10 +25,10 @@ fun AddPageTemplate(
     saveText: String,
     modifier: Modifier = Modifier,
 
-    // Save button
+    // Save Button Icon
     saveIcon: ImageVector = Icons.AutoMirrored.Filled.ArrowForward,
 
-    // Internals
+    // To hold extra internals that change for each add page implementation
     content: @Composable ColumnScope.() -> Unit
 ) {
     Scaffold(
@@ -58,7 +58,7 @@ fun AddPageTemplate(
                 Spacer(modifier = Modifier.width(48.dp))
             }
 
-            // PAGE INTERNALS
+            // PAGE INTERNALS (Change according to implementation)
             content()
 
             // SAVE BUTTON

@@ -14,6 +14,7 @@ import com.cs346.palette.components.AddPageTemplate
 import com.cs346.palette.components.CarouselItem
 import com.cs346.palette.components.PaletteCarouselSection
 import com.cs346.palette.components.Screen
+import androidx.compose.runtime.*
 
 @Composable
 fun PaletteSelectorScreen(navController: NavHostController) {
@@ -26,20 +27,29 @@ fun PaletteSelectorScreen(navController: NavHostController) {
         CarouselItem.ImageItem(R.drawable.palette5),
     )
 
+    var selectedResId by remember { mutableStateOf<Int?>(null) }
+
     AddPageTemplate(
         title = "Palette Selector",
         onBack = { navController.popBackStack() },
-        onSave = { navController.popBackStack() },
+        onSave = {
+            // Return the selected palette's resID to the previous page, the creator_page
+            navController.previousBackStackEntry
+            ?.savedStateHandle
+            ?.set("selected_palette_resId", selectedResId)
+            navController.popBackStack()
+                 },
         saveText = "Select Palette",
         content = {
             // Single palette carousel only
             PaletteCarouselSection(
                 "",
                 palettes,
-                clickableOptions = listOf()
+                clickableOptions = listOf(),
+                onItemClick = { item ->
+                    if (item is CarouselItem.ImageItem) selectedResId = item.resId
+                }
             )
-
-
         }
     )
 }

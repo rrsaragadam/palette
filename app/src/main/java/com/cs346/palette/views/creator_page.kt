@@ -28,9 +28,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
 import com.cs346.palette.R
 import com.cs346.palette.components.AddPageTemplate
 import com.cs346.palette.components.Screen
+import kotlinx.coroutines.flow.StateFlow
 
 enum class OutfitSlot { Head, Body, LowerBody, Shoes }
 
@@ -54,6 +56,7 @@ data class CreatorLayoutSpec(
 @Composable
 // main controller for each comp
 fun WardrobeCreatorScreen(
+    navController: NavHostController,
     modifier: Modifier = Modifier,
     allTags: List<String> = listOf("Casual", "Formal", "Work", "Date", "Gym"),
     onPickSlot: (OutfitSlot) -> Unit = {},
@@ -84,6 +87,14 @@ fun WardrobeCreatorScreen(
     )
 
     val pageScroll = rememberScrollState()
+
+    // To get the selected palette from PaletteSelector Screen...
+    val handle = navController.currentBackStackEntry?.savedStateHandle
+
+    val selectedResIdFlow: StateFlow<Int?>? =
+        handle?.getStateFlow("selected_palette_resId", null)
+
+    val selectedResId: Int? = selectedResIdFlow?.collectAsState()?.value
 
     AddPageTemplate(
         title = "Outfit Creator",
