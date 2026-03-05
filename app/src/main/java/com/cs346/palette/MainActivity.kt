@@ -190,7 +190,18 @@ fun MainApp() {
                 )
             }
 
-            composable(Screen.OutfitCreator.route) {
+            composable(
+                route = "${Screen.OutfitCreator.route}?uuid={uuid}",
+                arguments = listOf(
+                    navArgument("uuid") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = ""
+                    }
+                )
+            ) {
+                val uuid = it.arguments?.getString("uuid")
+                // todo : someone put this into the creator screen
                 WardrobeCreatorScreen(
                     navController = navController,
                     headImageResId = headSlotImage,
@@ -250,7 +261,17 @@ fun MainApp() {
                 )
             }
 
-            composable(Screen.PaletteCreator.route) {
+            composable(
+                route = "${Screen.PaletteCreator.route}?uuid={uuid}",
+                arguments = listOf(
+                    navArgument("uuid") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = ""
+                    }
+                )
+            ) {
+                val uuid = it.arguments?.getString("uuid")
                 PaletteCreatorPage(navController, palettesRepo)
             }
 

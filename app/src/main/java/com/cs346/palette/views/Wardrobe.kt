@@ -27,6 +27,8 @@ import com.cs346.palette.components.rememberPagedItems
 import com.cs346.palette.domain.ClothingItemCategory
 import com.cs346.palette.domain.ClothingItemRepository
 import com.cs346.palette.domain.toCarouselItems
+import java.util.UUID
+
 @Composable
 fun Wardrobe(
     navController: NavHostController,
@@ -46,30 +48,48 @@ fun Wardrobe(
     }
 
     val pageSize = 4;
-    var (hats, loadMoreHats) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.HAT.name))
-    var (shirts, loadMoreShirts) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.SHIRT.name))
-    var (pants, loadMorePants) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.PANTS.name))
-    var (shoes, loadMoreShoes) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.SHOES.name))
+    val (hats, loadMoreHats) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.HAT.name))
+    val (shirts, loadMoreShirts) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.SHIRT.name))
+    val (pants, loadMorePants) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.PANTS.name))
+    val (shoes, loadMoreShoes) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.SHOES.name))
+
+    val createClickableOptions: (MutableState<List<CarouselItem>>) -> Map<String, (UUID) -> Unit> = { items ->
+        mapOf(
+            "Edit" to { uuid ->
+                navController.navigate("${Screen.AddItem.route}?uuid=$uuid")
+            },
+            "Delete" to { uuid ->
+                clothingItemRepo.deleteClothingItem(uuid)
+                items.value = items.value.filter { it.uuid != uuid }
+            }
+        )
+    }
 
     DisplayPage("Wardrobe") {
         PaletteCarouselSection(
             "Hats",
             hats.value,
-            clickableOptions = mapOf(
-                "Edit" to { uuid ->
-                    navController.navigate("${Screen.AddItem.route}?uuid={uuid}")
-                },
-                "Delete" to { uuid ->
-                    clothingItemRepo.deleteClothingItem(uuid)
-                    hats.value = hats.value.filter { it.uuid != uuid }
-                }
-            ),
+            clickableOptions = createClickableOptions(hats),
             onLoadMore = loadMoreHats
-
         )
-        PaletteCarouselSection("Shirts", shirts.value, onLoadMore = loadMoreShirts)
-        PaletteCarouselSection("Pants", pants.value, onLoadMore = loadMorePants)
-        PaletteCarouselSection("Shoes", shoes.value, onLoadMore = loadMoreShoes)
+        PaletteCarouselSection(
+            "Shirts",
+            shirts.value,
+            clickableOptions = createClickableOptions(shirts),
+            onLoadMore = loadMoreShirts
+        )
+        PaletteCarouselSection(
+            "Pants",
+            pants.value,
+            clickableOptions = createClickableOptions(pants),
+            onLoadMore = loadMorePants
+        )
+        PaletteCarouselSection(
+            "Shoes",
+            shoes.value,
+            clickableOptions = createClickableOptions(shoes),
+            onLoadMore = loadMoreShoes
+        )
     }
 
     FloatingTransitionButton(Icons.Outlined.Add) {

@@ -49,22 +49,29 @@ fun Palettes(navController: NavController, palettesRepo: PaletteRepository) {
             .map { it.toCarouselItem(context) }
     }
 
-    val clickableOptions = mapOf(
-        "Blacklist" to {uuid: UUID -> },
-        "Favourite" to {uuid: UUID -> }
-    )
+    val createClickableOptions: (MutableState<List<CarouselItem>>) -> Map<String, (UUID) -> Unit> = { items ->
+        mapOf(
+            "Edit" to { uuid ->
+                navController.navigate("${Screen.PaletteCreator.route}?uuid=$uuid")
+            },
+            "Delete" to { uuid ->
+                palettesRepo.deletePalette(uuid)
+                items.value = items.value.filter { it.uuid != uuid }
+            }
+        )
+    }
 
     DisplayPage("Palettes") {
         PaletteCarouselSection(
             "Your Palettes",
             yourPalettes.value,
-            clickableOptions,
+            createClickableOptions(yourPalettes),
             onLoadMore = loadMoreYourPalettes
         )
         PaletteCarouselSection(
             "Our Palettes",
             ourPalettes.value,
-            clickableOptions,
+            createClickableOptions(ourPalettes),
             onLoadMore = loadMoreOurPalettes
         )
     }

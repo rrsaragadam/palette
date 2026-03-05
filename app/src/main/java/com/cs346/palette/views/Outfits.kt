@@ -36,10 +36,16 @@ fun Outfits(
             "Your Outfits",
             outfits.value,
             mapOf(
-                "Wear" to {},
-                "Favourite" to {},
-                "Edit" to {},
-                "Delete" to {}
+                // todo : add this during database implementation
+//                "Wear" to {},
+//                "Favourite" to {},
+                "Edit" to { uuid ->
+                    navController.navigate("${Screen.OutfitCreator.route}?uuid=${uuid}")
+                },
+                "Delete" to { uuid ->
+                    outfitRepo.deleteOutfit(uuid)
+                    outfits.value = outfits.value.filter { it.uuid != uuid }
+                }
             ),
             null,
             loadMoreOutfits
