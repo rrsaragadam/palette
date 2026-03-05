@@ -45,7 +45,6 @@ fun PaletteSelectorScreen(navController: NavHostController) {
             PaletteCarouselSection(
                 "",
                 palettes,
-                clickableOptions = listOf(),
                 onItemClick = { item ->
                     if (item is CarouselItem.ImageItem) selectedResId = item.resId
                 }

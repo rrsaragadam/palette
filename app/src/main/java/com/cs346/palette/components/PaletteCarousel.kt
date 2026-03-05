@@ -116,7 +116,7 @@ fun CarouselItemView(
 @Composable
 fun PaletteCarousel(
     items: List<CarouselItem>,
-    clickableOptions: List<String>,
+    clickableOptions: Map<String, () -> Unit>,
     modifier: Modifier = Modifier,
     onItemClick: ((CarouselItem) -> Unit)? = null,
     onLoadMore: (() -> Unit)? = null,
@@ -181,12 +181,14 @@ fun PaletteCarousel(
                     expanded = expanded,
                     onDismissRequest = { expanded = false }
                 ) {
-                    clickableOptions.forEach { option ->
+                    clickableOptions.forEach { (option, implementation) ->
                         DropdownMenuItem(
                             text = { Text(option) },
                             onClick = {
                                 expanded = false
+                                implementation()
                             }
+
                         )
                     }
                 }
@@ -199,7 +201,7 @@ fun PaletteCarousel(
 fun PaletteCarouselSection(
     title: String,
     items: List<CarouselItem>,
-    clickableOptions: List<String> = listOf("Edit", "Delete"),
+    clickableOptions: Map<String, () -> Unit> = mapOf(),
     onItemClick: ((CarouselItem) -> Unit)? = null,
     onLoadMore: (() -> Unit)? = null,
 ) {

@@ -35,7 +35,12 @@ fun Outfits(
         PaletteCarouselSection(
             "Your Outfits",
             outfits,
-            listOf("Wear", "Favourite", "Edit", "Delete"),
+            mapOf(
+                "Wear" to {},
+                "Favourite" to {},
+                "Edit" to {},
+                "Delete" to {}
+            ),
             null,
             loadMoreOutfits
         )

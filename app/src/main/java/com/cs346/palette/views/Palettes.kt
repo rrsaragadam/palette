@@ -48,7 +48,10 @@ fun Palettes(navController: NavController, palettesRepo: PaletteRepository) {
             .map { it.toCarouselItem(context) }
     }
 
-    val clickableOptions = listOf("Blacklist", "Favourite")
+    val clickableOptions = mapOf(
+        "Blacklist" to {},
+        "Favourite" to {}
+    )
 
     DisplayPage("Palettes") {
         PaletteCarouselSection(

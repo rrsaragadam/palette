@@ -52,7 +52,16 @@ fun Wardrobe(
     val (shoes, loadMoreShoes) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.SHOES.name))
 
     DisplayPage("Wardrobe") {
-        PaletteCarouselSection("Hats", hats, onLoadMore = loadMoreHats)
+        PaletteCarouselSection(
+            "Hats",
+            hats,
+            clickableOptions = mapOf(
+                "Edit" to {},
+                "Delete" to {}
+            ),
+            onLoadMore = loadMoreHats
+
+        )
         PaletteCarouselSection("Shirts", shirts, onLoadMore = loadMoreShirts)
         PaletteCarouselSection("Pants", pants, onLoadMore = loadMorePants)
         PaletteCarouselSection("Shoes", shoes, onLoadMore = loadMoreShoes)
