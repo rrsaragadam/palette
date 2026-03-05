@@ -136,4 +136,12 @@ class MockOutfitRepository(
             paletteId = paletteId
         )
     }
+
+
+    override fun deleteOutfit(outfitId: UUID): Boolean {
+        val index = outfits.indexOfFirst { it.id == outfitId }
+        if (index == -1) return false
+        outfits.removeAt(index)
+        return true
+    }
 }

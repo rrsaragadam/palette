@@ -28,6 +28,7 @@ interface OutfitRepository {
     ): List<Outfit>
 
     fun getClothingItems(outfitId: UUID): List<UUID>
+    fun deleteOutfit(outfitId: UUID): Boolean
 
     fun createOutfit(clothingItems: List<UUID>, paletteId: UUID): UUID
 

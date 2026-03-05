@@ -34,7 +34,7 @@ fun Outfits(
     DisplayPage("Outfits") {
         PaletteCarouselSection(
             "Your Outfits",
-            outfits,
+            outfits.value,
             mapOf(
                 "Wear" to {},
                 "Favourite" to {},

@@ -30,6 +30,7 @@ import com.cs346.palette.components.Screen
 import com.cs346.palette.components.rememberPagedItems
 import com.cs346.palette.domain.PaletteRepository
 import com.cs346.palette.domain.toCarouselItem
+import java.util.UUID
 
 
 @Composable
@@ -49,20 +50,20 @@ fun Palettes(navController: NavController, palettesRepo: PaletteRepository) {
     }
 
     val clickableOptions = mapOf(
-        "Blacklist" to {},
-        "Favourite" to {}
+        "Blacklist" to {uuid: UUID -> },
+        "Favourite" to {uuid: UUID -> }
     )
 
     DisplayPage("Palettes") {
         PaletteCarouselSection(
             "Your Palettes",
-            yourPalettes,
+            yourPalettes.value,
             clickableOptions,
             onLoadMore = loadMoreYourPalettes
         )
         PaletteCarouselSection(
             "Our Palettes",
-            ourPalettes,
+            ourPalettes.value,
             clickableOptions,
             onLoadMore = loadMoreOurPalettes
         )

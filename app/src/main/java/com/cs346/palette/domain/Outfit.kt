@@ -13,11 +13,11 @@ data class Outfit(
 )
 
 fun Outfit.toCarouselItem(context: Context, clothingItemRepo: ClothingItemRepository): CarouselItem {
-    return CarouselItem.OutfitItem {
+    return CarouselItem.OutfitItem({
         val clothingItems = clothingItemIds
             .mapNotNull { clothingItemRepo.getClothingItem(it) }
             .map { it.toCarouselItem(context) }
 
         OutfitComponent(clothingItems)
-    }
+    }, id)
 }

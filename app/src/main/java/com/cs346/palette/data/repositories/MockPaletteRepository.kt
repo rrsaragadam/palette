@@ -146,4 +146,11 @@ class MockPaletteRepository : PaletteRepository {
             palettes[index] = existingPalette.copy(metadata = metadata)
         }
     }
+
+    override fun deletePalette(uuid: UUID): Boolean {
+        val index = palettes.indexOfFirst { it.uuid == uuid }
+        if (index == -1) return false
+        palettes.removeAt(index)
+        return true
+    }
 }

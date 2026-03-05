@@ -32,17 +32,17 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import coil.compose.rememberAsyncImagePainter
 import com.cs346.palette.domain.PaletteColors
+import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.absoluteValue
 import kotlin.math.max
 import kotlin.math.min
 
-
-sealed class CarouselItem {
-    data class ImageItem(val resId: Int) : CarouselItem()
-    data class FileItem(val file: java.io.File) : CarouselItem()
-    data class OutfitItem(val content: @Composable () -> Unit) : CarouselItem()
-    data class Palette(val colors: PaletteColors): CarouselItem()
+sealed class CarouselItem(open val uuid: UUID) {
+    data class ImageItem(val resId: Int, override val uuid: UUID) : CarouselItem(uuid)
+    data class FileItem(val file: java.io.File, override val uuid: UUID) : CarouselItem(uuid)
+    data class OutfitItem(val content: @Composable () -> Unit, override val uuid: UUID) : CarouselItem(uuid)
+    data class Palette(val colors: PaletteColors, override val uuid: UUID) : CarouselItem(uuid)
 }
 
 @Composable
@@ -116,7 +116,7 @@ fun CarouselItemView(
 @Composable
 fun PaletteCarousel(
     items: List<CarouselItem>,
-    clickableOptions: Map<String, () -> Unit>,
+    clickableOptions: Map<String, (UUID) -> Unit>,
     modifier: Modifier = Modifier,
     onItemClick: ((CarouselItem) -> Unit)? = null,
     onLoadMore: (() -> Unit)? = null,
@@ -186,7 +186,7 @@ fun PaletteCarousel(
                             text = { Text(option) },
                             onClick = {
                                 expanded = false
-                                implementation()
+                                implementation(item.uuid)
                             }
 
                         )
@@ -201,7 +201,7 @@ fun PaletteCarousel(
 fun PaletteCarouselSection(
     title: String,
     items: List<CarouselItem>,
-    clickableOptions: Map<String, () -> Unit> = mapOf(),
+    clickableOptions: Map<String, (UUID) -> Unit> = mapOf(),
     onItemClick: ((CarouselItem) -> Unit)? = null,
     onLoadMore: (() -> Unit)? = null,
 ) {
@@ -226,22 +226,21 @@ fun PaletteCarouselSection(
 fun <T> rememberPagedItems(
     pageSize: Int = 4,
     loadPage: (offset: Int, size: Int) -> List<T>
-): Pair<List<T>, () -> Unit> {
+): Pair<MutableState<List<T>>, () -> Unit> {
 
     var offset by remember { mutableIntStateOf(0) }
-    var items by remember { mutableStateOf<List<T>>(emptyList()) }
+    val items = remember { mutableStateOf<List<T>>(emptyList()) }
 
     LaunchedEffect(Unit) {
         val newItems = loadPage(offset, pageSize)
-        items = newItems
+        items.value = newItems
         offset += newItems.size
     }
 
     val loadMore = {
         val newItems = loadPage(offset, pageSize)
-
         if (newItems.isNotEmpty()) {
-            items = items + newItems
+            items.value += newItems
             offset += newItems.size
         }
     }

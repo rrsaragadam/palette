@@ -46,25 +46,30 @@ fun Wardrobe(
     }
 
     val pageSize = 4;
-    val (hats, loadMoreHats) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.HAT.name))
-    val (shirts, loadMoreShirts) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.SHIRT.name))
-    val (pants, loadMorePants) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.PANTS.name))
-    val (shoes, loadMoreShoes) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.SHOES.name))
+    var (hats, loadMoreHats) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.HAT.name))
+    var (shirts, loadMoreShirts) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.SHIRT.name))
+    var (pants, loadMorePants) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.PANTS.name))
+    var (shoes, loadMoreShoes) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.SHOES.name))
 
     DisplayPage("Wardrobe") {
         PaletteCarouselSection(
             "Hats",
-            hats,
+            hats.value,
             clickableOptions = mapOf(
-                "Edit" to {},
-                "Delete" to {}
+                "Edit" to { uuid ->
+                    navController.navigate("${Screen.AddItem.route}?uuid={uuid}")
+                },
+                "Delete" to { uuid ->
+                    clothingItemRepo.deleteClothingItem(uuid)
+                    hats.value = hats.value.filter { it.uuid != uuid }
+                }
             ),
             onLoadMore = loadMoreHats
 
         )
-        PaletteCarouselSection("Shirts", shirts, onLoadMore = loadMoreShirts)
-        PaletteCarouselSection("Pants", pants, onLoadMore = loadMorePants)
-        PaletteCarouselSection("Shoes", shoes, onLoadMore = loadMoreShoes)
+        PaletteCarouselSection("Shirts", shirts.value, onLoadMore = loadMoreShirts)
+        PaletteCarouselSection("Pants", pants.value, onLoadMore = loadMorePants)
+        PaletteCarouselSection("Shoes", shoes.value, onLoadMore = loadMoreShoes)
     }
 
     FloatingTransitionButton(Icons.Outlined.Add) {
