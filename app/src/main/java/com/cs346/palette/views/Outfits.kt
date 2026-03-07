@@ -34,8 +34,19 @@ fun Outfits(
     DisplayPage("Outfits") {
         PaletteCarouselSection(
             "Your Outfits",
-            outfits,
-            listOf("Wear", "Favourite", "Edit", "Delete"),
+            outfits.value,
+            mapOf(
+                // todo : add this during database implementation
+//                "Wear" to {},
+//                "Favourite" to {},
+                "Edit" to { uuid ->
+                    navController.navigate("${Screen.OutfitCreator.route}?uuid=${uuid}")
+                },
+                "Delete" to { uuid ->
+                    outfitRepo.deleteOutfit(uuid)
+                    outfits.value = outfits.value.filter { it.uuid != uuid }
+                }
+            ),
             null,
             loadMoreOutfits
         )

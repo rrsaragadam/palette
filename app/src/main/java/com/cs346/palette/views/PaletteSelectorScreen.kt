@@ -15,16 +15,17 @@ import com.cs346.palette.components.CarouselItem
 import com.cs346.palette.components.PaletteCarouselSection
 import com.cs346.palette.components.Screen
 import androidx.compose.runtime.*
+import java.util.UUID
 
 @Composable
 fun PaletteSelectorScreen(navController: NavHostController) {
     // TODO later: load/filter by current working palette
     val palettes = listOf(
-        CarouselItem.ImageItem(R.drawable.palette1),
-        CarouselItem.ImageItem(R.drawable.palette2),
-        CarouselItem.ImageItem(R.drawable.palette3),
-        CarouselItem.ImageItem(R.drawable.palette4),
-        CarouselItem.ImageItem(R.drawable.palette5),
+        CarouselItem.ImageItem(R.drawable.palette1, UUID.randomUUID()),
+        CarouselItem.ImageItem(R.drawable.palette2, UUID.randomUUID()),
+        CarouselItem.ImageItem(R.drawable.palette3, UUID.randomUUID()),
+        CarouselItem.ImageItem(R.drawable.palette4, UUID.randomUUID()),
+        CarouselItem.ImageItem(R.drawable.palette5, UUID.randomUUID()),
     )
 
     var selectedResId by remember { mutableStateOf<Int?>(null) }
@@ -45,7 +46,6 @@ fun PaletteSelectorScreen(navController: NavHostController) {
             PaletteCarouselSection(
                 "",
                 palettes,
-                clickableOptions = listOf(),
                 onItemClick = { item ->
                     if (item is CarouselItem.ImageItem) selectedResId = item.resId
                 }

@@ -147,11 +147,15 @@ fun MainApp() {
             composable(Screen.Palettes.route) {
                 Palettes(navController, palettesRepo)
             }
-            // This screen is not in the bottom bar, but we can navigate to it via buttons
             composable(
-                route = "${Screen.AddItem.route}?tempImagePath={tempImagePath}",
+                route = "${Screen.AddItem.route}?tempImagePath={tempImagePath}?uuid={uuid}",
                 arguments = listOf(
                     navArgument("tempImagePath") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = ""
+                    },
+                    navArgument("uuid") {
                         type = NavType.StringType
                         nullable = true
                         defaultValue = ""
@@ -162,7 +166,11 @@ fun MainApp() {
                 val tempImagePath = Uri.decode(
                     backStackEntry.arguments?.getString("tempImagePath").orEmpty()
                 )
+                val uuid = Uri.decode(
+                    backStackEntry.arguments?.getString("uuid").orEmpty()
+                )
 
+                // todo : someone implement taking in the uuid here
                 pictureColourPickerScreen(
                     navController = navController,
                     clothingItemRepository = clothingRepo,
@@ -182,7 +190,18 @@ fun MainApp() {
                 )
             }
 
-            composable(Screen.OutfitCreator.route) {
+            composable(
+                route = "${Screen.OutfitCreator.route}?uuid={uuid}",
+                arguments = listOf(
+                    navArgument("uuid") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = ""
+                    }
+                )
+            ) {
+                val uuid = it.arguments?.getString("uuid")
+                // todo : someone put this into the creator screen
                 WardrobeCreatorScreen(
                     navController = navController,
                     headImageResId = headSlotImage,
@@ -242,7 +261,17 @@ fun MainApp() {
                 )
             }
 
-            composable(Screen.PaletteCreator.route) {
+            composable(
+                route = "${Screen.PaletteCreator.route}?uuid={uuid}",
+                arguments = listOf(
+                    navArgument("uuid") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = ""
+                    }
+                )
+            ) {
+                val uuid = it.arguments?.getString("uuid")
                 PaletteCreatorPage(navController, palettesRepo)
             }
 
@@ -270,7 +299,7 @@ fun MainApp() {
             // image and UUID is returned to actually create an outfit item
             CreatorModal(
                 title,
-                items,
+                items.value,
                 loadMore,
                 { creatorModalSlot = null },
                 { selectedItem ->

@@ -21,5 +21,5 @@ data class Palette(
 )
 
 fun Palette.toCarouselItem(context: Context): CarouselItem {
-    return CarouselItem.Palette(colors)
+    return CarouselItem.Palette(colors, uuid)
 }

@@ -31,6 +31,8 @@ interface ClothingItemRepository {
 
     fun getClothingItem(id: UUID): ClothingItem?
 
+    fun deleteClothingItem(id: UUID): Boolean
+
     fun createClothingItem(image: Bitmap): UUID
 
     fun setClothingItemMeta(

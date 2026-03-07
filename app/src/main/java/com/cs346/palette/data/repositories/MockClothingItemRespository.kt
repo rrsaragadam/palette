@@ -139,4 +139,11 @@ class MockClothingItemRepository(private val context: Context) : ClothingItemRep
 
         items[index] = newItem
     }
+
+    override fun deleteClothingItem(id: UUID): Boolean {
+        val index = items.indexOfFirst { it.id == id }
+        if (index == -1) return false
+        items.removeAt(index)
+        return true
+    }
 }

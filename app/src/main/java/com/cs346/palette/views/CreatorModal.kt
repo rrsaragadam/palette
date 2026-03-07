@@ -63,7 +63,6 @@ fun CreatorModal(
             PaletteCarouselSection(
                 title = clothingItemName,
                 items = carouselItems,
-                clickableOptions = listOf(),
                 onItemClick = { item: CarouselItem ->
                     when (item) {
                         is CarouselItem.ImageItem,

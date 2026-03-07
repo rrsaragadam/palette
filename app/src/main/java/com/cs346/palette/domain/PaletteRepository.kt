@@ -27,6 +27,8 @@ interface PaletteRepository {
      */
     fun getPalette(uuid: UUID): Palette?
 
+    fun deletePalette(uuid: UUID): Boolean
+
     /**
      * Retrieves the colors of a specific palette by its UUID.
      */
