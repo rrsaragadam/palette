@@ -37,7 +37,7 @@ import com.cs346.palette.components.CarouselItem
 enum class OutfitSlot { Head, Body, LowerBody, Shoes }
 
 data class OutfitDraft(
-    val tags: Set<String>
+    val tags: List<String>
 )
 
 data class SlotSize(val width: Dp, val height: Dp)
@@ -55,7 +55,7 @@ fun WardrobeCreatorScreen(
     navController: NavHostController,
     modifier: Modifier = Modifier,
     allTags: List<String>,
-    initialTags: Set<String> = emptySet(),
+    initialTags: List<String> = emptyList(),
     onPickSlot: (OutfitSlot) -> Unit = {},
     onOpenPalette: () -> Unit = {}, // xxx This is the palette function currently does nothing
     onBack: () -> Unit,
@@ -65,8 +65,7 @@ fun WardrobeCreatorScreen(
     lowerImageResId: CarouselItem? = null,
     shoesImageResId: CarouselItem? = null,
 ) {
-    var selectedTags by rememberSaveable(initialTags) { mutableStateOf(initialTags) }
-
+    var selectedTags by rememberSaveable(initialTags) { mutableStateOf(initialTags.toSet()) }
     // Handle back button
     val handleBack = {
         selectedTags = emptySet()
@@ -74,7 +73,7 @@ fun WardrobeCreatorScreen(
     }
 
     val handleSave = {
-        val draft = OutfitDraft(tags = selectedTags)
+        val draft = OutfitDraft(tags = selectedTags.toList())
         selectedTags = emptySet()
         onSave(draft)
     }
@@ -156,7 +155,7 @@ fun WardrobeCreatorScreen(
                 }
 
                 val handleSave = {
-                    val draft = OutfitDraft(tags = selectedTags)
+                    val draft = OutfitDraft(tags = selectedTags.toList())
                     selectedTags = emptySet()
                     onSave(draft)
                 }

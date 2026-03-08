@@ -73,10 +73,10 @@ fun MainApp() {
     var bodySlotItemId by remember { mutableStateOf<UUID?>(null) }
     var lowerSlotItemId by remember { mutableStateOf<UUID?>(null) }
     var shoesSlotItemId by remember { mutableStateOf<UUID?>(null) }
-    // changexx
+    // UUID of outfit being edited
     var editingOutfitId by remember { mutableStateOf<UUID?>(null) }
     // current selected tag
-    var creatorInitialTags by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var creatorInitialTags by remember { mutableStateOf<List<String>>(emptyList()) }
     // all available tags in outfit creation
     val creatorAvailableTags = listOf("Casual", "Formal", "Work", "Date", "Gym")
 
@@ -93,7 +93,7 @@ fun MainApp() {
         lowerSlotItemId = null
         shoesSlotItemId = null
         editingOutfitId = null
-        creatorInitialTags = emptySet()
+        creatorInitialTags = emptyList()
     }
 
     val appContext = LocalContext.current.applicationContext
@@ -198,7 +198,7 @@ fun MainApp() {
                 )
             }
 
-            // changexx
+            // Handler when nav to creator_page
             composable(
                 route = "${Screen.OutfitCreator.route}?uuid={uuid}",
                 arguments = listOf(
@@ -209,10 +209,13 @@ fun MainApp() {
                     }
                 )
             ) { backStackEntry ->
+                // backStackEntry stores navigation info from item click
                 val uuidString = backStackEntry.arguments?.getString("uuid").orEmpty()
 
                 LaunchedEffect(uuidString) {
                     if (uuidString.isBlank()) {
+                        // If no uuid in the first place
+                        // THen its create outfit
                         resetCreatorSelections()
                     } else {
                         val outfitId = try {
@@ -221,25 +224,22 @@ fun MainApp() {
                             null
                         }
 
-                        // changexx
                         if (outfitId == null) {
+                            // If uuid converting fail
                             resetCreatorSelections()
                         } else {
                             val outfit = outfitRepo.getOutfit(outfitId)
 
                             if (outfit == null) {
+                                // No outfit with given UUID found
                                 resetCreatorSelections()
                             } else {
                                 editingOutfitId = outfit.id
 
-                                creatorInitialTags =
-                                    outfit.metadata["tags"]
-                                        ?.split(",")
-                                        ?.map { it.trim() }
-                                        ?.filter { it.isNotBlank() }
-                                        ?.toSet()
-                                        ?: emptySet()
+                                creatorInitialTags = outfit.tags
 
+                                // parse clothingitems from the outfit
+                                // then init wardrobecreatorscreen using those
                                 val ids = outfit.clothingItemIds
                                 if (ids.size >= 4) {
                                     val headItem = clothingRepo.getClothingItem(ids[0])
@@ -299,25 +299,19 @@ fun MainApp() {
                         ) {
                             val clothingIds = listOf(headId, bodyId, lowerId, shoesId)
 
-                            val savedOutfitId =
-                                if (editingOutfitId == null) {
-                                    outfitRepo.createOutfit(
-                                        clothingItems = clothingIds,
-                                        paletteId = defaultPaletteId
-                                    )
-                                } else {
-                                    outfitRepo.updateOutfit(
-                                        id = editingOutfitId!!,
-                                        clothingItems = clothingIds,
-                                        paletteId = defaultPaletteId
-                                    )
-                                    editingOutfitId!!
-                                }
-
-                            if (draft.tags.isNotEmpty()) {
-                                outfitRepo.setOutfitMeta(
-                                    savedOutfitId,
-                                    mapOf("tags" to draft.tags.joinToString(","))
+                            // If creating outfit
+                            if (editingOutfitId == null) {
+                                outfitRepo.createOutfit(
+                                    clothingItems = clothingIds,
+                                    paletteId = defaultPaletteId,
+                                    tags = draft.tags
+                                )
+                            } else { // editing outfit
+                                outfitRepo.updateOutfit(
+                                    id = editingOutfitId!!,
+                                    clothingItems = clothingIds,
+                                    paletteId = defaultPaletteId,
+                                    tags = draft.tags
                                 )
                             }
 
