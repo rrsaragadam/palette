@@ -27,10 +27,14 @@ interface OutfitRepository {
         // filterBy: ,// todo: figure out an implementation
     ): List<Outfit>
 
+    fun getOutfit(id: UUID): Outfit?
+
     fun getClothingItems(outfitId: UUID): List<UUID>
     fun deleteOutfit(outfitId: UUID): Boolean
 
     fun createOutfit(clothingItems: List<UUID>, paletteId: UUID): UUID
+// changexx
+    fun updateOutfit(id: UUID, clothingItems: List<UUID>, paletteId: UUID)
 
     fun setOutfitMeta(
         id: UUID,

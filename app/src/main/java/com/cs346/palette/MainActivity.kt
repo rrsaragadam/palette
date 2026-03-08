@@ -42,6 +42,7 @@ import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.cs346.palette.data.repositories.MockOutfitRepository
 import java.util.UUID
+import androidx.compose.runtime.LaunchedEffect
 
 
 // Startapp
@@ -72,6 +73,12 @@ fun MainApp() {
     var bodySlotItemId by remember { mutableStateOf<UUID?>(null) }
     var lowerSlotItemId by remember { mutableStateOf<UUID?>(null) }
     var shoesSlotItemId by remember { mutableStateOf<UUID?>(null) }
+    // changexx
+    var editingOutfitId by remember { mutableStateOf<UUID?>(null) }
+    // current selected tag
+    var creatorInitialTags by remember { mutableStateOf<Set<String>>(emptySet()) }
+    // all available tags in outfit creation
+    val creatorAvailableTags = listOf("Casual", "Formal", "Work", "Date", "Gym")
 
     // Reset creator_page selections when exist
     // Also reseting the selected item UUID
@@ -85,9 +92,10 @@ fun MainApp() {
         bodySlotItemId = null
         lowerSlotItemId = null
         shoesSlotItemId = null
+        editingOutfitId = null
+        creatorInitialTags = emptySet()
     }
 
-    // Jar
     val appContext = LocalContext.current.applicationContext
 
     // Define the items you want in the bottom bar
@@ -190,6 +198,7 @@ fun MainApp() {
                 )
             }
 
+            // changexx
             composable(
                 route = "${Screen.OutfitCreator.route}?uuid={uuid}",
                 arguments = listOf(
@@ -199,11 +208,64 @@ fun MainApp() {
                         defaultValue = ""
                     }
                 )
-            ) {
-                val uuid = it.arguments?.getString("uuid")
-                // todo : someone put this into the creator screen
+            ) { backStackEntry ->
+                val uuidString = backStackEntry.arguments?.getString("uuid").orEmpty()
+
+                LaunchedEffect(uuidString) {
+                    if (uuidString.isBlank()) {
+                        resetCreatorSelections()
+                    } else {
+                        val outfitId = try {
+                            UUID.fromString(uuidString)
+                        } catch (e: IllegalArgumentException) {
+                            null
+                        }
+
+                        // changexx
+                        if (outfitId == null) {
+                            resetCreatorSelections()
+                        } else {
+                            val outfit = outfitRepo.getOutfit(outfitId)
+
+                            if (outfit == null) {
+                                resetCreatorSelections()
+                            } else {
+                                editingOutfitId = outfit.id
+
+                                creatorInitialTags =
+                                    outfit.metadata["tags"]
+                                        ?.split(",")
+                                        ?.map { it.trim() }
+                                        ?.filter { it.isNotBlank() }
+                                        ?.toSet()
+                                        ?: emptySet()
+
+                                val ids = outfit.clothingItemIds
+                                if (ids.size >= 4) {
+                                    val headItem = clothingRepo.getClothingItem(ids[0])
+                                    val bodyItem = clothingRepo.getClothingItem(ids[1])
+                                    val lowerItem = clothingRepo.getClothingItem(ids[2])
+                                    val shoesItem = clothingRepo.getClothingItem(ids[3])
+
+                                    headSlotItemId = headItem?.id
+                                    bodySlotItemId = bodyItem?.id
+                                    lowerSlotItemId = lowerItem?.id
+                                    shoesSlotItemId = shoesItem?.id
+
+                                    headSlotImage = headItem?.toCarouselItem(appContext)
+                                    bodySlotImage = bodyItem?.toCarouselItem(appContext)
+                                    lowerSlotImage = lowerItem?.toCarouselItem(appContext)
+                                    shoesSlotImage = shoesItem?.toCarouselItem(appContext)
+                                }
+                            }
+                        }
+                    }
+                }
+
                 WardrobeCreatorScreen(
                     navController = navController,
+                    allTags = creatorAvailableTags,
+                    initialTags = creatorInitialTags,
                     headImageResId = headSlotImage,
                     bodyImageResId = bodySlotImage,
                     lowerImageResId = lowerSlotImage,
@@ -217,21 +279,17 @@ fun MainApp() {
                         navController.navigate(Screen.Outfits.route)
                     },
 
-                    // Opens the palette
                     onOpenPalette = {
                         navController.navigate(Screen.PaletteSelector.route)
                     },
 
-                    // Reads selected item UUID
                     onSave = { draft ->
                         val headId = headSlotItemId
                         val bodyId = bodySlotItemId
                         val lowerId = lowerSlotItemId
                         val shoesId = shoesSlotItemId
-                        // default palette ID, to be change later maybe xx
                         val defaultPaletteId = palettesRepo.getRange(0, 1, null, null).firstOrNull()?.uuid
 
-                        // If passed as legit outfit create item with outfitrepo
                         if (
                             headId != null &&
                             bodyId != null &&
@@ -239,20 +297,29 @@ fun MainApp() {
                             shoesId != null &&
                             defaultPaletteId != null
                         ) {
-                            val newOutfitId = outfitRepo.createOutfit(
-                                clothingItems = listOf(headId, bodyId, lowerId, shoesId),
-                                paletteId = defaultPaletteId
-                            )
+                            val clothingIds = listOf(headId, bodyId, lowerId, shoesId)
 
-                            // Saving the tag
+                            val savedOutfitId =
+                                if (editingOutfitId == null) {
+                                    outfitRepo.createOutfit(
+                                        clothingItems = clothingIds,
+                                        paletteId = defaultPaletteId
+                                    )
+                                } else {
+                                    outfitRepo.updateOutfit(
+                                        id = editingOutfitId!!,
+                                        clothingItems = clothingIds,
+                                        paletteId = defaultPaletteId
+                                    )
+                                    editingOutfitId!!
+                                }
+
                             if (draft.tags.isNotEmpty()) {
                                 outfitRepo.setOutfitMeta(
-                                    newOutfitId,
+                                    savedOutfitId,
                                     mapOf("tags" to draft.tags.joinToString(","))
                                 )
                             }
-
-                            // Possibly more metadata to be saved in the future
 
                             resetCreatorSelections()
                             navController.navigate(Screen.Outfits.route)
@@ -260,6 +327,7 @@ fun MainApp() {
                     }
                 )
             }
+
 
             composable(
                 route = "${Screen.PaletteCreator.route}?uuid={uuid}",

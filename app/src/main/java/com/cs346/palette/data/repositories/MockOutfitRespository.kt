@@ -78,7 +78,8 @@ class MockOutfitRepository(
         return sorted.slice(start until end)
     }
 
-    fun getOutfit(id: UUID): Outfit? {
+    // changexx
+    override fun getOutfit(id: UUID): Outfit? {
         return outfits.find { it.id == id }
     }
 
@@ -102,8 +103,23 @@ class MockOutfitRepository(
                 metadata = emptyMap()
             )
         )
-
         return id
+    }
+
+    // changexx
+    override fun updateOutfit(
+        id: UUID,
+        clothingItems: List<UUID>,
+        paletteId: UUID
+    ) {
+        val index = outfits.indexOfFirst { it.id == id }
+        if (index == -1) return
+
+        val current = outfits[index]
+        outfits[index] = current.copy(
+            clothingItemIds = clothingItems,
+            paletteId = paletteId
+        )
     }
 
     override fun setOutfitMeta(

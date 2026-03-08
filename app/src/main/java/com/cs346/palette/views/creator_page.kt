@@ -1,5 +1,3 @@
-// FOR DEMO
-
 package com.cs346.palette.views
 
 import androidx.compose.foundation.BorderStroke
@@ -39,11 +37,7 @@ import com.cs346.palette.components.CarouselItem
 enum class OutfitSlot { Head, Body, LowerBody, Shoes }
 
 data class OutfitDraft(
-    val tags: Set<String>,
-    val headItemId: String? = null,
-    val bodyItemId: String? = null,
-    val lowerItemId: String? = null,
-    val shoesItemId: String? = null
+    val tags: Set<String>
 )
 
 data class SlotSize(val width: Dp, val height: Dp)
@@ -60,7 +54,8 @@ data class CreatorLayoutSpec(
 fun WardrobeCreatorScreen(
     navController: NavHostController,
     modifier: Modifier = Modifier,
-    allTags: List<String> = listOf("Casual", "Formal", "Work", "Date", "Gym"),
+    allTags: List<String>,
+    initialTags: Set<String> = emptySet(),
     onPickSlot: (OutfitSlot) -> Unit = {},
     onOpenPalette: () -> Unit = {}, // xxx This is the palette function currently does nothing
     onBack: () -> Unit,
@@ -70,7 +65,7 @@ fun WardrobeCreatorScreen(
     lowerImageResId: CarouselItem? = null,
     shoesImageResId: CarouselItem? = null,
 ) {
-    var selectedTags by rememberSaveable { mutableStateOf(setOf<String>()) }
+    var selectedTags by rememberSaveable(initialTags) { mutableStateOf(initialTags) }
 
     // Handle back button
     val handleBack = {
