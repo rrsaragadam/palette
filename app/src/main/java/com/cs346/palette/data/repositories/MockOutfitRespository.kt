@@ -22,7 +22,6 @@ class MockOutfitRepository(
 
         val random = kotlin.random.Random
         val outfitCount = 16
-        val tagPool = listOf("Casual", "Formal", "Work", "Date", "Gym")
 
         // Gets random outfits and create in outfit
         // need some algo to take over later (Maybe)
@@ -35,20 +34,19 @@ class MockOutfitRepository(
             )
 
             val palette = palettes[random.nextInt(palettes.size)]
-            val randomTags = tagPool.shuffled(random).take(random.nextInt(1, 4))
-
 
             outfits.add(
                 Outfit(
                     id = UUID.randomUUID(),
                     clothingItemIds = clothingIds,
                     paletteId = palette.uuid,
-                    // Setting tags
-                    tags = randomTags,
+                    // Single tag on creation
+                    tags = listOf(
+                        listOf("Casual", "Formal", "Work", "Date", "Gym")[random.nextInt(5)]
+                    ),
                     metadata = mapOf(
                         "name" to "Outfit ${i + 1}",
-                        // I'm not sure what this does tbh
-                        "occasion" to listOf("Casual", "Formal", "Work", "Date", "Gym")[random.nextInt(4)],
+                        "occasion" to listOf("Everyday", "Outdoor", "Street", "Formal")[random.nextInt(4)]
                     )
                 )
             )

@@ -155,8 +155,9 @@ fun MainApp() {
             composable(Screen.Palettes.route) {
                 Palettes(navController, palettesRepo)
             }
+
             composable(
-                route = "${Screen.AddItem.route}?tempImagePath={tempImagePath}?uuid={uuid}",
+                route = "${Screen.AddItem.route}?tempImagePath={tempImagePath}&uuid={uuid}",
                 arguments = listOf(
                     navArgument("tempImagePath") {
                         type = NavType.StringType
@@ -170,15 +171,13 @@ fun MainApp() {
                     }
                 )
             ) { backStackEntry ->
-                // The original address to the image again
                 val tempImagePath = Uri.decode(
                     backStackEntry.arguments?.getString("tempImagePath").orEmpty()
                 )
                 val uuid = Uri.decode(
                     backStackEntry.arguments?.getString("uuid").orEmpty()
                 )
-
-                // todo : someone implement taking in the uuid here
+                // todo: someone implement taking in the uuid here
                 pictureColourPickerScreen(
                     navController = navController,
                     clothingItemRepository = clothingRepo,
@@ -192,7 +191,7 @@ fun MainApp() {
                     onTakePhoto = { tempImagePath ->
                         // Avoid messy URL breaking navController routing
                         val encodedPath = Uri.encode(tempImagePath)
-                        navController.navigate("${Screen.AddItem.route}?tempImagePath=$encodedPath")
+                        navController.navigate($$"$${Screen.AddItem.route}?tempImagePath=$$encodedPath")
                     },
                     onOpenGallery = {}
                 )

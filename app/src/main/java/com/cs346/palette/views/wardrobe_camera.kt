@@ -146,7 +146,7 @@ fun WardrobeCameraScreen(
             }
 
 
-            // Shutter button centered
+            // Shutter button
             TakePhotoButton(
                 modifier = Modifier.align(Alignment.Center),
                 onClick = {
@@ -292,7 +292,6 @@ private fun CameraPreview(
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
 
-            // ✅ COMPATIBLE fixes the "tiny preview stuck top-left" issue on some emulators/devices
             // PERFORMANCE uses SurfaceView and can behave weird with scaling inside Compose layouts
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
 
