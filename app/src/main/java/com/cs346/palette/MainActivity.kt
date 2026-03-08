@@ -193,7 +193,10 @@ fun MainApp() {
                         val encodedPath = Uri.encode(tempImagePath)
                         navController.navigate($$"$${Screen.AddItem.route}?tempImagePath=$$encodedPath")
                     },
-                    onOpenGallery = {}
+                    onOpenGallery = {},
+                    onClose = {
+                        navController.navigate(Screen.Wardrobe.route)
+                    }
                 )
             }
 
