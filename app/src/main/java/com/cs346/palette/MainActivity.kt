@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MainApp() {
     val navController = rememberNavController()
-    val palettesRepo = MockPaletteRepository()
+    val palettesRepo = remember {MockPaletteRepository()}
     val selectedPalette by remember{ mutableStateOf<Int?>(0)}
     // A selected item in creator_page
     var creatorModalSlot by remember { mutableStateOf<OutfitSlot?>(null) }
@@ -105,8 +105,8 @@ fun MainApp() {
         Screen.Palettes
     )
 
-    val clothingRepo = MockClothingItemRepository(appContext);
-    val outfitRepo = MockOutfitRepository(clothingRepo, palettesRepo);
+    val clothingRepo = remember {MockClothingItemRepository(appContext)};
+    val outfitRepo = remember {MockOutfitRepository(clothingRepo, palettesRepo)};
 
     Scaffold(
         bottomBar = {

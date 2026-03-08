@@ -51,7 +51,7 @@ fun PaletteCreatorPage(navController: NavHostController, palettesRepo: PaletteRe
 
     AddPageTemplate(
         title = "Palette Creator",
-        onBack = { navController.navigate(Screen.Palettes.route) },
+        onBack = { navController.popBackStack() },
         onSave = {
 
             val paletteColors = PaletteColors(

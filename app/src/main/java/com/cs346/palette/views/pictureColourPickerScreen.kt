@@ -100,7 +100,7 @@ fun pictureColourPickerScreen(
 
     AddPageTemplate(
         title = "New Item",
-        onBack = { navController.navigate(Screen.Camera.route) },
+        onBack = { navController.popBackStack() },
         onSave = { saveNewItem() },
         saveText = "Save Selection",
         content = {
