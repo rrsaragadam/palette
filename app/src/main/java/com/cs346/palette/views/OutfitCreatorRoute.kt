@@ -61,6 +61,8 @@ fun OutfitCreatorRoute(
 
     LaunchedEffect(uuidString) {
         if (uuidString.isBlank()) {
+            // If no uuid in the first place
+            // THen its create outfit
             resetCreatorSelections()
         } else {
             val outfitId = try {
@@ -70,12 +72,15 @@ fun OutfitCreatorRoute(
             }
 
             if (outfitId == null) {
+                // If uuid converting fail
                 resetCreatorSelections()
             } else {
                 val outfit = outfitRepo.getOutfit(outfitId)
 
                 if (outfit == null) {
+                    // No outfit with given UUID found
                     resetCreatorSelections()
+
                 } else {
                     editingOutfitId = outfit.id
                     initialTags = outfit.tags
