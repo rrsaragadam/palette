@@ -151,17 +151,14 @@ fun MainApp() {
                     }
                 )
             ) { backStackEntry ->
-                val tempImagePath = Uri.decode(
-                    backStackEntry.arguments?.getString("tempImagePath").orEmpty()
-                )
-                val uuid = Uri.decode(
-                    backStackEntry.arguments?.getString("uuid").orEmpty()
-                )
-                // todo: someone implement taking in the uuid here
+                val tempImagePath = backStackEntry.arguments?.getString("tempImagePath") ?: ""
+                val uuidString = backStackEntry.arguments?.getString("uuid") ?: ""
+
                 pictureColourPickerScreen(
                     navController = navController,
                     clothingItemRepository = clothingRepo,
-                    tempImagePath = tempImagePath
+                    tempImagePath = tempImagePath,
+                    uuidString = uuidString
                 )
             }
 
