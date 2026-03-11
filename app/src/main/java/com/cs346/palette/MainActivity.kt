@@ -89,6 +89,17 @@ fun MainApp() {
                         label = { Text(screen.title) },
                         selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
                         onClick = {
+                            val currentRoute = currentDestination?.route
+
+                            // If user is currently inside creatorpage and use navbar
+                            // then just popback
+                            if (currentRoute?.startsWith(Screen.OutfitCreator.route) == true) {
+                                navController.popBackStack(
+                                    Screen.Outfits.route,
+                                    inclusive = false
+                                )
+                            }
+
                             navController.navigate(screen.route) {
                                 // Pop up to the start destination of the graph to
                                 // avoid building up a large stack of destinations
