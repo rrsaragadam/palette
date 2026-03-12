@@ -40,6 +40,7 @@ import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.cs346.palette.data.repositories.MockOutfitRepository
+import com.cs346.palette.domain.toCarouselItems
 import java.util.UUID
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
@@ -297,7 +298,93 @@ fun MainApp() {
             composable(Screen.PaletteSelector.route) {
                 PaletteSelectorScreen(navController, palettesRepo)
             }
+
+
+            composable("category/{source}/{type}") { backStackEntry ->
+
+                val source = backStackEntry.arguments?.getString("source")!!
+                val type = backStackEntry.arguments?.getString("type")!!
+                val context = LocalContext.current
+
+                when (source) {
+
+                    "clothing" -> {
+                        ScrollableGridPage(
+                            navController = navController,
+                            title = type,
+                            loadPage = { offset, size ->
+                                clothingRepo
+                                    .getRange(offset, size, null, true, type)
+                                    .toCarouselItems(context)
+                            },
+                            clickableOptionsFactory = { items ->
+                                mapOf(
+                                    "Edit" to { uuid ->
+                                        navController.navigate("${Screen.AddItem.route}?uuid=$uuid")
+                                    },
+                                    "Delete" to { uuid ->
+                                        clothingRepo.deleteClothingItem(uuid)
+                                        items.value = items.value.filter { it.uuid != uuid }
+                                    }
+                                )
+                            }
+                        )
+                    }
+
+                    "palette" -> {
+                        ScrollableGridPage(
+                            navController = navController,
+                            title = if (type == "YOURS") "Your Palettes" else "Our Palettes",
+                            loadPage = { offset, size ->
+                                palettesRepo
+                                    .getRange(offset, size, null, null)
+                                    .map { it.toCarouselItem(context) }
+                            },
+                            clickableOptionsFactory = { items ->
+                                mapOf(
+                                    "Edit" to { uuid ->
+                                        navController.navigate("${Screen.PaletteCreator.route}?uuid=$uuid")
+                                    },
+                                    "Delete" to { uuid ->
+                                        palettesRepo.deletePalette(uuid)
+                                        items.value = items.value.filter { it.uuid != uuid }
+                                    }
+                                )
+                            }
+                        )
+                    }
+
+                    "outfit" -> {
+                        ScrollableGridPage(
+                            navController = navController,
+                            title = "Your Outfits",
+                            loadPage = { offset, size ->
+                                outfitRepo
+                                    .getRange(offset, size)
+                                    .map { it.toCarouselItem(context, clothingRepo) }
+                            },
+                            clickableOptionsFactory = { items ->
+                                mapOf(
+                                    "Edit" to { uuid ->
+                                        navController.navigate("${Screen.OutfitCreator.route}?uuid=$uuid")
+                                    },
+                                    "Delete" to { uuid ->
+                                        outfitRepo.deleteOutfit(uuid)
+                                        items.value = items.value.filter { it.uuid != uuid }
+                                    }
+                                )
+                            }
+                        )
+                    }
+
+                    else -> {
+                        Text("Unknown source: $source")
+                    }
+                }
+            }
+
         }
+
 
         creatorModalSlot?.let { slot ->
             val (title, category) = when (slot) {

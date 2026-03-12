@@ -204,13 +204,23 @@ fun PaletteCarouselSection(
     clickableOptions: Map<String, (UUID) -> Unit> = mapOf(),
     onItemClick: ((CarouselItem) -> Unit)? = null,
     onLoadMore: (() -> Unit)? = null,
+    onTitleClick: (() -> Unit)? = null
 ) {
+
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Text(title, style = MaterialTheme.typography.titleLarge)
+
+        Text(
+            title,
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.clickable {
+                onTitleClick?.invoke()
+            }
+        )
+
         PaletteCarousel(
             items = items,
             clickableOptions = clickableOptions,
@@ -220,7 +230,6 @@ fun PaletteCarouselSection(
         )
     }
 }
-
 
 @Composable
 fun <T> rememberPagedItems(
