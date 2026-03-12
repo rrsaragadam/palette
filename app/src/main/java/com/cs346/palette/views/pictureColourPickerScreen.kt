@@ -36,7 +36,10 @@ import androidx.compose.ui.platform.LocalContext
 import com.cs346.palette.domain.ClothingItem
 import java.io.File
 import java.util.UUID
+import android.graphics.Canvas
 
+// To show current given uuid invalid
+private val INVALID_UUID_SENTINEL = UUID(0L, 0L)
 
 @Composable
 fun pictureColourPickerScreen(
@@ -59,76 +62,52 @@ fun pictureColourPickerScreen(
     // Parse UUID safely.
     // - blank UUID -> create mode, so editingItemId = null
     // - invalid UUID text -> sentinel UUID(0,0), so we can detect broken edit state
-    val editingItemId = remember(uuidString) {
+    val existingItemId = remember(uuidString) {
         try {
             if (uuidString.isBlank()) null else UUID.fromString(uuidString)
         } catch (e: IllegalArgumentException) {
-            UUID(0L, 0L)
+            INVALID_UUID_SENTINEL
         }
     }
 
     // Decide if uuid is valid
     // given a uuid and sucessfully parse the uuid
     // such that it is not invalid UUID
-    val hasInvalidUuid = hasUuidArg && editingItemId == UUID(0L, 0L)
+    val hasInvalidUuid = hasUuidArg && (existingItemId == INVALID_UUID_SENTINEL)
 
     // Try to fetch the clothing item
-    val existingItem = remember(editingItemId, hasInvalidUuid) {
-        when {
-            // UUID is invalid
-            hasInvalidUuid -> null
+    val existingItem = remember(existingItemId, hasInvalidUuid) {
+            // UUID is invalid or
             // the item id after parsing is null
-            editingItemId == null -> null
-            else -> clothingItemRepository.getClothingItem(editingItemId)
+            if (hasInvalidUuid || existingItemId == null) {
+                null
+            } else {
+                clothingItemRepository.getClothingItem(existingItemId)
         }
     }
 
     // Explicit screen states:
-    // - isCreateMode: no UUID was supplied
     // - isEditIntent: route says this should be edit flow
     // - hasBrokenEditState: user intended edit flow, but UUID/item is invalid or missing
-    val isCreateMode = !hasUuidArg
     val isEditIntent = hasUuidArg
     val hasBrokenEditState = isEditIntent && (hasInvalidUuid || existingItem == null)
 
-    // Load captured image to bitmap from temp cache path
+    // When taking photo, load captured image to bitmap from temp cache path
     val decodedBitmap = remember(tempImagePath) {
-        if (tempImagePath.isBlank()) return@remember null
-
-        val bitmap = BitmapFactory.decodeFile(tempImagePath) ?: return@remember null
-
-        val exif = ExifInterface(tempImagePath)
-        val orientation = exif.getAttributeInt(
-            ExifInterface.TAG_ORIENTATION,
-            ExifInterface.ORIENTATION_NORMAL
-        )
-
-        val matrix = Matrix()
-
-        when (orientation) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
-            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
-            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
-        }
-
-        Bitmap.createBitmap(
-            bitmap, 0, 0,
-            bitmap.width,
-            bitmap.height,
-            matrix,
-            true
-        )
+        loadCapturedBitmap(tempImagePath)
     }
 
     // When editing, load the already-stored clothing item image from imageURL
     val existingBitmap = remember(existingItem?.id) {
-        existingItem?.let { loadBitmapFromClothingItem(it, context) }
+        existingItem?.let { item ->
+            loadBitmapFromClothingItem(item, context)?.let { normalizeBitmapForPicker(it) }
+        }
     }
 
     // Loads palette bitmap depending on if its creating or editing a item
     val paletteBitmap = (decodedBitmap ?: existingBitmap)?.asImageBitmap()
 
-    // If there is an existing item, load its metadata
+    // If in edit mode, load the existing item's metadata
     LaunchedEffect(existingItem?.id) {
         if (existingItem != null) {
             // Category can still safely fall back to SHIRT if metadata is missing.
@@ -137,7 +116,7 @@ fun pictureColourPickerScreen(
 
             // For edit mode, only apply the real stored color if it exists.
             existingItem.primaryColor?.let { colorLong ->
-                selectedColor = Color(colorLong)
+                selectedColor = Color(colorLong.toInt())
             }
         }
     }
@@ -146,6 +125,7 @@ fun pictureColourPickerScreen(
     fun saveNewItem() {
         val sampledArgb = selectedColor.toArgb().toLong() and 0xFFFFFFFFL
 
+        // If edit mode
         if (isEditIntent) {
             val item = existingItem ?: return
 
@@ -355,4 +335,65 @@ fun CategoryDropdown(selected: String, onSelect: (String) -> Unit) {
             }
         }
     }
+}
+
+// Normalize loaded bitmap before passing to imagecolorpicker
+private fun normalizeBitmapForPicker(source: Bitmap, maxSize: Int = 1024): Bitmap {
+    val srcW = source.width.coerceAtLeast(1)
+    val srcH = source.height.coerceAtLeast(1)
+
+    val largest = maxOf(srcW, srcH)
+    val scale = if (largest > maxSize) {
+        maxSize.toFloat() / largest.toFloat()
+    } else {
+        1f
+    }
+
+    val outW = (srcW * scale).toInt().coerceAtLeast(1)
+    val outH = (srcH * scale).toInt().coerceAtLeast(1)
+
+    val scaled = if (scale < 1f) {
+        Bitmap.createScaledBitmap(source, outW, outH, true)
+    } else {
+        source
+    }
+
+    val cleanBitmap = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(cleanBitmap)
+    canvas.drawBitmap(scaled, 0f, 0f, null)
+
+    return cleanBitmap
+}
+
+// Given a image path, load the bitmap sitting at that path
+private fun loadCapturedBitmap(tempImagePath: String): Bitmap? {
+    if (tempImagePath.isBlank()) return null
+
+    val bitmap = BitmapFactory.decodeFile(tempImagePath) ?: return null
+
+    val exif = ExifInterface(tempImagePath)
+    val orientation = exif.getAttributeInt(
+        ExifInterface.TAG_ORIENTATION,
+        ExifInterface.ORIENTATION_NORMAL
+    )
+
+    val matrix = Matrix()
+
+    when (orientation) {
+        ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+        ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+        ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+    }
+
+    val rotated = Bitmap.createBitmap(
+        bitmap,
+        0,
+        0,
+        bitmap.width,
+        bitmap.height,
+        matrix,
+        true
+    )
+
+    return normalizeBitmapForPicker(rotated)
 }
