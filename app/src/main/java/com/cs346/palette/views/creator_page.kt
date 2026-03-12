@@ -33,6 +33,9 @@ import com.cs346.palette.components.Screen
 import kotlinx.coroutines.flow.StateFlow
 import coil.compose.rememberAsyncImagePainter
 import com.cs346.palette.components.CarouselItem
+import com.cs346.palette.domain.PaletteColors
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.luminance
 
 enum class OutfitSlot { Head, Body, LowerBody, Shoes }
 
@@ -52,18 +55,19 @@ data class CreatorLayoutSpec(
 @Composable
 // main controller for each comp
 fun WardrobeCreatorScreen(
-    modifier: Modifier = Modifier,
-    allTags: List<String>,
-    initialTags: List<String> = emptyList(),
-    onPickSlot: (OutfitSlot) -> Unit = {},
-    onOpenPalette: () -> Unit = {}, // xxx This is the palette function currently does nothing
-    onBack: () -> Unit,
-    onSave: (OutfitDraft) -> Unit = {},
-    headImage: CarouselItem? = null,
-    bodyImage: CarouselItem? = null,
-    lowerImage: CarouselItem? = null,
-    shoesImage: CarouselItem? = null,
-) {
+        modifier: Modifier = Modifier,
+        allTags: List<String>,
+        initialTags: List<String> = emptyList(),
+        onPickSlot: (OutfitSlot) -> Unit = {},
+        onOpenPalette: () -> Unit = {}, // xxx This is the palette function currently does nothing
+        onBack: () -> Unit,
+        onSave: (OutfitDraft) -> Unit = {},
+        headImage: CarouselItem? = null,
+        bodyImage: CarouselItem? = null,
+        lowerImage: CarouselItem? = null,
+        shoesImage: CarouselItem? = null,
+        autoPalette: PaletteColors? = null,
+    ) {
     var selectedTags by rememberSaveable(initialTags) { mutableStateOf(initialTags.toSet()) }
     // Handle back button
     val handleBack = {
@@ -136,6 +140,10 @@ fun WardrobeCreatorScreen(
                         OutfitSlotCard("Lower", layoutSpec.lower, lowerImage) { onPickSlot(OutfitSlot.LowerBody) }
                         OutfitSlotCard("Shoes", layoutSpec.shoes, shoesImage) { onPickSlot(OutfitSlot.Shoes) }
                     }
+
+                    Spacer(Modifier.height(16.dp))
+                    // Palette position in the view
+                    GeneratedPaletteSection(autoPalette = autoPalette)
 
                     Spacer(Modifier.height(16.dp))
                 }
@@ -339,6 +347,104 @@ private fun OutfitSlotCard(
     }
 }
 
+@Composable
+private fun GeneratedPaletteSection(
+    autoPalette: PaletteColors?
+) {
+    val palette = autoPalette ?: return
+    val primaryColors = palette.primary
+    val secondaryColors = palette.secondary
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "Generated Palette",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            if (primaryColors.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Primary",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        primaryColors.forEach { colorLong ->
+                            PaletteSwatch(
+                                color = Color(colorLong.toInt()),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (secondaryColors.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Secondary",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        secondaryColors.forEach { colorLong ->
+                            PaletteSwatch(
+                                color = Color(colorLong.toInt()),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PaletteSwatch(
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    val hex = String.format("#%08X", color.toArgb())
+
+    Surface(
+        modifier = modifier.height(72.dp),
+        shape = RoundedCornerShape(12.dp),
+        color = color,
+        border = BorderStroke(1.dp, Color.Black.copy(alpha = 0.15f))
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(10.dp)
+        ) {
+            Text(
+                text = hex,
+                color = if (color.luminance() < 0.5f) Color.White else Color.Black,
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.align(Alignment.BottomEnd)
+            )
+        }
+    }
+}
 
 @Composable
 // the floating save button and the palette button

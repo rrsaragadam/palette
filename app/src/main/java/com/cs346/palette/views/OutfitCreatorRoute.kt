@@ -13,7 +13,30 @@ import com.cs346.palette.data.repositories.MockOutfitRepository
 import com.cs346.palette.data.repositories.MockPaletteRepository
 import com.cs346.palette.domain.ClothingItemCategory
 import com.cs346.palette.domain.toCarouselItem
+import com.cs346.palette.domain.PaletteColors
 import java.util.UUID
+
+
+private fun buildPaletteFromSlotColors(
+    headColor: Long?,
+    bodyColor: Long?,
+    lowerColor: Long?,
+    shoesColor: Long?
+): PaletteColors? {
+    val orderedColors = listOfNotNull(
+        headColor,
+        bodyColor,
+        lowerColor,
+        shoesColor
+    )
+
+    if (orderedColors.isEmpty()) return null
+
+    return PaletteColors(
+        primary = orderedColors.take(2),
+        secondary = orderedColors.drop(2).take(3)
+    )
+}
 
 @Composable
 fun OutfitCreatorRoute(
@@ -41,6 +64,38 @@ fun OutfitCreatorRoute(
     var initialTags by remember { mutableStateOf<List<String>>(emptyList()) }
 
     val availableTags = listOf("Casual", "Formal", "Work", "Date", "Gym")
+
+    val headItem = remember(headSlotItemId) {
+        headSlotItemId?.let { clothingRepo.getClothingItem(it) }
+    }
+    val bodyItem = remember(bodySlotItemId) {
+        bodySlotItemId?.let { clothingRepo.getClothingItem(it) }
+    }
+    val lowerItem = remember(lowerSlotItemId) {
+        lowerSlotItemId?.let { clothingRepo.getClothingItem(it) }
+    }
+    val shoesItem = remember(shoesSlotItemId) {
+        shoesSlotItemId?.let { clothingRepo.getClothingItem(it) }
+    }
+
+    // palette
+    val autoPalette = remember(
+        headItem?.id,
+        bodyItem?.id,
+        lowerItem?.id,
+        shoesItem?.id,
+        headItem?.primaryColor,
+        bodyItem?.primaryColor,
+        lowerItem?.primaryColor,
+        shoesItem?.primaryColor
+    ) {
+        buildPaletteFromSlotColors(
+            headColor = headItem?.primaryColor,
+            bodyColor = bodyItem?.primaryColor,
+            lowerColor = lowerItem?.primaryColor,
+            shoesColor = shoesItem?.primaryColor
+        )
+    }
 
     fun resetCreatorSelections() {
         creatorModalSlot = null
@@ -117,6 +172,7 @@ fun OutfitCreatorRoute(
         bodyImage = bodySlotImage,
         lowerImage = lowerSlotImage,
         shoesImage = shoesSlotImage,
+        autoPalette = autoPalette,
         onPickSlot = { slot ->
             creatorModalSlot = slot
         },

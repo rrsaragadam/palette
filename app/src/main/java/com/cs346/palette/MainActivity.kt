@@ -61,8 +61,6 @@ class MainActivity : ComponentActivity() {
 fun MainApp() {
     val navController = rememberNavController()
     val palettesRepo = remember {MockPaletteRepository()}
-    // A selected item in creator_page
-    var creatorModalSlot by remember { mutableStateOf<OutfitSlot?>(null) }
 
 
     val appContext = LocalContext.current.applicationContext
