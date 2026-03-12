@@ -220,6 +220,7 @@ fun MainApp() {
                 val uuid = it.arguments?.getString("uuid")
                 // todo : someone put this into the creator screen
                 WardrobeCreatorScreen(
+                    palettesRepo = palettesRepo,
                     navController = navController,
                     headImageResId = headSlotImage,
                     bodyImageResId = bodySlotImage,
@@ -294,7 +295,7 @@ fun MainApp() {
 
             // For palette
             composable(Screen.PaletteSelector.route) {
-                PaletteSelectorScreen(navController)
+                PaletteSelectorScreen(navController, palettesRepo)
             }
         }
 

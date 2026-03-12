@@ -61,29 +61,31 @@ fun AddPageTemplate(
             // PAGE INTERNALS (Change according to implementation)
             content()
 
-            // SAVE BUTTON
-            Button(
-                onClick = onSave,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
-            ) {
-                Text(
-                    text = saveText,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.background
-                )
-                Spacer(Modifier.width(8.dp))
-                Icon(
-                    imageVector = saveIcon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.background
-                )
+            if (saveText != "") {
+                // SAVE BUTTON
+                Button(
+                    onClick = onSave,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary
+                    )
+                ) {
+                    Text(
+                        text = saveText,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.background
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Icon(
+                        imageVector = saveIcon,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.background
+                    )
+                }
             }
         }
     }
