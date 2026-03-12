@@ -1,5 +1,4 @@
 package com.cs346.palette
-
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -42,8 +41,16 @@ import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.cs346.palette.data.repositories.MockOutfitRepository
 import java.util.UUID
+import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.postgrest.Postgrest
+import com.cs346.palette.BuildConfig
 
-
+val supabase = createSupabaseClient(
+    supabaseUrl = BuildConfig.SUPABASE_URL,
+    supabaseKey = BuildConfig.SUPABASE_KEY
+) {
+    install(Postgrest)
+}
 // Startapp
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -74,7 +81,7 @@ fun MainApp() {
     var shoesSlotItemId by remember { mutableStateOf<UUID?>(null) }
 
     // Reset creator_page selections when exist
-    // Also reseting the selected item UUID
+    // Also resetting the selected item UUID
     val resetCreatorSelections = {
         creatorModalSlot = null
         headSlotImage = null
