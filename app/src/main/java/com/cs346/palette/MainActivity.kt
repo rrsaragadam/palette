@@ -1,5 +1,4 @@
 package com.cs346.palette
-
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -41,9 +40,19 @@ import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
 import com.cs346.palette.data.repositories.MockOutfitRepository
+import com.cs346.palette.domain.toCarouselItems
 import java.util.UUID
 import androidx.compose.runtime.LaunchedEffect
+import io.github.jan.supabase.createSupabaseClient
+import io.github.jan.supabase.postgrest.Postgrest
+import com.cs346.palette.BuildConfig
 
+val supabase = createSupabaseClient(
+    supabaseUrl = BuildConfig.SUPABASE_URL,
+    supabaseKey = BuildConfig.SUPABASE_KEY
+) {
+    install(Postgrest)
+}
 
 // Startapp
 class MainActivity : ComponentActivity() {
@@ -81,7 +90,7 @@ fun MainApp() {
     val creatorAvailableTags = listOf("Casual", "Formal", "Work", "Date", "Gym")
 
     // Reset creator_page selections when exist
-    // Also reseting the selected item UUID
+    // Also resetting the selected item UUID
     val resetCreatorSelections = {
         creatorModalSlot = null
         headSlotImage = null
@@ -110,40 +119,50 @@ fun MainApp() {
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                val navBackStackEntry by navController.currentBackStackEntryAsState()
-                val currentDestination = navBackStackEntry?.destination
+            val navBackStackEntry by navController.currentBackStackEntryAsState()
+            val currentDestination = navBackStackEntry?.destination
+            val currentRoute = currentDestination?.route?.substringBefore("?")
+            val showBottomBar = currentRoute != null && currentRoute != Screen.Login.route && currentRoute != Screen.Signup.route
 
-                bottomNavItems.forEach { screen ->
-                    NavigationBarItem(
-                        icon = { Icon(screen.icon, contentDescription = null) },
-                        label = { Text(screen.title) },
-                        selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
-                        onClick = {
-                            navController.navigate(screen.route) {
-                                // Pop up to the start destination of the graph to
-                                // avoid building up a large stack of destinations
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+            if (showBottomBar) {
+                NavigationBar {
+                    bottomNavItems.forEach { screen ->
+                        NavigationBarItem(
+                            icon = { Icon(screen.icon, contentDescription = null) },
+                            label = { Text(screen.title) },
+                            selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
+                            onClick = {
+                                navController.navigate(screen.route) {
+                                    // Pop up to the start destination of the graph to
+                                    // avoid building up a large stack of destinations
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    // Avoid multiple copies of the same destination
+                                    launchSingleTop = true
+                                    // Restore state when reselecting a previously selected item
+                                    restoreState = true
                                 }
-                                // Avoid multiple copies of the same destination
-                                launchSingleTop = true
-                                // Restore state when reselecting a previously selected item
-                                restoreState = true
                             }
-                        }
-                    )
-                }
+                        )
+                    }
 
+                }
             }
         }
     ) { innerPadding ->
         // This is where the actual pages are swapped
         NavHost(
             navController = navController,
-            startDestination = Screen.Wardrobe.route,
+            startDestination = Screen.Login.route,
             modifier = Modifier.padding(innerPadding)
         ) {
+            composable(Screen.Login.route) {
+                LoginScreen(navController)
+            }
+            composable(Screen.Signup.route) {
+                SignupScreen(navController)
+            }
             // screen routes are defined in components/screen.kt add more there
             composable(Screen.Wardrobe.route) {
                 // Pass navController if you want buttons inside this page to work
@@ -265,6 +284,7 @@ fun MainApp() {
                 }
 
                 WardrobeCreatorScreen(
+                    palettesRepo = palettesRepo,
                     navController = navController,
                     allTags = creatorAvailableTags,
                     initialTags = creatorInitialTags,
@@ -341,9 +361,95 @@ fun MainApp() {
 
             // For palette
             composable(Screen.PaletteSelector.route) {
-                PaletteSelectorScreen(navController)
+                PaletteSelectorScreen(navController, palettesRepo)
             }
+
+
+            composable("category/{source}/{type}") { backStackEntry ->
+
+                val source = backStackEntry.arguments?.getString("source")!!
+                val type = backStackEntry.arguments?.getString("type")!!
+                val context = LocalContext.current
+
+                when (source) {
+
+                    "clothing" -> {
+                        ScrollableGridPage(
+                            navController = navController,
+                            title = type,
+                            loadPage = { offset, size ->
+                                clothingRepo
+                                    .getRange(offset, size, null, true, type)
+                                    .toCarouselItems(context)
+                            },
+                            clickableOptionsFactory = { items ->
+                                mapOf(
+                                    "Edit" to { uuid ->
+                                        navController.navigate("${Screen.AddItem.route}?uuid=$uuid")
+                                    },
+                                    "Delete" to { uuid ->
+                                        clothingRepo.deleteClothingItem(uuid)
+                                        items.value = items.value.filter { it.uuid != uuid }
+                                    }
+                                )
+                            }
+                        )
+                    }
+
+                    "palette" -> {
+                        ScrollableGridPage(
+                            navController = navController,
+                            title = if (type == "YOURS") "Your Palettes" else "Our Palettes",
+                            loadPage = { offset, size ->
+                                palettesRepo
+                                    .getRange(offset, size, null, null)
+                                    .map { it.toCarouselItem(context) }
+                            },
+                            clickableOptionsFactory = { items ->
+                                mapOf(
+                                    "Edit" to { uuid ->
+                                        navController.navigate("${Screen.PaletteCreator.route}?uuid=$uuid")
+                                    },
+                                    "Delete" to { uuid ->
+                                        palettesRepo.deletePalette(uuid)
+                                        items.value = items.value.filter { it.uuid != uuid }
+                                    }
+                                )
+                            }
+                        )
+                    }
+
+                    "outfit" -> {
+                        ScrollableGridPage(
+                            navController = navController,
+                            title = "Your Outfits",
+                            loadPage = { offset, size ->
+                                outfitRepo
+                                    .getRange(offset, size)
+                                    .map { it.toCarouselItem(context, clothingRepo) }
+                            },
+                            clickableOptionsFactory = { items ->
+                                mapOf(
+                                    "Edit" to { uuid ->
+                                        navController.navigate("${Screen.OutfitCreator.route}?uuid=$uuid")
+                                    },
+                                    "Delete" to { uuid ->
+                                        outfitRepo.deleteOutfit(uuid)
+                                        items.value = items.value.filter { it.uuid != uuid }
+                                    }
+                                )
+                            }
+                        )
+                    }
+
+                    else -> {
+                        Text("Unknown source: $source")
+                    }
+                }
+            }
+
         }
+
 
         creatorModalSlot?.let { slot ->
             val (title, category) = when (slot) {

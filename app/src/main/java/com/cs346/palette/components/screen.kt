@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 
 // This class defines the "Address" for each page
 sealed class Screen(val route: String, val title: String, val icon: ImageVector) {
+    object Login : Screen("login", "Login", Icons.Filled.Person)
+    object Signup : Screen("signup", "Signup", Icons.Filled.Person)
     object Wardrobe : Screen("wardrobe", "Wardrobe", Icons.Filled.Home)
     object Outfits : Screen("outfits", "Outfits", Icons.Filled.Person) // Using Person as placeholder
     object Palettes : Screen("palettes", "Palettes", Icons.Filled.List)

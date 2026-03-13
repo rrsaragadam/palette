@@ -1,12 +1,25 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
+    kotlin("plugin.serialization") version "1.9.0"
+}
+
+val localProperties = Properties()
+val localPropertiesFile = rootProject.file("local.properties")
+if (localPropertiesFile.exists()) {
+    localProperties.load(localPropertiesFile.inputStream())
 }
 
 android {
     namespace = "com.cs346.palette"
     compileSdk = 36
+
+    buildFeatures {
+        buildConfig = true
+    }
 
     defaultConfig {
         applicationId = "com.cs346.palette"
@@ -16,6 +29,12 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        val url = localProperties.getProperty("SUPABASEURL") ?: "placeholder"
+        val key = localProperties.getProperty("SUPABASEKEY") ?: "placeholder"
+
+        buildConfigField("String", "SUPABASE_URL", "\"$url\"")
+        buildConfigField("String", "SUPABASE_KEY", "\"$key\"")
     }
 
     buildTypes {
@@ -67,4 +86,14 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:$cameraxVersion")
     implementation("androidx.camera:camera-view:$cameraxVersion")
     implementation("androidx.compose.material:material-icons-extended")
+
+    //supabase imports
+    // Supabase Kotlin Client BOM (Bill of Materials)
+    implementation(platform("io.github.jan-tennert.supabase:bom:3.0.0"))
+
+    // The Database module (PostgREST)
+    implementation("io.github.jan-tennert.supabase:postgrest-kt")
+
+    // Ktor engine for Android
+    implementation("io.ktor:ktor-client-android:3.0.1")
 }
