@@ -15,6 +15,7 @@ import com.cs346.palette.components.rememberPagedItems
 import com.cs346.palette.domain.ClothingItemRepository
 import com.cs346.palette.domain.OutfitRepository
 import com.cs346.palette.domain.toCarouselItem
+import java.util.UUID
 
 @Composable
 fun Outfits(
@@ -31,24 +32,27 @@ fun Outfits(
             .map { it.toCarouselItem(context, clothingItemRepo) }
     }
 
+    val createClickableOptions: (MutableState<List<CarouselItem>>) -> Map<String, (UUID) -> Unit> = { items ->
+        mapOf(
+            "Edit" to { uuid ->
+                navController.navigate("${Screen.OutfitCreator.route}?uuid=$uuid")
+            },
+            "Delete" to { uuid ->
+                outfitRepo.deleteOutfit(uuid)
+                items.value = items.value.filter { it.uuid != uuid }
+            }
+        )
+    }
+
     DisplayPage("Outfits") {
         PaletteCarouselSection(
             "Your Outfits",
             outfits.value,
-            mapOf(
-                // todo : add this during database implementation
-//                "Wear" to {},
-//                "Favourite" to {},
-                "Edit" to { uuid ->
-                    navController.navigate("${Screen.OutfitCreator.route}?uuid=${uuid}")
-                },
-                "Delete" to { uuid ->
-                    outfitRepo.deleteOutfit(uuid)
-                    outfits.value = outfits.value.filter { it.uuid != uuid }
-                }
-            ),
-            null,
-            loadMoreOutfits
+            clickableOptions = createClickableOptions(outfits),
+            onLoadMore = loadMoreOutfits,
+            onTitleClick = {
+                navController.navigate("category/outfit/YOURS")
+            }
         )
     }
 

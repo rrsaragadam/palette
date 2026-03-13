@@ -66,13 +66,19 @@ fun Palettes(navController: NavController, palettesRepo: PaletteRepository) {
             "Your Palettes",
             yourPalettes.value,
             createClickableOptions(yourPalettes),
-            onLoadMore = loadMoreYourPalettes
+            onLoadMore = loadMoreYourPalettes,
+            onTitleClick = {
+                navController.navigate("category/palette/YOURS")
+            }
         )
         PaletteCarouselSection(
             "Our Palettes",
             ourPalettes.value,
             createClickableOptions(ourPalettes),
-            onLoadMore = loadMoreOurPalettes
+            onLoadMore = loadMoreOurPalettes,
+            onTitleClick = {
+                navController.navigate("category/palette/OURS")
+            }
         )
     }
 
