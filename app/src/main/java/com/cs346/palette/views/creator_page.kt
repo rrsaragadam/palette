@@ -66,10 +66,10 @@ fun WardrobeCreatorScreen(
     onOpenPalette: () -> Unit = {}, // xxx This is the palette function currently does nothing
     onBack: () -> Unit,
     onSave: (OutfitDraft) -> Unit = {},
-    headImageResId: CarouselItem? = null,
-    bodyImageResId: CarouselItem? = null,
-    lowerImageResId: CarouselItem? = null,
-    shoesImageResId: CarouselItem? = null,
+    headImage: CarouselItem? = null,
+    bodyImage: CarouselItem? = null,
+    lowerImage: CarouselItem? = null,
+    shoesImage: CarouselItem? = null,
 ) {
     var selectedTags by rememberSaveable(initialTags) { mutableStateOf(initialTags.toSet()) }
     // Handle back button
@@ -86,10 +86,10 @@ fun WardrobeCreatorScreen(
 
     val canSave =
         selectedTags.isNotEmpty() &&
-                headImageResId != null &&
-                bodyImageResId != null &&
-                lowerImageResId != null &&
-                shoesImageResId != null
+                headImage != null &&
+                bodyImage != null &&
+                lowerImage != null &&
+                shoesImage != null
 
 
     // Proportion control lives here
@@ -151,10 +151,10 @@ fun WardrobeCreatorScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        OutfitSlotCard("Head", layoutSpec.head, headImageResId) { onPickSlot(OutfitSlot.Head) }
-                        OutfitSlotCard("Body", layoutSpec.body, bodyImageResId) { onPickSlot(OutfitSlot.Body) }
-                        OutfitSlotCard("Lower", layoutSpec.lower, lowerImageResId) { onPickSlot(OutfitSlot.LowerBody) }
-                        OutfitSlotCard("Shoes", layoutSpec.shoes, shoesImageResId) { onPickSlot(OutfitSlot.Shoes) }
+                        OutfitSlotCard("Head", layoutSpec.head, headImage) { onPickSlot(OutfitSlot.Head) }
+                        OutfitSlotCard("Body", layoutSpec.body, bodyImage) { onPickSlot(OutfitSlot.Body) }
+                        OutfitSlotCard("Lower", layoutSpec.lower, lowerImage) { onPickSlot(OutfitSlot.LowerBody) }
+                        OutfitSlotCard("Shoes", layoutSpec.shoes, shoesImage) { onPickSlot(OutfitSlot.Shoes) }
                     }
 
                     Spacer(Modifier.height(16.dp))

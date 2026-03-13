@@ -31,78 +31,147 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.exifinterface.media.ExifInterface
 import com.cs346.palette.domain.ClothingItemRepository
 import com.cs346.palette.domain.ClothingItemCategory
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
+import com.cs346.palette.domain.ClothingItem
+import java.io.File
+import java.util.UUID
+import android.graphics.Canvas
+
+// To show current given uuid invalid
+private val INVALID_UUID_SENTINEL = UUID(0L, 0L)
 
 @Composable
 fun pictureColourPickerScreen(
     navController: NavController,
     clothingItemRepository: ClothingItemRepository,
-    tempImagePath: String = ""
+    tempImagePath: String = "",
+    uuidString: String = ""
 ) {
+    val context = LocalContext.current
     val controller = rememberColorPickerController()
+
+    // Default UI state for true create mode.
+    // For edit mode, these get overwritten from the existing clothing item.
     var selectedColor by remember { mutableStateOf(Color.White) }
     var selectedCategory by remember { mutableStateOf(ClothingItemCategory.SHIRT.name) }
 
-    // Load captured image to bitmap from temp cache path
-    val decodedBitmap = remember(tempImagePath) {
-        if (tempImagePath.isBlank()) return@remember null
+    // If uuidString is non-blank, the user intended to edit an existing item.
+    val hasUuidArg = uuidString.isNotBlank()
 
-        val bitmap = BitmapFactory.decodeFile(tempImagePath) ?: return@remember null
-
-        val exif = ExifInterface(tempImagePath)
-        val orientation = exif.getAttributeInt(
-            ExifInterface.TAG_ORIENTATION,
-            ExifInterface.ORIENTATION_NORMAL
-        )
-
-        val matrix = Matrix()
-
-        when (orientation) {
-            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
-            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
-            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+    // Parse UUID safely.
+    // - blank UUID -> create mode, so editingItemId = null
+    // - invalid UUID text -> sentinel UUID(0,0), so we can detect broken edit state
+    val existingItemId = remember(uuidString) {
+        try {
+            if (uuidString.isBlank()) null else UUID.fromString(uuidString)
+        } catch (e: IllegalArgumentException) {
+            INVALID_UUID_SENTINEL
         }
-
-        Bitmap.createBitmap(
-            bitmap, 0, 0,
-            bitmap.width,
-            bitmap.height,
-            matrix,
-            true
-        )
     }
 
-    // If decode success, show the captured photo
-    // if not, show the original green sweater
-    val paletteBitmap =
-        decodedBitmap?.asImageBitmap() ?: ImageBitmap.imageResource(R.drawable.green_sweater)
+    // Decide if uuid is valid
+    // given a uuid and sucessfully parse the uuid
+    // such that it is not invalid UUID
+    val hasInvalidUuid = hasUuidArg && (existingItemId == INVALID_UUID_SENTINEL)
 
+    // Try to fetch the clothing item
+    val existingItem = remember(existingItemId, hasInvalidUuid) {
+            // UUID is invalid or
+            // the item id after parsing is null
+            if (hasInvalidUuid || existingItemId == null) {
+                null
+            } else {
+                clothingItemRepository.getClothingItem(existingItemId)
+        }
+    }
+
+    // Explicit screen states:
+    // - isEditIntent: route says this should be edit flow
+    // - hasBrokenEditState: user intended edit flow, but UUID/item is invalid or missing
+    val isEditIntent = hasUuidArg
+    val hasBrokenEditState = isEditIntent && (hasInvalidUuid || existingItem == null)
+
+    // When taking photo, load captured image to bitmap from temp cache path
+    val decodedBitmap = remember(tempImagePath) {
+        loadCapturedBitmap(tempImagePath)
+    }
+
+    // When editing, load the already-stored clothing item image from imageURL
+    val existingBitmap = remember(existingItem?.id) {
+        existingItem?.let { item ->
+            loadBitmapFromClothingItem(item, context)?.let { normalizeBitmapForPicker(it) }
+        }
+    }
+
+    // Loads palette bitmap depending on if its creating or editing a item
+    val paletteBitmap = (decodedBitmap ?: existingBitmap)?.asImageBitmap()
+
+    // If in edit mode, load the existing item's metadata
+    LaunchedEffect(existingItem?.id) {
+        if (existingItem != null) {
+            // Category can still safely fall back to SHIRT if metadata is missing.
+            selectedCategory =
+                existingItem.metadata["category"] ?: ClothingItemCategory.SHIRT.name
+
+            // For edit mode, only apply the real stored color if it exists.
+            existingItem.primaryColor?.let { colorLong ->
+                selectedColor = Color(colorLong.toInt())
+            }
+        }
+    }
+
+    // Saving for both create and edit action
     fun saveNewItem() {
-        val bitmap = decodedBitmap ?: return
-
-        // 1) Create item first (repo remains simple)
-        val itemId = clothingItemRepository.createClothingItem(bitmap)
-
         val sampledArgb = selectedColor.toArgb().toLong() and 0xFFFFFFFFL
 
-        clothingItemRepository.setClothingItemMeta(
-            id = itemId,
-            primaryColor = sampledArgb,
-            metadata = mapOf(
-                "favourite" to "false",
-                "category" to selectedCategory,
-                "sampledColorHex" to colorToHex(selectedColor),
-                "captureTempPath" to tempImagePath
+        // If edit mode
+        if (isEditIntent) {
+            val item = existingItem ?: return
+
+            clothingItemRepository.setClothingItemMeta(
+                id = item.id,
+                primaryColor = sampledArgb,
+                metadata = item.metadata.toMutableMap().apply {
+                    // Keep favourite if already present; default only if missing
+                    this["favourite"] = this["favourite"] ?: "false"
+
+                    // Update category and sampled color from current UI selection
+                    this["category"] = selectedCategory
+                    this["sampledColorHex"] = colorToHex(selectedColor)
+
+                    // Only overwrite captureTempPath if a new temp path actually exists
+                    if (tempImagePath.isNotBlank()) {
+                        this["captureTempPath"] = tempImagePath
+                    }
+                }
             )
-        )
-        // Navigate back to Wardrobe
+        } else {
+            // create mode
+            val bitmap = decodedBitmap ?: return
+
+            val itemId = clothingItemRepository.createClothingItem(bitmap)
+
+            clothingItemRepository.setClothingItemMeta(
+                id = itemId,
+                primaryColor = sampledArgb,
+                metadata = mapOf(
+                    "favourite" to "false",
+                    "category" to selectedCategory,
+                    "sampledColorHex" to colorToHex(selectedColor),
+                    "captureTempPath" to tempImagePath
+                )
+            )
+        }
+
         navController.navigate(Screen.Wardrobe.route)
     }
 
     AddPageTemplate(
-        title = "New Item",
+        title = if (isEditIntent) "Edit Item" else "New Item",
         onBack = { navController.popBackStack() },
         onSave = { saveNewItem() },
-        saveText = "Save Selection",
+        saveText = if (isEditIntent) "Save Changes" else "Save Selection",
         content = {
             // IMAGE PICKER CARD
             Card(
@@ -111,28 +180,60 @@ fun pictureColourPickerScreen(
                 modifier = Modifier.weight(1f).fillMaxWidth()
             ) {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    ImageColorPicker(
-                        modifier = Modifier.fillMaxSize(),
-                        controller = controller,
-                        paletteImageBitmap = paletteBitmap,
-                        paletteContentScale = PaletteContentScale.FIT,
-                        onColorChanged = { selectedColor = it.color }
-                    )
+                    when {
+                        // uuid was bad or item could not be found
+                        hasBrokenEditState -> {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    "Could not load this clothing item",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Color.Gray
+                                )
+                            }
+                        }
 
-                    // "Drag to sample" pill
-                    Surface(
-                        color = Color.Black.copy(alpha = 0.7f),
-                        shape = RoundedCornerShape(50),
-                        modifier = Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 24.dp)
-                    ) {
-                        Text(
-                            "Drag to sample color",
-                            color = Color.White,
-                            style = MaterialTheme.typography.labelSmall,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
+                        // paletteBitmap exists, so render the picker normally
+                        paletteBitmap != null -> {
+                            ImageColorPicker(
+                                modifier = Modifier.fillMaxSize(),
+                                controller = controller,
+                                paletteImageBitmap = paletteBitmap,
+                                paletteContentScale = PaletteContentScale.FIT,
+                                onColorChanged = { selectedColor = it.color }
+                            )
+
+                            Surface(
+                                color = Color.Black.copy(alpha = 0.7f),
+                                shape = RoundedCornerShape(50),
+                                modifier = Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .padding(bottom = 24.dp)
+                            ) {
+                                Text(
+                                    "Drag to sample color",
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+
+                        // image decode failed
+                        else -> {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    "Image could not be loaded",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = Color.Gray
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -179,6 +280,36 @@ private fun colorToHex(color: Color): String {
     return String.format("#%08X", argb)
 }
 
+private fun loadBitmapFromClothingItem(
+    item: ClothingItem,
+    context: Context
+): Bitmap? {
+    val raw = item.imageURL
+    if (raw.isBlank()) return null
+
+    // Repo stored an absolute file path from camera capture
+    val absoluteFile = File(raw)
+    if (absoluteFile.isAbsolute && absoluteFile.exists()) {
+        return BitmapFactory.decodeFile(absoluteFile.absolutePath)
+    }
+
+    // Repo stored a drawable file name like "shirt1.png"
+    val drawableName = raw.substringBeforeLast(".")
+    val resId = context.resources.getIdentifier(drawableName, "drawable", context.packageName)
+    if (resId != 0) {
+        return BitmapFactory.decodeResource(context.resources, resId)
+    }
+
+    // Repo stored a cache-relative file name
+    val cacheFile = File(context.cacheDir, raw)
+    if (cacheFile.exists()) {
+        return BitmapFactory.decodeFile(cacheFile.absolutePath)
+    }
+
+    // If all decode paths fail
+    return null
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CategoryDropdown(selected: String, onSelect: (String) -> Unit) {
@@ -204,4 +335,65 @@ fun CategoryDropdown(selected: String, onSelect: (String) -> Unit) {
             }
         }
     }
+}
+
+// Normalize loaded bitmap before passing to imagecolorpicker
+private fun normalizeBitmapForPicker(source: Bitmap, maxSize: Int = 1024): Bitmap {
+    val srcW = source.width.coerceAtLeast(1)
+    val srcH = source.height.coerceAtLeast(1)
+
+    val largest = maxOf(srcW, srcH)
+    val scale = if (largest > maxSize) {
+        maxSize.toFloat() / largest.toFloat()
+    } else {
+        1f
+    }
+
+    val outW = (srcW * scale).toInt().coerceAtLeast(1)
+    val outH = (srcH * scale).toInt().coerceAtLeast(1)
+
+    val scaled = if (scale < 1f) {
+        Bitmap.createScaledBitmap(source, outW, outH, true)
+    } else {
+        source
+    }
+
+    val cleanBitmap = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+    val canvas = android.graphics.Canvas(cleanBitmap)
+    canvas.drawBitmap(scaled, 0f, 0f, null)
+
+    return cleanBitmap
+}
+
+// Given a image path, load the bitmap sitting at that path
+private fun loadCapturedBitmap(tempImagePath: String): Bitmap? {
+    if (tempImagePath.isBlank()) return null
+
+    val bitmap = BitmapFactory.decodeFile(tempImagePath) ?: return null
+
+    val exif = ExifInterface(tempImagePath)
+    val orientation = exif.getAttributeInt(
+        ExifInterface.TAG_ORIENTATION,
+        ExifInterface.ORIENTATION_NORMAL
+    )
+
+    val matrix = Matrix()
+
+    when (orientation) {
+        ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+        ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+        ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+    }
+
+    val rotated = Bitmap.createBitmap(
+        bitmap,
+        0,
+        0,
+        bitmap.width,
+        bitmap.height,
+        matrix,
+        true
+    )
+
+    return normalizeBitmapForPicker(rotated)
 }

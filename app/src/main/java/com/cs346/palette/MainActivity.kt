@@ -70,40 +70,9 @@ class MainActivity : ComponentActivity() {
 fun MainApp() {
     val navController = rememberNavController()
     val palettesRepo = remember {MockPaletteRepository()}
-    val selectedPalette by remember{ mutableStateOf<Int?>(0)}
     // A selected item in creator_page
     var creatorModalSlot by remember { mutableStateOf<OutfitSlot?>(null) }
-    var headSlotImage by remember { mutableStateOf<CarouselItem?>(null) }
-    var bodySlotImage by remember { mutableStateOf<CarouselItem?>(null) }
-    var lowerSlotImage by remember { mutableStateOf<CarouselItem?>(null) }
-    var shoesSlotImage by remember { mutableStateOf<CarouselItem?>(null) }
-    // UUID of selected item creator_page
-    var headSlotItemId by remember { mutableStateOf<UUID?>(null) }
-    var bodySlotItemId by remember { mutableStateOf<UUID?>(null) }
-    var lowerSlotItemId by remember { mutableStateOf<UUID?>(null) }
-    var shoesSlotItemId by remember { mutableStateOf<UUID?>(null) }
-    // UUID of outfit being edited
-    var editingOutfitId by remember { mutableStateOf<UUID?>(null) }
-    // current selected tag
-    var creatorInitialTags by remember { mutableStateOf<List<String>>(emptyList()) }
-    // all available tags in outfit creation
-    val creatorAvailableTags = listOf("Casual", "Formal", "Work", "Date", "Gym")
 
-    // Reset creator_page selections when exist
-    // Also resetting the selected item UUID
-    val resetCreatorSelections = {
-        creatorModalSlot = null
-        headSlotImage = null
-        bodySlotImage = null
-        lowerSlotImage = null
-        shoesSlotImage = null
-        headSlotItemId = null
-        bodySlotItemId = null
-        lowerSlotItemId = null
-        shoesSlotItemId = null
-        editingOutfitId = null
-        creatorInitialTags = emptyList()
-    }
 
     val appContext = LocalContext.current.applicationContext
 
@@ -190,17 +159,14 @@ fun MainApp() {
                     }
                 )
             ) { backStackEntry ->
-                val tempImagePath = Uri.decode(
-                    backStackEntry.arguments?.getString("tempImagePath").orEmpty()
-                )
-                val uuid = Uri.decode(
-                    backStackEntry.arguments?.getString("uuid").orEmpty()
-                )
-                // todo: someone implement taking in the uuid here
+                val tempImagePath = backStackEntry.arguments?.getString("tempImagePath") ?: ""
+                val uuidString = backStackEntry.arguments?.getString("uuid") ?: ""
+
                 pictureColourPickerScreen(
                     navController = navController,
                     clothingItemRepository = clothingRepo,
-                    tempImagePath = tempImagePath
+                    tempImagePath = tempImagePath,
+                    uuidString = uuidString
                 )
             }
 
@@ -230,117 +196,14 @@ fun MainApp() {
                     }
                 )
             ) { backStackEntry ->
-                // backStackEntry stores navigation info from item click
                 val uuidString = backStackEntry.arguments?.getString("uuid").orEmpty()
 
-                LaunchedEffect(uuidString) {
-                    if (uuidString.isBlank()) {
-                        // If no uuid in the first place
-                        // THen its create outfit
-                        resetCreatorSelections()
-                    } else {
-                        val outfitId = try {
-                            UUID.fromString(uuidString)
-                        } catch (e: IllegalArgumentException) {
-                            null
-                        }
-
-                        if (outfitId == null) {
-                            // If uuid converting fail
-                            resetCreatorSelections()
-                        } else {
-                            val outfit = outfitRepo.getOutfit(outfitId)
-
-                            if (outfit == null) {
-                                // No outfit with given UUID found
-                                resetCreatorSelections()
-                            } else {
-                                editingOutfitId = outfit.id
-
-                                creatorInitialTags = outfit.tags
-
-                                // parse clothingitems from the outfit
-                                // then init wardrobecreatorscreen using those
-                                val ids = outfit.clothingItemIds
-                                if (ids.size >= 4) {
-                                    val headItem = clothingRepo.getClothingItem(ids[0])
-                                    val bodyItem = clothingRepo.getClothingItem(ids[1])
-                                    val lowerItem = clothingRepo.getClothingItem(ids[2])
-                                    val shoesItem = clothingRepo.getClothingItem(ids[3])
-
-                                    headSlotItemId = headItem?.id
-                                    bodySlotItemId = bodyItem?.id
-                                    lowerSlotItemId = lowerItem?.id
-                                    shoesSlotItemId = shoesItem?.id
-
-                                    headSlotImage = headItem?.toCarouselItem(appContext)
-                                    bodySlotImage = bodyItem?.toCarouselItem(appContext)
-                                    lowerSlotImage = lowerItem?.toCarouselItem(appContext)
-                                    shoesSlotImage = shoesItem?.toCarouselItem(appContext)
-                                }
-                            }
-                        }
-                    }
-                }
-
-                WardrobeCreatorScreen(
-                    palettesRepo = palettesRepo,
+                OutfitCreatorRoute(
                     navController = navController,
-                    allTags = creatorAvailableTags,
-                    initialTags = creatorInitialTags,
-                    headImageResId = headSlotImage,
-                    bodyImageResId = bodySlotImage,
-                    lowerImageResId = lowerSlotImage,
-                    shoesImageResId = shoesSlotImage,
-                    onPickSlot = { slot ->
-                        creatorModalSlot = slot
-                    },
-
-                    onBack = {
-                        resetCreatorSelections()
-                        navController.navigate(Screen.Outfits.route)
-                    },
-
-                    onOpenPalette = {
-                        navController.navigate(Screen.PaletteSelector.route)
-                    },
-
-                    onSave = { draft ->
-                        val headId = headSlotItemId
-                        val bodyId = bodySlotItemId
-                        val lowerId = lowerSlotItemId
-                        val shoesId = shoesSlotItemId
-                        val defaultPaletteId = palettesRepo.getRange(0, 1, null, null).firstOrNull()?.uuid
-
-                        if (
-                            headId != null &&
-                            bodyId != null &&
-                            lowerId != null &&
-                            shoesId != null &&
-                            defaultPaletteId != null
-                        ) {
-                            val clothingIds = listOf(headId, bodyId, lowerId, shoesId)
-
-                            // If creating outfit
-                            if (editingOutfitId == null) {
-                                outfitRepo.createOutfit(
-                                    clothingItems = clothingIds,
-                                    paletteId = defaultPaletteId,
-                                    tags = draft.tags
-                                )
-                            } else { // editing outfit
-                                outfitRepo.updateOutfit(
-                                    id = editingOutfitId!!,
-                                    clothingItems = clothingIds,
-                                    paletteId = defaultPaletteId,
-                                    tags = draft.tags
-                                )
-                            }
-
-                            resetCreatorSelections()
-                            navController.navigate(Screen.Outfits.route)
-                        }
-                    }
+                    clothingRepo = clothingRepo,
+                    outfitRepo = outfitRepo,
+                    palettesRepo = palettesRepo,
+                    uuidString = uuidString
                 )
             }
 
@@ -450,53 +313,6 @@ fun MainApp() {
 
         }
 
-
-        creatorModalSlot?.let { slot ->
-            val (title, category) = when (slot) {
-                OutfitSlot.Head -> "Hats" to ClothingItemCategory.HAT.name
-                OutfitSlot.Body -> "Shirts" to ClothingItemCategory.SHIRT.name
-                OutfitSlot.LowerBody -> "Pants" to ClothingItemCategory.PANTS.name
-                OutfitSlot.Shoes -> "Shoes" to ClothingItemCategory.SHOES.name
-            }
-
-            // Load clothing item from clothingRepo
-            // Item now is a List of clothingItem
-            val (items, loadMore) = rememberPagedItems(4) { offset, size ->
-                clothingRepo.getRange(offset, size, null, true, category)
-            }
-
-            // CreatorModal now return ClothingItem
-            // image and UUID is returned to actually create an outfit item
-            CreatorModal(
-                title,
-                items.value,
-                loadMore,
-                { creatorModalSlot = null },
-                { selectedItem ->
-                    val selectedPreview = selectedItem.toCarouselItem(appContext)
-
-                    when (slot) {
-                        OutfitSlot.Head -> {
-                            headSlotImage = selectedPreview
-                            headSlotItemId = selectedItem.id
-                        }
-                        OutfitSlot.Body -> {
-                            bodySlotImage = selectedPreview
-                            bodySlotItemId = selectedItem.id
-                        }
-                        OutfitSlot.LowerBody -> {
-                            lowerSlotImage = selectedPreview
-                            lowerSlotItemId = selectedItem.id
-                        }
-                        OutfitSlot.Shoes -> {
-                            shoesSlotImage = selectedPreview
-                            shoesSlotItemId = selectedItem.id
-                        }
-                    }
-                    creatorModalSlot = null
-                },
-            )
-        }
 
     }
 }
