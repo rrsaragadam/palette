@@ -24,8 +24,11 @@ import com.cs346.palette.views.*
 import com.cs346.palette.components.*
 import com.cs346.palette.data.repositories.MockPaletteRepository
 import com.cs346.palette.data.repositories.MockClothingItemRepository
+import com.cs346.palette.data.repositories.MockUserRepository
 import com.cs346.palette.domain.ClothingItemCategory
 import com.cs346.palette.domain.toCarouselItem
+import com.cs346.palette.domain.UserProfile
+import com.cs346.palette.domain.UserRepository
 // importing camera
 import com.cs346.palette.views.WardrobeCameraScreen
 
@@ -60,6 +63,7 @@ class MainActivity : ComponentActivity() {
 fun MainApp() {
     val navController = rememberNavController()
     val palettesRepo = MockPaletteRepository()
+    val userRepo = MockUserRepository()
     val selectedPalette by remember{ mutableStateOf<Int?>(0)}
     // A selected item in creator_page
     var creatorModalSlot by remember { mutableStateOf<OutfitSlot?>(null) }
@@ -90,11 +94,27 @@ fun MainApp() {
     // Jar
     val appContext = LocalContext.current.applicationContext
 
+    // User Profile state (Current User)
+    var currentUserProfile by remember {
+        mutableStateOf(
+            UserProfile(
+                id = UUID.randomUUID(),
+                name = "John Doe",
+                bio = "Fashion enthusiast and digital artist.",
+                pfpUrl = "a.png"
+            )
+        )
+    }
+
+    // Viewed Profile (For search results)
+    var viewedProfile by remember { mutableStateOf<UserProfile?>(null) }
+
     // Define the items you want in the bottom bar
     val bottomNavItems = listOf(
         Screen.Wardrobe,
         Screen.Outfits,
-        Screen.Palettes
+        Screen.Palettes,
+        Screen.Profile
     )
 
     val clothingRepo = MockClothingItemRepository(appContext);
@@ -112,6 +132,9 @@ fun MainApp() {
                         label = { Text(screen.title) },
                         selected = currentDestination?.hierarchy?.any { it.route == screen.route } == true,
                         onClick = {
+                            if (screen == Screen.Profile) {
+                                viewedProfile = null
+                            }
                             navController.navigate(screen.route) {
                                 // Pop up to the start destination of the graph to
                                 // avoid building up a large stack of destinations
@@ -146,6 +169,34 @@ fun MainApp() {
             }
             composable(Screen.Palettes.route) {
                 Palettes(navController, palettesRepo)
+            }
+            composable(Screen.Profile.route) {
+                ProfileScreen(
+                    navController = navController,
+                    userProfile = viewedProfile ?: currentUserProfile,
+                    isOwnProfile = viewedProfile == null || viewedProfile?.id == currentUserProfile.id,
+                    outfitRepo = outfitRepo,
+                    clothingItemRepo = clothingRepo
+                )
+            }
+            composable(Screen.EditProfile.route) {
+                EditProfileScreen(
+                    navController = navController,
+                    userProfile = currentUserProfile,
+                    onSave = { updatedProfile ->
+                        currentUserProfile = updatedProfile
+                    }
+                )
+            }
+            composable(Screen.SearchProfiles.route) {
+                SearchProfilesScreen(
+                    navController = navController,
+                    userRepo = userRepo,
+                    onProfileClick = { profile ->
+                        viewedProfile = profile
+                        navController.navigate(Screen.Profile.route)
+                    }
+                )
             }
             composable(
                 route = "${Screen.AddItem.route}?tempImagePath={tempImagePath}?uuid={uuid}",
