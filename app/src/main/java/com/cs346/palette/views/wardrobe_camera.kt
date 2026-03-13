@@ -41,18 +41,52 @@ import androidx.navigation.NavController
 import androidx.navigation.NavHost
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
-// Jar
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import java.io.File
+import android.net.Uri
+import android.widget.Toast
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
+import androidx.compose.material.icons.outlined.Close
+
 
 @Composable
 fun WardrobeCameraScreen(
     onTakePhoto: (String) -> Unit = {}, // Temp image path to cache
-    onOpenGallery: () -> Unit = {}
+    onOpenGallery: () -> Unit = {},
+    onClose: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val localView = LocalView.current
+
+    // gallery
+    val galleryLauncher = rememberLauncherForActivityResult(
+        contract = PickVisualMedia()
+    ) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+
+        try {
+            val inputStream = context.contentResolver.openInputStream(uri)
+            if (inputStream == null) {
+                Toast.makeText(context, "Failed to open selected image", Toast.LENGTH_SHORT).show()
+                return@rememberLauncherForActivityResult
+            }
+
+            val tempFile = File.createTempFile("gallery_", ".png", context.cacheDir)
+
+            inputStream.use { input ->
+                tempFile.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            }
+
+            onTakePhoto(tempFile.absolutePath)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            Toast.makeText(context, "Failed to load image from gallery", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     // xx Safe to delete if not using android studio
     // True only when rendered in android studio preview
@@ -121,6 +155,26 @@ fun WardrobeCameraScreen(
                 .weight(0.20f)
                 .background(MaterialTheme.colorScheme.background),
         ) {
+            // close button
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(12.dp)
+                    .size(48.dp)
+                    .background(
+                        MaterialTheme.colorScheme.onBackground,
+                        RoundedCornerShape(14.dp)
+                    )
+            ) {
+                Icon(
+                    tint = MaterialTheme.colorScheme.background,
+                    imageVector = Icons.Outlined.Close,
+                    contentDescription = "Close camera"
+                )
+            }
+
+            // flip button
             IconButton(
                 onClick = {
                     lensFacing =
@@ -145,12 +199,10 @@ fun WardrobeCameraScreen(
                 )
             }
 
-
-            // Shutter button centered
+            // shutter button
             TakePhotoButton(
                 modifier = Modifier.align(Alignment.Center),
                 onClick = {
-
                     val capture = imageCapture ?: return@TakePhotoButton
 
                     val rotation = localView.display?.rotation ?: Surface.ROTATION_0
@@ -168,6 +220,8 @@ fun WardrobeCameraScreen(
                             }
 
                             override fun onError(exception: ImageCaptureException) {
+                                exception.printStackTrace()
+                                Toast.makeText(context, "Photo capture failed", Toast.LENGTH_SHORT).show()
                             }
                         }
                     )
@@ -180,9 +234,9 @@ fun WardrobeCameraScreen(
                 .fillMaxWidth()
                 .weight(0.10f),
             onClick = {
-                // Debug option: uncomment if you want visible confirmation
-                // android.widget.Toast.makeText(context, "Open Gallery clicked", android.widget.Toast.LENGTH_SHORT).show()
-                onOpenGallery()
+                galleryLauncher.launch(
+                    PickVisualMediaRequest(PickVisualMedia.ImageOnly)
+                )
             }
         )
     }
@@ -292,7 +346,6 @@ private fun CameraPreview(
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
 
-            // ✅ COMPATIBLE fixes the "tiny preview stuck top-left" issue on some emulators/devices
             // PERFORMANCE uses SurfaceView and can behave weird with scaling inside Compose layouts
             implementationMode = PreviewView.ImplementationMode.COMPATIBLE
 

@@ -1,5 +1,3 @@
-// FOR DEMO
-
 package com.cs346.palette.views
 
 import androidx.compose.foundation.BorderStroke
@@ -44,11 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 enum class OutfitSlot { Head, Body, LowerBody, Shoes }
 
 data class OutfitDraft(
-    val tags: Set<String>,
-    val headItemId: String? = null,
-    val bodyItemId: String? = null,
-    val lowerItemId: String? = null,
-    val shoesItemId: String? = null
+    val tags: List<String>
 )
 
 data class SlotSize(val width: Dp, val height: Dp)
@@ -66,7 +60,8 @@ fun WardrobeCreatorScreen(
     palettesRepo: PaletteRepository,
     navController: NavHostController,
     modifier: Modifier = Modifier,
-    allTags: List<String> = listOf("Casual", "Formal", "Work", "Date", "Gym"),
+    allTags: List<String>,
+    initialTags: List<String> = emptyList(),
     onPickSlot: (OutfitSlot) -> Unit = {},
     onOpenPalette: () -> Unit = {}, // xxx This is the palette function currently does nothing
     onBack: () -> Unit,
@@ -76,8 +71,7 @@ fun WardrobeCreatorScreen(
     lowerImageResId: CarouselItem? = null,
     shoesImageResId: CarouselItem? = null,
 ) {
-    var selectedTags by rememberSaveable { mutableStateOf(setOf<String>()) }
-
+    var selectedTags by rememberSaveable(initialTags) { mutableStateOf(initialTags.toSet()) }
     // Handle back button
     val handleBack = {
         selectedTags = emptySet()
@@ -85,7 +79,7 @@ fun WardrobeCreatorScreen(
     }
 
     val handleSave = {
-        val draft = OutfitDraft(tags = selectedTags)
+        val draft = OutfitDraft(tags = selectedTags.toList())
         selectedTags = emptySet()
         onSave(draft)
     }
@@ -172,7 +166,7 @@ fun WardrobeCreatorScreen(
                 }
 
                 val handleSave = {
-                    val draft = OutfitDraft(tags = selectedTags)
+                    val draft = OutfitDraft(tags = selectedTags.toList())
                     selectedTags = emptySet()
                     onSave(draft)
                 }

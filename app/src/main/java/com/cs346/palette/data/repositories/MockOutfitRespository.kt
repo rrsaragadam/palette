@@ -40,6 +40,10 @@ class MockOutfitRepository(
                     id = UUID.randomUUID(),
                     clothingItemIds = clothingIds,
                     paletteId = palette.uuid,
+                    // Single tag on creation
+                    tags = listOf(
+                        listOf("Casual", "Formal", "Work", "Date", "Gym")[random.nextInt(5)]
+                    ),
                     metadata = mapOf(
                         "name" to "Outfit ${i + 1}",
                         "occasion" to listOf("Everyday", "Outdoor", "Street", "Formal")[random.nextInt(4)]
@@ -78,7 +82,7 @@ class MockOutfitRepository(
         return sorted.slice(start until end)
     }
 
-    fun getOutfit(id: UUID): Outfit? {
+    override fun getOutfit(id: UUID): Outfit? {
         return outfits.find { it.id == id }
     }
 
@@ -89,7 +93,8 @@ class MockOutfitRepository(
 
     override fun createOutfit(
         clothingItems: List<UUID>,
-        paletteId: UUID
+        paletteId: UUID,
+        tags: List<String>
     ): UUID {
         val id = UUID.randomUUID()
 
@@ -99,11 +104,30 @@ class MockOutfitRepository(
                 id = id,
                 clothingItemIds = clothingItems,
                 paletteId = paletteId,
+                tags = tags,
                 metadata = emptyMap()
             )
         )
 
         return id
+    }
+
+    // Parsing each new elements into a outfit
+    override fun updateOutfit(
+        id: UUID,
+        clothingItems: List<UUID>,
+        paletteId: UUID,
+        tags: List<String>
+    ) {
+        val index = outfits.indexOfFirst { it.id == id }
+        if (index == -1) return
+
+        val current = outfits[index]
+        outfits[index] = current.copy(
+            clothingItemIds = clothingItems,
+            paletteId = paletteId,
+            tags = tags
+        )
     }
 
     override fun setOutfitMeta(

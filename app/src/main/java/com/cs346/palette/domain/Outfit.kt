@@ -9,6 +9,7 @@ data class Outfit(
     val id: UUID,
     val clothingItemIds: List<UUID>,
     val paletteId: UUID,
+    val tags: List<String> = emptyList(),
     val metadata: Map<String, String> = emptyMap(),
 )
 
