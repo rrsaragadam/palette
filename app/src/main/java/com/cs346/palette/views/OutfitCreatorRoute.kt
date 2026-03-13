@@ -111,6 +111,8 @@ fun OutfitCreatorRoute(
     }
 
     WardrobeCreatorScreen(
+        palettesRepo = palettesRepo,
+        navController = navController,
         allTags = availableTags,
         initialTags = initialTags,
         headImage = headSlotImage,
