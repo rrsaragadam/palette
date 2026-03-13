@@ -30,8 +30,8 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        val url = localProperties.getProperty("SUPABASEURL") ?: ""
-        val key = localProperties.getProperty("SUPABASEKEY") ?: ""
+        val url = localProperties.getProperty("SUPABASEURL") ?: "placeholder"
+        val key = localProperties.getProperty("SUPABASEKEY") ?: "placeholder"
 
         buildConfigField("String", "SUPABASE_URL", "\"$url\"")
         buildConfigField("String", "SUPABASE_KEY", "\"$key\"")
@@ -95,5 +95,5 @@ dependencies {
     implementation("io.github.jan-tennert.supabase:postgrest-kt")
 
     // Ktor engine for Android
-    implementation("io.ktor:ktor-client-android:2.3.12")
+    implementation("io.ktor:ktor-client-android:3.0.1")
 }

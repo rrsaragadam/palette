@@ -52,6 +52,7 @@ val supabase = createSupabaseClient(
 ) {
     install(Postgrest)
 }
+
 // Startapp
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
