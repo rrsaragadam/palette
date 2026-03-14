@@ -45,6 +45,7 @@ import java.util.UUID
 import androidx.compose.runtime.LaunchedEffect
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.auth.Auth
 import com.cs346.palette.BuildConfig
 
 val supabase = createSupabaseClient(
@@ -52,6 +53,7 @@ val supabase = createSupabaseClient(
     supabaseKey = BuildConfig.SUPABASE_KEY
 ) {
     install(Postgrest)
+    install(Auth)
 }
 
 // Startapp

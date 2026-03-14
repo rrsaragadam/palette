@@ -30,8 +30,8 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        val url = localProperties.getProperty("SUPABASEURL") ?: "placeholder"
-        val key = localProperties.getProperty("SUPABASEKEY") ?: "placeholder"
+        val url = localProperties.getProperty("SUPABASE_URL") ?: "placeholder"
+        val key = localProperties.getProperty("SUPABASE_KEY") ?: "placeholder"
 
         buildConfigField("String", "SUPABASE_URL", "\"$url\"")
         buildConfigField("String", "SUPABASE_KEY", "\"$key\"")
@@ -93,6 +93,9 @@ dependencies {
 
     // The Database module (PostgREST)
     implementation("io.github.jan-tennert.supabase:postgrest-kt")
+
+    // The Auth module
+    implementation("io.github.jan-tennert.supabase:auth-kt")
 
     // Ktor engine for Android
     implementation("io.ktor:ktor-client-android:3.0.1")
