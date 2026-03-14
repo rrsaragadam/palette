@@ -16,14 +16,21 @@ interface UserRepository {
      * @param sortBy Optional field to sort by.
      * @param ascending Optional sort direction.
      * @param searchQuery Optional text search for names or bios.
+     * @param excludeId Optional UUID to exclude from the results (e.g., current user).
      */
     fun getRange(
         start: Int,
         size: Int,
         sortBy: SortableAttribute? = null,
         ascending: Boolean = true,
-        searchQuery: String? = null
+        searchQuery: String? = null,
+        excludeId: UUID? = null
     ): List<UserProfile>
+
+    /**
+     * Retrieves the currently logged-in user's profile.
+     */
+    fun getLoggedInUser(): UserProfile
 
     /**
      * Retrieves a specific profile by its UUID.

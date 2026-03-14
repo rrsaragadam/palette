@@ -5,13 +5,16 @@ import com.cs346.palette.domain.UserProfile
 import java.util.*
 
 class MockUserRepository : UserRepository {
+    // A stable current user profile for this session
+    private val loggedInUser = UserProfile(
+        id = UUID.fromString("00000000-0000-0000-0000-000000000001"),
+        name = "John Doe",
+        bio = "Fashion enthusiast and digital artist.",
+        pfpUrl = "a.png"
+    )
+
     private val profiles = mutableListOf(
-        UserProfile(
-            id = UUID.randomUUID(),
-            name = "John Doe",
-            bio = "I love vintage fashion and sustainability.",
-            pfpUrl = "a.png"
-        ),
+        loggedInUser,
         UserProfile(
             id = UUID.randomUUID(),
             name = "Jane Smith",
@@ -37,15 +40,16 @@ class MockUserRepository : UserRepository {
         size: Int,
         sortBy: UserRepository.SortableAttribute?,
         ascending: Boolean,
-        searchQuery: String?
+        searchQuery: String?,
+        excludeId: UUID?
     ): List<UserProfile> {
-        val filtered = if (searchQuery.isNullOrBlank()) {
-            profiles
-        } else {
-            profiles.filter {
+        val filtered = profiles.filter {
+            val matchesSearch = if (searchQuery.isNullOrBlank()) true else {
                 it.name.contains(searchQuery, ignoreCase = true) ||
                 it.bio.contains(searchQuery, ignoreCase = true)
             }
+            val isExcluded = excludeId != null && it.id == excludeId
+            matchesSearch && !isExcluded
         }
 
         val sorted = when (sortBy) {
@@ -57,6 +61,8 @@ class MockUserRepository : UserRepository {
         val endIndex = minOf(start + size, sorted.size)
         return sorted.subList(startIndex, endIndex)
     }
+
+    override fun getLoggedInUser(): UserProfile = loggedInUser
 
     override fun getProfile(id: UUID): UserProfile? = profiles.find { it.id == id }
 

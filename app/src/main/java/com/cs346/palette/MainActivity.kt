@@ -96,14 +96,7 @@ fun MainApp() {
 
     // User Profile state (Current User)
     var currentUserProfile by remember {
-        mutableStateOf(
-            UserProfile(
-                id = UUID.randomUUID(),
-                name = "John Doe",
-                bio = "Fashion enthusiast and digital artist.",
-                pfpUrl = "a.png"
-            )
-        )
+        mutableStateOf(userRepo.getLoggedInUser())
     }
 
     // Viewed Profile (For search results)
@@ -192,6 +185,7 @@ fun MainApp() {
                 SearchProfilesScreen(
                     navController = navController,
                     userRepo = userRepo,
+                    currentUserId = currentUserProfile.id,
                     onProfileClick = { profile ->
                         viewedProfile = profile
                         navController.navigate(Screen.Profile.route)

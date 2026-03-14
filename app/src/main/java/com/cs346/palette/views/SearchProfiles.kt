@@ -22,19 +22,23 @@ import com.cs346.palette.components.DisplayPage
 import com.cs346.palette.domain.UserRepository
 import com.cs346.palette.domain.UserProfile
 
+import java.util.UUID
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SearchProfilesScreen(
     navController: NavHostController,
     userRepo: UserRepository,
+    currentUserId: UUID,
     onProfileClick: (UserProfile) -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
     val context = LocalContext.current
     
     // We update the results based on search query
-    val profiles = remember(searchQuery) {
-        userRepo.getRange(0, 50, searchQuery = searchQuery)
+    val profiles = remember(searchQuery, currentUserId) {
+        userRepo.getRange(0, 50, searchQuery = searchQuery, excludeId = currentUserId)
+            .filter { it.id != currentUserId }
     }
 
     Scaffold(
