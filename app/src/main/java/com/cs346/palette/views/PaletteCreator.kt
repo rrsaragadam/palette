@@ -24,6 +24,10 @@ import com.cs346.palette.domain.PaletteRepository
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PaletteCreatorPage(navController: NavHostController, palettesRepo: PaletteRepository) {
+
+    // NAME SETUP
+    var paletteName by remember { mutableStateOf("") }
+
     // BOX SETUP
     val cardCount = 5 // to set the number of cards
     val labels = listOf(
@@ -51,7 +55,7 @@ fun PaletteCreatorPage(navController: NavHostController, palettesRepo: PaletteRe
 
     AddPageTemplate(
         title = "Palette Creator",
-        onBack = { navController.navigate(Screen.Palettes.route) },
+        onBack = { navController.popBackStack() },
         onSave = {
 
             val paletteColors = PaletteColors(
@@ -59,13 +63,27 @@ fun PaletteCreatorPage(navController: NavHostController, palettesRepo: PaletteRe
                 secondary = listOf(colourCards[2].toArgb().toLong(),colourCards[3].toArgb().toLong(),colourCards[4].toArgb().toLong())
             )
 
-            palettesRepo.createPalette(paletteColors)
+            val uuid = palettesRepo.createPalette(paletteColors) // create the Palette and store uuid
+
+            palettesRepo.setPaletteMeta(uuid, mapOf("name" to paletteName, "favorite" to "false")) // use uuid to set meta
 
             navController.navigate(Screen.Palettes.route)
 
                  },
         saveText = "Save Palette",
         content = {
+
+            // setting the name...
+            OutlinedTextField(
+                value = paletteName,
+                onValueChange = { paletteName = it },
+                label = { Text("Palette Name") },
+                placeholder = { Text("e.g. Warm Neutrals") },
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+            )
+
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

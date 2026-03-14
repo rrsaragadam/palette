@@ -56,7 +56,8 @@ fun Wardrobe(
     val createClickableOptions: (MutableState<List<CarouselItem>>) -> Map<String, (UUID) -> Unit> = { items ->
         mapOf(
             "Edit" to { uuid ->
-                navController.navigate("${Screen.AddItem.route}?uuid=$uuid")
+                // Route to open the picturecolorpicker
+                navController.navigate("${Screen.AddItem.route}?tempImagePath=&uuid=${uuid}")
             },
             "Delete" to { uuid ->
                 clothingItemRepo.deleteClothingItem(uuid)
@@ -70,25 +71,32 @@ fun Wardrobe(
             "Hats",
             hats.value,
             clickableOptions = createClickableOptions(hats),
-            onLoadMore = loadMoreHats
+            onLoadMore = loadMoreHats,
+            onTitleClick = { navController.navigate("category/clothing/HAT") }
         )
+
         PaletteCarouselSection(
             "Shirts",
             shirts.value,
             clickableOptions = createClickableOptions(shirts),
-            onLoadMore = loadMoreShirts
+            onLoadMore = loadMoreShirts,
+            onTitleClick = { navController.navigate("category/clothing/SHIRT") }
         )
+
         PaletteCarouselSection(
             "Pants",
             pants.value,
             clickableOptions = createClickableOptions(pants),
-            onLoadMore = loadMorePants
+            onLoadMore = loadMorePants,
+            onTitleClick = { navController.navigate("category/clothing/PANTS") }
         )
+
         PaletteCarouselSection(
             "Shoes",
             shoes.value,
             clickableOptions = createClickableOptions(shoes),
-            onLoadMore = loadMoreShoes
+            onLoadMore = loadMoreShoes,
+            onTitleClick = { navController.navigate("category/clothing/SHOES") }
         )
     }
 

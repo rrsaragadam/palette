@@ -1,9 +1,8 @@
-// FOR DEMO
-
 package com.cs346.palette.views
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -35,15 +34,15 @@ import com.cs346.palette.components.Screen
 import kotlinx.coroutines.flow.StateFlow
 import coil.compose.rememberAsyncImagePainter
 import com.cs346.palette.components.CarouselItem
+import com.cs346.palette.components.CarouselItemView
+import java.util.UUID
+import com.cs346.palette.domain.PaletteRepository
+import androidx.compose.ui.text.style.TextAlign
 
 enum class OutfitSlot { Head, Body, LowerBody, Shoes }
 
 data class OutfitDraft(
-    val tags: Set<String>,
-    val headItemId: String? = null,
-    val bodyItemId: String? = null,
-    val lowerItemId: String? = null,
-    val shoesItemId: String? = null
+    val tags: List<String>
 )
 
 data class SlotSize(val width: Dp, val height: Dp)
@@ -58,20 +57,21 @@ data class CreatorLayoutSpec(
 @Composable
 // main controller for each comp
 fun WardrobeCreatorScreen(
+    palettesRepo: PaletteRepository,
     navController: NavHostController,
     modifier: Modifier = Modifier,
-    allTags: List<String> = listOf("Casual", "Formal", "Work", "Date", "Gym"),
+    allTags: List<String>,
+    initialTags: List<String> = emptyList(),
     onPickSlot: (OutfitSlot) -> Unit = {},
     onOpenPalette: () -> Unit = {}, // xxx This is the palette function currently does nothing
     onBack: () -> Unit,
     onSave: (OutfitDraft) -> Unit = {},
-    headImageResId: CarouselItem? = null,
-    bodyImageResId: CarouselItem? = null,
-    lowerImageResId: CarouselItem? = null,
-    shoesImageResId: CarouselItem? = null,
+    headImage: CarouselItem? = null,
+    bodyImage: CarouselItem? = null,
+    lowerImage: CarouselItem? = null,
+    shoesImage: CarouselItem? = null,
 ) {
-    var selectedTags by rememberSaveable { mutableStateOf(setOf<String>()) }
-
+    var selectedTags by rememberSaveable(initialTags) { mutableStateOf(initialTags.toSet()) }
     // Handle back button
     val handleBack = {
         selectedTags = emptySet()
@@ -79,17 +79,17 @@ fun WardrobeCreatorScreen(
     }
 
     val handleSave = {
-        val draft = OutfitDraft(tags = selectedTags)
+        val draft = OutfitDraft(tags = selectedTags.toList())
         selectedTags = emptySet()
         onSave(draft)
     }
 
     val canSave =
         selectedTags.isNotEmpty() &&
-                headImageResId != null &&
-                bodyImageResId != null &&
-                lowerImageResId != null &&
-                shoesImageResId != null
+                headImage != null &&
+                bodyImage != null &&
+                lowerImage != null &&
+                shoesImage != null
 
 
     // Proportion control lives here
@@ -105,10 +105,13 @@ fun WardrobeCreatorScreen(
     // To get the selected palette from PaletteSelector Screen...
     val handle = navController.currentBackStackEntry?.savedStateHandle
 
-    val selectedResIdFlow: StateFlow<Int?>? =
-        handle?.getStateFlow("selected_palette_resId", null)
+    val selectedUuidFlow =
+        handle?.getStateFlow<UUID>("selected_palette_uuid", UUID.randomUUID())
 
-    val selectedResId: Int? = selectedResIdFlow?.collectAsState()?.value
+    val selectedUuid: UUID = selectedUuidFlow?.collectAsState()?.value ?: UUID.randomUUID()
+
+    // To be used in creating the Current Palette Display
+    val selectedPalette = palettesRepo.getPalette(selectedUuid)
 
     AddPageTemplate(
         title = "Outfit Creator",
@@ -132,6 +135,8 @@ fun WardrobeCreatorScreen(
                 )	trigger@{
 
                     TagsDropdownSection(
+                        palettesRepo = palettesRepo,
+                        uuid = selectedUuid,
                         allTags = allTags,
                         selectedTags = selectedTags,
                         onAddTag = { tag -> selectedTags = selectedTags + tag },
@@ -146,10 +151,10 @@ fun WardrobeCreatorScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        OutfitSlotCard("Head", layoutSpec.head, headImageResId) { onPickSlot(OutfitSlot.Head) }
-                        OutfitSlotCard("Body", layoutSpec.body, bodyImageResId) { onPickSlot(OutfitSlot.Body) }
-                        OutfitSlotCard("Lower", layoutSpec.lower, lowerImageResId) { onPickSlot(OutfitSlot.LowerBody) }
-                        OutfitSlotCard("Shoes", layoutSpec.shoes, shoesImageResId) { onPickSlot(OutfitSlot.Shoes) }
+                        OutfitSlotCard("Head", layoutSpec.head, headImage) { onPickSlot(OutfitSlot.Head) }
+                        OutfitSlotCard("Body", layoutSpec.body, bodyImage) { onPickSlot(OutfitSlot.Body) }
+                        OutfitSlotCard("Lower", layoutSpec.lower, lowerImage) { onPickSlot(OutfitSlot.LowerBody) }
+                        OutfitSlotCard("Shoes", layoutSpec.shoes, shoesImage) { onPickSlot(OutfitSlot.Shoes) }
                     }
 
                     Spacer(Modifier.height(16.dp))
@@ -161,7 +166,7 @@ fun WardrobeCreatorScreen(
                 }
 
                 val handleSave = {
-                    val draft = OutfitDraft(tags = selectedTags)
+                    val draft = OutfitDraft(tags = selectedTags.toList())
                     selectedTags = emptySet()
                     onSave(draft)
                 }
@@ -180,6 +185,8 @@ fun WardrobeCreatorScreen(
 @Composable
 // dropdown menu ui
 private fun TagsDropdownSection(
+    palettesRepo: PaletteRepository,
+    uuid: UUID,
     allTags: List<String>,
     selectedTags: Set<String>,
     onAddTag: (String) -> Unit,
@@ -195,87 +202,166 @@ private fun TagsDropdownSection(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.onBackground),
         color = MaterialTheme.colorScheme.secondary
     ) {
-        Column(Modifier.padding(12.dp)) {
-            Text("Tags", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            Column(
+                modifier = Modifier.weight(1f)
+            ) {
+                Text("Tags", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(8.dp))
 
-            // Selected tags row (scrollable if long)
-            if (selectedTags.isEmpty()) {
-                Text(
-                    "No tags selected.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.background
-                )
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(chipScroll),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    selectedTags.forEach { tag ->
-                        InputChip(
-                            selected = true,
-                            onClick = { /* no-op */ },
-                            label = { Text(tag) },
-                            trailingIcon = {
-                                Icon(
-                                    imageVector = Icons.Outlined.Close,
-                                    contentDescription = "Remove tag",
-                                    modifier = Modifier
-                                        .size(18.dp)
-                                        .clickable { onRemoveTag(tag) }
-                                )
-                            }
-                        )
-                    }
-                }
-            }
-
-            Spacer(Modifier.height(10.dp))
-
-            // Custom dropdown “Add tag”
-            Box {
-                OutlinedButton(
-                    onClick = { expanded = true },
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
-                ) {
-                    Text("Add tag", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.background)
-                    Spacer(Modifier.width(6.dp))
-                    Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = "Open tag menu", tint = MaterialTheme.colorScheme.background)
-                }
-
-                DropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false },
-                    modifier = Modifier.heightIn(max = 240.dp)
-                ) {
-                    if (availableTags.isEmpty()) {
-                        DropdownMenuItem(
-                            text = { Text("No more tags") },
-                            onClick = { expanded = false }
-                        )
-                    } else {
-                        availableTags.forEach { tag ->
-                            DropdownMenuItem(
-                                text = { Text(tag) },
-                                onClick = {
-                                    onAddTag(tag)
-                                    expanded = false
+                // Selected tags row (scrollable if long)
+                if (selectedTags.isEmpty()) {
+                    Text(
+                        "No tags selected.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.background
+                    )
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(chipScroll),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        selectedTags.forEach { tag ->
+                            InputChip(
+                                selected = true,
+                                onClick = { /* no-op */ },
+                                label = { Text(tag) },
+                                trailingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Close,
+                                        contentDescription = "Remove tag",
+                                        modifier = Modifier
+                                            .size(18.dp)
+                                            .clickable { onRemoveTag(tag) }
+                                    )
                                 }
                             )
                         }
                     }
                 }
+
+                Spacer(Modifier.height(10.dp))
+
+                // Custom dropdown “Add tag”
+                Box {
+                    OutlinedButton(
+                        onClick = { expanded = true },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
+                    ) {
+                        Text("Add tag", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.background)
+                        Spacer(Modifier.width(6.dp))
+                        Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = "Open tag menu", tint = MaterialTheme.colorScheme.background)
+                    }
+
+                    DropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false },
+                        modifier = Modifier.heightIn(max = 240.dp)
+                    ) {
+                        if (availableTags.isEmpty()) {
+                            DropdownMenuItem(
+                                text = { Text("No more tags") },
+                                onClick = { expanded = false }
+                            )
+                        } else {
+                            availableTags.forEach { tag ->
+                                DropdownMenuItem(
+                                    text = { Text(tag) },
+                                    onClick = {
+                                        onAddTag(tag)
+                                        expanded = false
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Select multiple tags to categorize the outfit.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.background
+                )
             }
 
-            Spacer(Modifier.height(8.dp))
-            Text(
-                "Select multiple tags to categorize the outfit.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.background
-            )
+            // Palette section
+
+            Column(
+                modifier = Modifier.width(96.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = "Current Palette",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+
+                Spacer(Modifier.height(8.dp))
+
+                val colors = palettesRepo.getColors(uuid)
+
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color.White,
+                    border = BorderStroke(1.dp, Color.LightGray)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(24.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            colors?.primary?.forEach {
+                                Box(
+                                    Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .background(Color(it))
+                                )
+                            }
+                        }
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(24.dp),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            colors?.secondary?.forEach {
+                                Box(
+                                    Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight()
+                                        .background(Color(it))
+                                )
+                            }
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(8.dp))
+
+                Text(
+                    text = palettesRepo.getPalette(uuid)?.metadata?.get("name") ?: "Palette Not Selected",
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.Center
+                )
+            }
         }
     }
 }
@@ -353,7 +439,6 @@ private fun OutfitSlotCard(
         }
     }
 }
-
 
 @Composable
 // the floating save button and the palette button
