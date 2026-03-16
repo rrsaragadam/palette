@@ -1,5 +1,7 @@
 package com.cs346.palette.data.repositories
 
+import android.R.attr.maxHeight
+import android.R.attr.maxWidth
 import android.content.Context
 import android.graphics.Bitmap
 import com.cs346.palette.domain.ClothingItem
@@ -17,6 +19,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.ByteArrayOutputStream
 import java.util.UUID
+import id.zelory.compressor.Compressor
+import id.zelory.compressor.constraint.format
+import id.zelory.compressor.constraint.quality
+import id.zelory.compressor.constraint.size
+import java.io.File
+import java.io.FileOutputStream
+import kotlin.math.max
 
 class DatabaseClothingItemRepository(
     private val context: Context,
@@ -58,7 +67,7 @@ class DatabaseClothingItemRepository(
             Triple("shoes4", 0xFF00FF00L, ClothingItemCategory.SHOES),
         )
 
-        val fillDatabase = false
+        val fillDatabase = true
 
         if (!fillDatabase) return
 
@@ -159,14 +168,22 @@ class DatabaseClothingItemRepository(
     }
 
     override suspend fun createClothingItem(image: Bitmap): UUID {
-
         val id = UUID.randomUUID()
         val filename = "clothing_$id.png"
 
-        val bytes = ByteArrayOutputStream().use {
-            image.compress(Bitmap.CompressFormat.PNG, 5, it)
-            it.toByteArray()
+        val tempFile = File(context.cacheDir, "temp_$filename")
+
+        FileOutputStream(tempFile).use { out ->
+            image.compress(Bitmap.CompressFormat.JPEG, 100, out)
         }
+
+        val compressedFile = Compressor.compress(context, tempFile) {
+            quality(80)
+            format(Bitmap.CompressFormat.JPEG)
+            size(2_097_152)
+        }
+
+        val bytes = compressedFile.readBytes()
 
         supabase.storage
             .from(bucket)
