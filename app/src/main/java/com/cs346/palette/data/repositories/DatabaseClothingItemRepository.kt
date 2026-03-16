@@ -219,12 +219,10 @@ class DatabaseClothingItemRepository(
 
         val filename = item.imageURL.substringAfterLast("/")
 
-        // delete storage
         supabase.storage
             .from(bucket)
             .delete(filename)
 
-        // delete DB row
         supabase
             .from("clothing_items")
             .delete {

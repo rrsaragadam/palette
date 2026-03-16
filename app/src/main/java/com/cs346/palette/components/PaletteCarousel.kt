@@ -279,14 +279,12 @@ fun <T> rememberPagedItemsSuspend(
     val items = remember { mutableStateOf<List<T>>(emptyList()) }
     val scope = rememberCoroutineScope()
 
-    // Load initial page
     LaunchedEffect(Unit) {
         val newItems = loadPage(offset, pageSize)
         items.value = newItems
         offset += newItems.size
     }
 
-    // Function to load more pages
     val loadMore: () -> Unit = {
         scope.launch {
             val newItems = loadPage(offset, pageSize)
