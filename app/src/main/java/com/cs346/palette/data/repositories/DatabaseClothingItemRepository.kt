@@ -65,6 +65,7 @@ class DatabaseClothingItemRepository(
         CoroutineScope(Dispatchers.IO).launch {
 
             seedItems.forEachIndexed { index, (drawableName, color, category) ->
+                println("Adding seed item $index")
 
                 val resId = context.resources.getIdentifier(
                     drawableName,
@@ -89,7 +90,9 @@ class DatabaseClothingItemRepository(
                         "category" to category.name
                     )
                 )
+                println("Seeded item $index")
             }
+            println("Done seeding")
         }
     }
 
@@ -161,7 +164,7 @@ class DatabaseClothingItemRepository(
         val filename = "clothing_$id.png"
 
         val bytes = ByteArrayOutputStream().use {
-            image.compress(Bitmap.CompressFormat.PNG, 100, it)
+            image.compress(Bitmap.CompressFormat.PNG, 25, it)
             it.toByteArray()
         }
 
