@@ -49,6 +49,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
+import io.github.jan.supabase.auth.Auth
 import com.cs346.palette.BuildConfig
 import com.cs346.palette.data.repositories.DatabaseClothingItemRepository
 import com.cs346.palette.domain.ClothingItemRepository
@@ -66,6 +67,7 @@ val supabase = createSupabaseClient(
 ) {
     install(Postgrest)
     install(Storage)
+    install(Auth)
 }
 
 // Startapp
@@ -274,7 +276,7 @@ fun MainApp() {
                 )
             ) {
                 val uuid = it.arguments?.getString("uuid")
-                PaletteCreatorPage(navController, palettesRepo)
+                PaletteCreatorPage(navController, palettesRepo, uuid)
             }
 
             // For palette
@@ -291,6 +293,7 @@ fun MainApp() {
                 val scope = rememberCoroutineScope()
 
                 when (source) {
+
                     "clothing" -> {
                         ScrollableGridPage(
                             navController = navController,
