@@ -20,13 +20,46 @@ import com.cs346.palette.components.Screen
 import com.cs346.palette.components.AddPageTemplate
 import com.cs346.palette.domain.PaletteColors
 import com.cs346.palette.domain.PaletteRepository
+import java.util.UUID
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PaletteCreatorPage(navController: NavHostController, palettesRepo: PaletteRepository) {
+fun PaletteCreatorPage(
+    navController: NavHostController,
+    palettesRepo: PaletteRepository,
+    uuid: String?
+    ) {
+
+    // EDITING?
+    var editingPalette by remember { mutableStateOf(false) }
+    var paletteUUID by remember { mutableStateOf(UUID.randomUUID()) }
+
+    if (uuid != "") {
+        editingPalette = true
+        paletteUUID = UUID.fromString(uuid)
+    }
 
     // NAME SETUP
-    var paletteName by remember { mutableStateOf("") }
+    var paletteName by remember {
+        mutableStateOf(
+            if (editingPalette) {
+                palettesRepo.getPalette(paletteUUID)?.metadata["name"].toString()
+            } else {
+                ""
+            }
+        )
+    }
+
+    // FAVOURITE SETUP
+    var paletteFavorite by remember {
+        mutableStateOf(
+            if (editingPalette) {
+                palettesRepo.getPalette(paletteUUID)?.metadata["favorite"].toString()
+            } else {
+                ""
+            }
+        )
+    }
 
     // BOX SETUP
     val cardCount = 5 // to set the number of cards
@@ -39,7 +72,23 @@ fun PaletteCreatorPage(navController: NavHostController, palettesRepo: PaletteRe
     ) // to set the labels for each card, must match the # of boxes in boxCount
 
     // so we can recompose the colour of the card
-    var colourCards by remember { mutableStateOf(List(cardCount) { Color.White }) }
+    var colourCards by remember {
+        mutableStateOf(
+            if (editingPalette) {
+                val colors = palettesRepo.getColors(paletteUUID)
+
+                listOf(
+                    Color(colors?.primary?.getOrNull(0)?.toInt() ?: Color.White.toArgb()),
+                    Color(colors?.primary?.getOrNull(1)?.toInt() ?: Color.White.toArgb()),
+                    Color(colors?.secondary?.getOrNull(0)?.toInt() ?: Color.White.toArgb()),
+                    Color(colors?.secondary?.getOrNull(1)?.toInt() ?: Color.White.toArgb()),
+                    Color(colors?.secondary?.getOrNull(2)?.toInt() ?: Color.White.toArgb())
+                )
+            } else {
+                List(cardCount) { Color.White }
+            }
+        )
+    }
 
     // COLOUR PICKER SETUP
     val controller = rememberColorPickerController() // holds the colour picker's selected colour
@@ -69,9 +118,14 @@ fun PaletteCreatorPage(navController: NavHostController, palettesRepo: PaletteRe
                 secondary = listOf(colourCards[2].toArgb().toLong(),colourCards[3].toArgb().toLong(),colourCards[4].toArgb().toLong())
             )
 
-            val uuid = palettesRepo.createPalette(paletteColors) // create the Palette and store uuid
+            if (editingPalette) {
+                palettesRepo.setColors(paletteUUID, paletteColors)
+                palettesRepo.setPaletteMeta(paletteUUID, mapOf("name" to paletteName, "favorite" to paletteFavorite)) // use uuid to set meta
 
-            palettesRepo.setPaletteMeta(uuid, mapOf("name" to paletteName, "favorite" to "false")) // use uuid to set meta
+            } else {
+                paletteUUID = palettesRepo.createPalette(paletteColors) // create the Palette and store uuid
+                palettesRepo.setPaletteMeta(paletteUUID, mapOf("name" to paletteName, "favorite" to "false")) // use uuid to set meta
+            }
 
             navController.navigate(Screen.Palettes.route)
 

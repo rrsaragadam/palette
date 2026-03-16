@@ -265,7 +265,7 @@ fun MainApp() {
                 )
             ) {
                 val uuid = it.arguments?.getString("uuid")
-                PaletteCreatorPage(navController, palettesRepo)
+                PaletteCreatorPage(navController, palettesRepo, uuid)
             }
 
             // For palette
