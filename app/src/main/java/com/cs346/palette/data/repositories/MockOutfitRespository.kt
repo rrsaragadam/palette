@@ -1,6 +1,9 @@
 package com.cs346.palette.data.repositories
 
 import com.cs346.palette.domain.*
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import java.util.UUID
 import kotlin.math.min
 
@@ -12,44 +15,40 @@ class MockOutfitRepository(
     private val outfits = mutableListOf<Outfit>()
 
     init {
-        // init each clothing item with a repo
-        val hats = clothingRepo.getRange(0, 100, null, true, ClothingItemCategory.HAT.name)
-        val shirts = clothingRepo.getRange(0, 100, null, true, ClothingItemCategory.SHIRT.name)
-        val pants = clothingRepo.getRange(0, 100, null, true, ClothingItemCategory.PANTS.name)
-        val shoes = clothingRepo.getRange(0, 100, null, true, ClothingItemCategory.SHOES.name)
+        CoroutineScope(Dispatchers.Default).launch {
+            val hats = clothingRepo.getRange(0, 100, null, true, ClothingItemCategory.HAT.name)
+            val shirts = clothingRepo.getRange(0, 100, null, true, ClothingItemCategory.SHIRT.name)
+            val pants = clothingRepo.getRange(0, 100, null, true, ClothingItemCategory.PANTS.name)
+            val shoes = clothingRepo.getRange(0, 100, null, true, ClothingItemCategory.SHOES.name)
+            val palettes = paletteRepo.getRange(0, 100, null, null)
 
-        val palettes = paletteRepo.getRange(0, 100, null, null)
+            val random = kotlin.random.Random
+            val outfitCount = 16
 
-        val random = kotlin.random.Random
-        val outfitCount = 16
+            repeat(outfitCount) { i ->
+                if (hats.isEmpty() || shirts.isEmpty() || pants.isEmpty() || shoes.isEmpty()) return@repeat
 
-        // Gets random outfits and create in outfit
-        // need some algo to take over later (Maybe)
-        for (i in 0 until outfitCount) {
-            val clothingIds = listOf(
-                hats[random.nextInt(hats.size)].id,
-                shirts[random.nextInt(shirts.size)].id,
-                pants[random.nextInt(pants.size)].id,
-                shoes[random.nextInt(shoes.size)].id
-            )
+                val clothingIds = listOf(
+                    hats.random().id,
+                    shirts.random().id,
+                    pants.random().id,
+                    shoes.random().id
+                )
+                val palette = palettes[random.nextInt(palettes.size)]
 
-            val palette = palettes[random.nextInt(palettes.size)]
-
-            outfits.add(
-                Outfit(
-                    id = UUID.randomUUID(),
-                    clothingItemIds = clothingIds,
-                    paletteId = palette.uuid,
-                    // Single tag on creation
-                    tags = listOf(
-                        listOf("Casual", "Formal", "Work", "Date", "Gym")[random.nextInt(5)]
-                    ),
-                    metadata = mapOf(
-                        "name" to "Outfit ${i + 1}",
-                        "occasion" to listOf("Everyday", "Outdoor", "Street", "Formal")[random.nextInt(4)]
+                outfits.add(
+                    Outfit(
+                        id = UUID.randomUUID(),
+                        clothingItemIds = clothingIds,
+                        paletteId = palette.uuid,
+                        tags = listOf(listOf("Casual", "Formal", "Work", "Date", "Gym")[random.nextInt(5)]),
+                        metadata = mapOf(
+                            "name" to "Outfit ${i + 1}",
+                            "occasion" to listOf("Everyday", "Outdoor", "Street", "Formal")[random.nextInt(4)]
+                        )
                     )
                 )
-            )
+            }
         }
     }
 

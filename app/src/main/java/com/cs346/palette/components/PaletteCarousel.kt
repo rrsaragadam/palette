@@ -1,6 +1,7 @@
 package com.cs346.palette.components
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -20,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.carousel.HorizontalUncontainedCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.ui.Alignment
@@ -32,6 +34,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import coil.compose.rememberAsyncImagePainter
 import com.cs346.palette.domain.PaletteColors
+import kotlinx.coroutines.launch
 import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.absoluteValue
@@ -42,7 +45,8 @@ sealed class CarouselItem(open val uuid: UUID) {
     data class ImageItem(val resId: Int, override val uuid: UUID) : CarouselItem(uuid)
     data class FileItem(val file: java.io.File, override val uuid: UUID) : CarouselItem(uuid)
     data class OutfitItem(val content: @Composable () -> Unit, override val uuid: UUID) : CarouselItem(uuid)
-    data class Palette(val colors: PaletteColors, override val uuid: UUID) : CarouselItem(uuid)
+    data class Palette(val colors: PaletteColors, override val uuid: UUID, val name: String) : CarouselItem(uuid)
+    data class UrlItem(val url: String, override val uuid: UUID) : CarouselItem(uuid)
 }
 
 @Composable
@@ -71,6 +75,15 @@ fun CarouselItemView(
 
         is CarouselItem.OutfitItem -> {
             item.content()
+        }
+
+        is CarouselItem.UrlItem -> {
+            Image(
+                painter = rememberAsyncImagePainter(item.url),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = modifier
+            )
         }
 
         is CarouselItem.Palette -> {
@@ -152,7 +165,9 @@ fun PaletteCarousel(
                 is CarouselItem.FileItem -> 220.dp
                 is CarouselItem.OutfitItem -> 600.dp
                 is CarouselItem.Palette -> 220.dp
+                is CarouselItem.UrlItem -> 220.dp
             }
+
 
             Box(
                 modifier = Modifier
@@ -176,6 +191,27 @@ fun PaletteCarousel(
                         .fillMaxHeight()
                         .aspectRatio(1f, matchHeightConstraintsFirst = true)
                 )
+
+                (item as? CarouselItem.Palette)?.name?.let { name -> // only if item is a Palette
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)
+                        ),
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(10.dp)
+                    ) {
+                        Text(
+                            text = name,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        )
+                    }
+                }
 
                 DropdownMenu(
                     expanded = expanded,
@@ -251,6 +287,34 @@ fun <T> rememberPagedItems(
         if (newItems.isNotEmpty()) {
             items.value += newItems
             offset += newItems.size
+        }
+    }
+
+    return items to loadMore
+}
+
+@Composable
+fun <T> rememberPagedItemsSuspend(
+    pageSize: Int = 4,
+    loadPage: suspend (offset: Int, size: Int) -> List<T>
+): Pair<MutableState<List<T>>, () -> Unit> {
+    var offset by remember { mutableIntStateOf(0) }
+    val items = remember { mutableStateOf<List<T>>(emptyList()) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(Unit) {
+        val newItems = loadPage(offset, pageSize)
+        items.value = newItems
+        offset += newItems.size
+    }
+
+    val loadMore: () -> Unit = {
+        scope.launch {
+            val newItems = loadPage(offset, pageSize)
+            if (newItems.isNotEmpty()) {
+                items.value = items.value + newItems
+                offset += newItems.size
+            }
         }
     }
 

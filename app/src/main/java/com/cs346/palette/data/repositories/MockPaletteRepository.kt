@@ -133,6 +133,14 @@ class MockPaletteRepository : PaletteRepository {
         return palettes.find { it.uuid == uuid }?.colors
     }
 
+    override fun setColors(uuid: UUID, colors: PaletteColors) {
+        val index = palettes.indexOfFirst { it.uuid == uuid }
+        if (index != -1) {
+            val existingPalette = palettes[index]
+            palettes[index] = existingPalette.copy(colors = colors)
+        }
+    }
+
     override fun createPalette(paletteObject: PaletteColors): UUID {
         val newUuid = UUID.randomUUID()
         palettes.add(0, Palette(uuid = newUuid, colors = paletteObject))

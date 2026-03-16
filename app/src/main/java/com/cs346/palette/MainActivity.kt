@@ -58,12 +58,22 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
 import com.cs346.palette.BuildConfig
 import com.cs346.palette.data.repositories.SupabaseUserRepository
+import com.cs346.palette.data.repositories.DatabaseClothingItemRepository
+import com.cs346.palette.domain.ClothingItemRepository
+import io.github.jan.supabase.auth.status.SessionSource
+import io.github.jan.supabase.serializer.KotlinXSerializer
+import io.github.jan.supabase.storage.Storage
+import io.ktor.websocket.WebSocketDeflateExtension.Companion.install
+import kotlinx.coroutines.launch
+import kotlinx.serialization.modules.SerializersModule
+import kotlinx.serialization.serializer
 
 val supabase = createSupabaseClient(
     supabaseUrl = BuildConfig.SUPABASE_URL,
     supabaseKey = BuildConfig.SUPABASE_KEY
 ) {
     install(Postgrest)
+    install(Storage)
     install(Auth)
 }
 
@@ -138,7 +148,7 @@ fun MainApp() {
         Screen.Profile
     )
 
-    val clothingRepo = remember {MockClothingItemRepository(appContext)};
+    val clothingRepo = remember { DatabaseClothingItemRepository(appContext, supabase) }
     val outfitRepo = remember {MockOutfitRepository(clothingRepo, palettesRepo)};
 
     Scaffold(
@@ -343,7 +353,7 @@ fun MainApp() {
                 )
             ) {
                 val uuid = it.arguments?.getString("uuid")
-                PaletteCreatorPage(navController, palettesRepo)
+                PaletteCreatorPage(navController, palettesRepo, uuid)
             }
 
             // For palette
@@ -357,6 +367,7 @@ fun MainApp() {
                 val source = backStackEntry.arguments?.getString("source")!!
                 val type = backStackEntry.arguments?.getString("type")!!
                 val context = LocalContext.current
+                val scope = rememberCoroutineScope()
 
                 when (source) {
 
@@ -365,9 +376,12 @@ fun MainApp() {
                             navController = navController,
                             title = type,
                             loadPage = { offset, size ->
-                                clothingRepo
-                                    .getRange(offset, size, null, true, type)
-                                    .toCarouselItems(context)
+                                val result = mutableStateOf<List<CarouselItem>>(emptyList())
+                                scope.launch {
+                                    val items = clothingRepo.getRange(offset, size, null, true, type)
+                                    result.value = items.toCarouselItems(context)
+                                }
+                                result.value
                             },
                             clickableOptionsFactory = { items ->
                                 mapOf(
@@ -375,8 +389,10 @@ fun MainApp() {
                                         navController.navigate("${Screen.AddItem.route}?uuid=$uuid")
                                     },
                                     "Delete" to { uuid ->
-                                        clothingRepo.deleteClothingItem(uuid)
-                                        items.value = items.value.filter { it.uuid != uuid }
+                                        scope.launch {
+                                            clothingRepo.deleteClothingItem(uuid)
+                                            items.value = items.value.filter { it.uuid != uuid }
+                                        }
                                     }
                                 )
                             }
@@ -413,7 +429,7 @@ fun MainApp() {
                             loadPage = { offset, size ->
                                 outfitRepo
                                     .getRange(offset, size)
-                                    .map { it.toCarouselItem(context, clothingRepo) }
+                                    .map { scope.launch { it.toCarouselItem(context, clothingRepo) } as CarouselItem }
                             },
                             clickableOptionsFactory = { items ->
                                 mapOf(

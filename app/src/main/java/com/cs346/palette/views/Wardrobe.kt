@@ -24,9 +24,11 @@ import com.cs346.palette.components.FloatingTransitionButton
 import com.cs346.palette.components.PaletteCarouselSection
 import com.cs346.palette.components.Screen
 import com.cs346.palette.components.rememberPagedItems
+import com.cs346.palette.components.rememberPagedItemsSuspend
 import com.cs346.palette.domain.ClothingItemCategory
 import com.cs346.palette.domain.ClothingItemRepository
 import com.cs346.palette.domain.toCarouselItems
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 @Composable
@@ -38,30 +40,34 @@ fun Wardrobe(
 
     fun loadPageForCategoryFactory(
         category: String
-    ): (Int, Int) -> List<CarouselItem> {
+    ): suspend (Int, Int) -> List<CarouselItem> {
 
         return { offset: Int, size: Int ->
             clothingItemRepo
-                .getRange(offset, size, null, true, category)
+                .getRange(offset, size, null, false, category)
                 .toCarouselItems(context)
         }
     }
 
     val pageSize = 4;
-    val (hats, loadMoreHats) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.HAT.name))
-    val (shirts, loadMoreShirts) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.SHIRT.name))
-    val (pants, loadMorePants) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.PANTS.name))
-    val (shoes, loadMoreShoes) = rememberPagedItems(pageSize, loadPageForCategoryFactory(ClothingItemCategory.SHOES.name))
+    val (hats, loadMoreHats) = rememberPagedItemsSuspend(pageSize, loadPageForCategoryFactory(ClothingItemCategory.HAT.name))
+    val (shirts, loadMoreShirts) = rememberPagedItemsSuspend(pageSize, loadPageForCategoryFactory(ClothingItemCategory.SHIRT.name))
+    val (pants, loadMorePants) = rememberPagedItemsSuspend(pageSize, loadPageForCategoryFactory(ClothingItemCategory.PANTS.name))
+    val (shoes, loadMoreShoes) = rememberPagedItemsSuspend(pageSize, loadPageForCategoryFactory(ClothingItemCategory.SHOES.name))
+    val scope = rememberCoroutineScope()
+
 
     val createClickableOptions: (MutableState<List<CarouselItem>>) -> Map<String, (UUID) -> Unit> = { items ->
         mapOf(
             "Edit" to { uuid ->
                 // Route to open the picturecolorpicker
-                navController.navigate("${Screen.AddItem.route}?tempImagePath=&uuid=${uuid}")
+                navController.navigate("${Screen.AddItem.route}?&uuid=${uuid}")
             },
             "Delete" to { uuid ->
-                clothingItemRepo.deleteClothingItem(uuid)
-                items.value = items.value.filter { it.uuid != uuid }
+                scope.launch {
+                    clothingItemRepo.deleteClothingItem(uuid)
+                    items.value = items.value.filter { it.uuid != uuid }
+                }
             }
         )
     }
