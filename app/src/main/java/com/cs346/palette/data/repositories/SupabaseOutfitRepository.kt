@@ -50,74 +50,86 @@ class SupabaseOutfitRepository(
         sortBy: OutfitRepository.SortableAttribute?,
         ascending: Boolean
     ): List<Outfit> = runBlocking {
-        val rows = supabase
-            .from("outfits")
-            .select {
-                filter {
-                    eq("profile_id", profileId.toString())
+        try {
+            val rows = supabase
+                .from("outfits")
+                .select {
+                    filter {
+                        eq("profile_id", profileId.toString())
+                    }
                 }
-            }
-            .decodeList<OutfitRow>()
+                .decodeList<OutfitRow>()
 
-        // Sorting based on given sort method
-        val sortedRows = when (sortBy) {
-            OutfitRepository.SortableAttribute.META_NAME -> {
-                rows.sortedBy { it.metadata["name"] ?: "" }
-            }
-            OutfitRepository.SortableAttribute.META_OCCASION -> {
-                rows.sortedBy { it.metadata["occasion"] ?: "" }
-            }
-            null -> rows
-        }.let { if (ascending) it else it.reversed() }
+            val sortedRows = when (sortBy) {
+                OutfitRepository.SortableAttribute.META_NAME -> {
+                    rows.sortedBy { it.metadata["name"] ?: "" }
+                }
+                OutfitRepository.SortableAttribute.META_OCCASION -> {
+                    rows.sortedBy { it.metadata["occasion"] ?: "" }
+                }
+                null -> rows
+            }.let { if (ascending) it else it.reversed() }
 
-        val pagedRows = sortedRows.drop(start).take(size)
+            val pagedRows = sortedRows.drop(start).take(size)
 
-        // Convert rows to outfits
-        pagedRows.map { row ->
-            Outfit(
-                id = UUID.fromString(row.id),
-                clothingItemIds = getClothingItems(UUID.fromString(row.id)),
-                paletteId = UUID.fromString(row.paletteId),
-                tags = row.tags,
-                metadata = row.metadata
-            )
+            pagedRows.map { row ->
+                Outfit(
+                    id = UUID.fromString(row.id),
+                    clothingItemIds = getClothingItems(UUID.fromString(row.id)),
+                    paletteId = UUID.fromString(row.paletteId),
+                    tags = row.tags,
+                    metadata = row.metadata
+                )
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            emptyList()
         }
     }
 
     override fun getOutfit(id: UUID): Outfit? = runBlocking {
-        val rows = supabase
-            .from("outfits")
-            .select {
-                filter {
-                    eq("id", id.toString())
-                    eq("profile_id", profileId.toString())
+        try {
+            val rows = supabase
+                .from("outfits")
+                .select {
+                    filter {
+                        eq("id", id.toString())
+                        eq("profile_id", profileId.toString())
+                    }
                 }
-            }
-            // Parse
-            .decodeList<OutfitRow>()
+                .decodeList<OutfitRow>()
 
-        val row = rows.firstOrNull() ?: return@runBlocking null
+            val row = rows.firstOrNull() ?: return@runBlocking null
 
-        Outfit(
-            id = UUID.fromString(row.id),
-            clothingItemIds = getClothingItems(id),
-            paletteId = UUID.fromString(row.paletteId),
-            tags = row.tags,
-            metadata = row.metadata
-        )
+            Outfit(
+                id = UUID.fromString(row.id),
+                clothingItemIds = getClothingItems(id),
+                paletteId = UUID.fromString(row.paletteId),
+                tags = row.tags,
+                metadata = row.metadata
+            )
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
     }
 
     // Based on outfit fetch all associated clothing items
     override fun getClothingItems(outfitId: UUID): List<UUID> = runBlocking {
-        supabase
-            .from("outfit_items")
-            .select {
-                filter {
-                    eq("outfit_id", outfitId.toString())
+        try {
+            supabase
+                .from("outfit_items")
+                .select {
+                    filter {
+                        eq("outfit_id", outfitId.toString())
+                    }
                 }
-            }
-            .decodeList<OutfitItemRow>()
-            .map { UUID.fromString(it.clothingItemId) }
+                .decodeList<OutfitItemRow>()
+                .map { UUID.fromString(it.clothingItemId) }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            emptyList()
+        }
     }
 
 
