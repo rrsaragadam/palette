@@ -8,9 +8,9 @@ import com.cs346.palette.components.CarouselItem
 import com.cs346.palette.views.CreatorModal
 import com.cs346.palette.components.Screen
 import com.cs346.palette.components.rememberPagedItems
-import com.cs346.palette.data.repositories.MockClothingItemRepository
 import com.cs346.palette.domain.OutfitRepository
-import com.cs346.palette.data.repositories.MockPaletteRepository
+import com.cs346.palette.domain.ClothingItemRepository
+import com.cs346.palette.domain.PaletteRepository
 import com.cs346.palette.domain.ClothingItemCategory
 import com.cs346.palette.domain.toCarouselItem
 import java.util.UUID
@@ -18,9 +18,9 @@ import java.util.UUID
 @Composable
 fun OutfitCreatorRoute(
     navController: NavHostController,
-    clothingRepo: MockClothingItemRepository,
+    clothingRepo: ClothingItemRepository,
     outfitRepo: OutfitRepository,
-    palettesRepo: MockPaletteRepository,
+    palettesRepo: PaletteRepository,
     uuidString: String
 ) {
     val appContext = LocalContext.current.applicationContext
