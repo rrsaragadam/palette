@@ -35,6 +35,8 @@ import com.cs346.palette.views.WardrobeCameraScreen
 import com.cs346.palette.views.WardrobeCreatorScreen
 // For full workflow with camera
 import android.net.Uri
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
@@ -47,10 +49,15 @@ import com.cs346.palette.domain.toCarouselItems
 import java.util.UUID
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import kotlinx.coroutines.launch
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.auth.Auth
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.status.SessionStatus
 import com.cs346.palette.BuildConfig
+import com.cs346.palette.data.repositories.SupabaseUserRepository
 import com.cs346.palette.data.repositories.DatabaseClothingItemRepository
 import com.cs346.palette.domain.ClothingItemRepository
 import io.github.jan.supabase.auth.status.SessionSource
@@ -86,7 +93,7 @@ class MainActivity : ComponentActivity() {
 fun MainApp() {
     val navController = rememberNavController()
     val palettesRepo = remember {MockPaletteRepository()}
-    val userRepo = remember { MockUserRepository() }
+    val userRepo = remember { SupabaseUserRepository(supabase) }
     // A selected item in creator_page
     var creatorModalSlot by remember { mutableStateOf<OutfitSlot?>(null) }
 
@@ -95,7 +102,39 @@ fun MainApp() {
 
     // User Profile state (Current User)
     var currentUserProfile by remember {
-        mutableStateOf(userRepo.getLoggedInUser())
+        mutableStateOf<UserProfile?>(null)
+    }
+
+    // Effect to load profile when session is available
+    LaunchedEffect(Unit) {
+        supabase.auth.sessionStatus.collect { status ->
+            if (status is SessionStatus.Authenticated) {
+                try {
+                    currentUserProfile = userRepo.getLoggedInUser()
+                } catch (e: Exception) {
+                    // Profile might not exist yet if just signed up
+                    val user = status.session.user
+                    if (user != null) {
+                        val newProfile = UserProfile(
+                            id = UUID.fromString(user.id),
+                            name = user.email ?: "Unknown User",
+                            bio = ""
+                        )
+                        currentUserProfile = newProfile
+                        // Attempt to create the row in the DB immediately
+                        launch {
+                            userRepo.setProfileData(
+                                id = newProfile.id,
+                                name = newProfile.name,
+                                bio = newProfile.bio
+                            )
+                        }
+                    }
+                }
+            } else {
+                currentUserProfile = null
+            }
+        }
     }
 
     // Viewed Profile (For search results)
@@ -173,28 +212,66 @@ fun MainApp() {
                 Palettes(navController, palettesRepo)
             }
             composable(Screen.Profile.route) {
-                ProfileScreen(
-                    navController = navController,
-                    userProfile = viewedProfile ?: currentUserProfile,
-                    isOwnProfile = viewedProfile == null || viewedProfile?.id == currentUserProfile.id,
-                    outfitRepo = outfitRepo,
-                    clothingItemRepo = clothingRepo
-                )
+                val profile = viewedProfile ?: currentUserProfile
+                val coroutineScope = rememberCoroutineScope()
+                if (profile != null) {
+                    ProfileScreen(
+                        navController = navController,
+                        userProfile = profile,
+                        isOwnProfile = viewedProfile == null || viewedProfile?.id == currentUserProfile?.id,
+                        outfitRepo = outfitRepo,
+                        clothingItemRepo = clothingRepo,
+                        onLogout = {
+                            coroutineScope.launch {
+                                try {
+                                    supabase.auth.signOut()
+                                    currentUserProfile = null
+                                    navController.navigate(Screen.Login.route) {
+                                        popUpTo(0) { inclusive = true }
+                                    }
+                                } catch (e: Exception) {
+                                    println("Logout failed: ${e.message}")
+                                }
+                            }
+                        }
+                    )
+                } else {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
             }
             composable(Screen.EditProfile.route) {
-                EditProfileScreen(
-                    navController = navController,
-                    userProfile = currentUserProfile,
-                    onSave = { updatedProfile ->
-                        currentUserProfile = updatedProfile
+                currentUserProfile?.let { profile ->
+                    val coroutineScope = rememberCoroutineScope()
+                    EditProfileScreen(
+                        navController = navController,
+                        userProfile = profile,
+                        onSave = { updatedProfile ->
+                            coroutineScope.launch {
+                                val success = userRepo.setProfileData(
+                                    id = updatedProfile.id,
+                                    name = updatedProfile.name,
+                                    bio = updatedProfile.bio,
+                                    pfpUrl = updatedProfile.pfpUrl
+                                )
+                                if (success) {
+                                    currentUserProfile = updatedProfile
+                                }
+                            }
+                        }
+                    )
+                } ?: run {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
                     }
-                )
+                }
             }
             composable(Screen.SearchProfiles.route) {
                 SearchProfilesScreen(
                     navController = navController,
                     userRepo = userRepo,
-                    currentUserId = currentUserProfile.id,
+                    currentUserId = currentUserProfile?.id ?: UUID.randomUUID(),
                     onProfileClick = { profile ->
                         viewedProfile = profile
                         navController.navigate(Screen.Profile.route)

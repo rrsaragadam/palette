@@ -33,6 +33,11 @@ interface UserRepository {
     fun getLoggedInUser(): UserProfile
 
     /**
+     * Retrieves the currently logged-in user's UUID without fetching the full profile.
+     */
+    fun getCurrentUserId(): UUID?
+
+    /**
      * Retrieves a specific profile by its UUID.
      */
     fun getProfile(id: UUID): UserProfile?

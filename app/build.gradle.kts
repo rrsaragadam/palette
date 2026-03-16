@@ -99,6 +99,9 @@ dependencies {
     // The Auth module
     implementation("io.github.jan-tennert.supabase:auth-kt")
 
+    // JSON serialization
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.0")
+
     // Ktor engine for Android
     implementation("io.ktor:ktor-client-android:3.0.1")
 }
