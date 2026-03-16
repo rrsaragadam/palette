@@ -164,11 +164,10 @@ class DatabaseClothingItemRepository(
         val filename = "clothing_$id.png"
 
         val bytes = ByteArrayOutputStream().use {
-            image.compress(Bitmap.CompressFormat.PNG, 25, it)
+            image.compress(Bitmap.CompressFormat.PNG, 5, it)
             it.toByteArray()
         }
 
-        // Upload to storage
         supabase.storage
             .from(bucket)
             .upload(
@@ -176,7 +175,6 @@ class DatabaseClothingItemRepository(
                 data = bytes
             )
 
-        // Insert DB row
         val dbItem = ClothingItemInsert(
             id = id.toString(),
             img_url = filename
