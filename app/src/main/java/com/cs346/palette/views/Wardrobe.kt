@@ -61,7 +61,7 @@ fun Wardrobe(
         mapOf(
             "Edit" to { uuid ->
                 // Route to open the picturecolorpicker
-                navController.navigate("${Screen.AddItem.route}?tempImagePath=&uuid=${uuid}")
+                navController.navigate("${Screen.AddItem.route}?&uuid=${uuid}")
             },
             "Delete" to { uuid ->
                 scope.launch {
