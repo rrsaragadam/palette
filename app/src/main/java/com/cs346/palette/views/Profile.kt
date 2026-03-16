@@ -35,7 +35,8 @@ fun ProfileScreen(
     userProfile: UserProfile,
     isOwnProfile: Boolean,
     outfitRepo: OutfitRepository,
-    clothingItemRepo: ClothingItemRepository
+    clothingItemRepo: ClothingItemRepository,
+    onLogout: () -> Unit
 ) {
     val context = LocalContext.current
     val (outfits, loadMoreOutfits) = rememberPagedItems(4) { offset, size ->
@@ -52,6 +53,13 @@ fun ProfileScreen(
                     if (!isOwnProfile) {
                         IconButton(onClick = { navController.popBackStack() }) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        }
+                    }
+                },
+                actions = {
+                    if (isOwnProfile) {
+                        TextButton(onClick = onLogout) {
+                            Text("Logout", color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
