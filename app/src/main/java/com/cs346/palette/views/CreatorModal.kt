@@ -65,6 +65,7 @@ fun CreatorModal(
                 items = carouselItems,
                 onItemClick = { item: CarouselItem ->
                     when (item) {
+                        is CarouselItem.UrlItem,
                         is CarouselItem.ImageItem,
                         is CarouselItem.FileItem -> {
                             val selectedIndex = carouselItems.indexOfFirst { it === item }

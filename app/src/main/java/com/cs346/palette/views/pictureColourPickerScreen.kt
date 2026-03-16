@@ -37,6 +37,12 @@ import com.cs346.palette.domain.ClothingItem
 import java.io.File
 import java.util.UUID
 import android.graphics.Canvas
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
 
 // To show current given uuid invalid
 private val INVALID_UUID_SENTINEL = UUID(0L, 0L)
@@ -76,14 +82,15 @@ fun pictureColourPickerScreen(
     val hasInvalidUuid = hasUuidArg && (existingItemId == INVALID_UUID_SENTINEL)
 
     // Try to fetch the clothing item
-    val existingItem = remember(existingItemId, hasInvalidUuid) {
-            // UUID is invalid or
-            // the item id after parsing is null
+    var existingItem by remember { mutableStateOf<ClothingItem?>(null) }
+
+    LaunchedEffect(existingItemId, hasInvalidUuid) {
+        existingItem =
             if (hasInvalidUuid || existingItemId == null) {
                 null
             } else {
                 clothingItemRepository.getClothingItem(existingItemId)
-        }
+            }
     }
 
     // Explicit screen states:
@@ -98,9 +105,15 @@ fun pictureColourPickerScreen(
     }
 
     // When editing, load the already-stored clothing item image from imageURL
-    val existingBitmap = remember(existingItem?.id) {
-        existingItem?.let { item ->
-            loadBitmapFromClothingItem(item, context)?.let { normalizeBitmapForPicker(it) }
+    val scope = rememberCoroutineScope()
+    var existingBitmap by remember { mutableStateOf<Bitmap?>(null) }
+
+    LaunchedEffect(existingItem?.id) {
+        scope.launch {
+            existingBitmap = existingItem?.let { item ->
+                loadBitmapFromClothingItem(item, context)
+                    ?.let { normalizeBitmapForPicker(it) }
+            }
         }
     }
 
@@ -109,20 +122,20 @@ fun pictureColourPickerScreen(
 
     // If in edit mode, load the existing item's metadata
     LaunchedEffect(existingItem?.id) {
-        if (existingItem != null) {
-            // Category can still safely fall back to SHIRT if metadata is missing.
-            selectedCategory =
-                existingItem.metadata["category"] ?: ClothingItemCategory.SHIRT.name
+        val item = existingItem ?: return@LaunchedEffect
 
-            // For edit mode, only apply the real stored color if it exists.
-            existingItem.primaryColor?.let { colorLong ->
-                selectedColor = Color(colorLong.toInt())
-            }
+        // Category can still safely fall back to SHIRT if metadata is missing.
+        selectedCategory =
+            item.metadata["category"] ?: ClothingItemCategory.SHIRT.name
+
+        // For edit mode, only apply the real stored color if it exists.
+        item.primaryColor?.let { colorLong ->
+            selectedColor = Color(colorLong.toInt())
         }
     }
 
     // Saving for both create and edit action
-    fun saveNewItem() {
+    suspend fun saveNewItem() {
         val sampledArgb = selectedColor.toArgb().toLong() and 0xFFFFFFFFL
 
         // If edit mode
@@ -170,7 +183,11 @@ fun pictureColourPickerScreen(
     AddPageTemplate(
         title = if (isEditIntent) "Edit Item" else "New Item",
         onBack = { navController.popBackStack() },
-        onSave = { saveNewItem() },
+        onSave = {
+            CoroutineScope(Dispatchers.Main).launch {
+                saveNewItem()
+            }
+        },
         saveText = if (isEditIntent) "Save Changes" else "Save Selection",
         content = {
             // IMAGE PICKER CARD
@@ -280,12 +297,31 @@ private fun colorToHex(color: Color): String {
     return String.format("#%08X", argb)
 }
 
-private fun loadBitmapFromClothingItem(
+suspend fun loadBitmapFromUrl(url: String): Bitmap? {
+    return withContext(Dispatchers.IO) {
+        try {
+            val connection = URL(url).openConnection() as HttpURLConnection
+            connection.doInput = true
+            connection.connect()
+
+            val input = connection.inputStream
+            BitmapFactory.decodeStream(input)
+        } catch (e: Exception) {
+            null
+        }
+    }
+}
+
+private suspend fun loadBitmapFromClothingItem(
     item: ClothingItem,
     context: Context
 ): Bitmap? {
     val raw = item.imageURL
     if (raw.isBlank()) return null
+
+    if (raw.startsWith("http://") || raw.startsWith("https://")) {
+        return loadBitmapFromUrl(raw)
+    }
 
     // Repo stored an absolute file path from camera capture
     val absoluteFile = File(raw)

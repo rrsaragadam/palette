@@ -2,6 +2,8 @@ package com.cs346.palette.domain
 
 import android.content.Context
 import com.cs346.palette.components.CarouselItem
+import kotlinx.datetime.Instant
+import kotlinx.serialization.Serializable
 import java.util.UUID
 
 enum class ClothingItemCategory(val value: String) {
@@ -19,24 +21,46 @@ data class ClothingItem(
     val metadata: Map<String, String> = emptyMap(),
 )
 
+fun ClothingItemInsert.toClothingItem(url: String): ClothingItem {
+    return ClothingItem(
+        id = UUID.fromString(id),
+        imageURL = url,
+        primaryColor = prim_color_hex?.removePrefix("#")?.toLong(16),
+        metadata = metadata
+    )
+}
+
+@Serializable
+data class ClothingItemInsert(
+    val id: String,
+    val profile_id: String? = null,
+    val category: String? = null,
+    val img_url: String,
+    val prim_color_hex: String? = null,
+    val color_cube: List<Double>? = null, // todo : ig?
+    val is_favourite: Boolean = false,
+    val updated_at: Instant? = null,
+    val metadata: Map<String, String> = emptyMap()
+)
 
 fun ClothingItem.toCarouselItem(context: Context): CarouselItem {
     val raw = imageURL
 
-    // 1) Camera item: absolute file path already stored in imageURL
+    if (raw.startsWith("http://") || raw.startsWith("https://")) {
+        return CarouselItem.UrlItem(raw, id)
+    }
+
     val absoluteFile = java.io.File(raw)
     if (absoluteFile.isAbsolute && absoluteFile.exists()) {
         return CarouselItem.FileItem(absoluteFile, id)
     }
 
-    // 2) Mock/demo item: drawable filename like "shirt1.png" -> "shirt1"
     val drawableName = raw.substringBeforeLast(".")
     val resId = context.resources.getIdentifier(drawableName, "drawable", context.packageName)
     if (resId != 0) {
         return CarouselItem.ImageItem(resId, id)
     }
 
-    // 3) Fallback: repo may store only filename, assume cache-relative
     val cacheFile = java.io.File(context.cacheDir, raw)
     return CarouselItem.FileItem(cacheFile, id)
 }

@@ -13,12 +13,18 @@ data class Outfit(
     val metadata: Map<String, String> = emptyMap(),
 )
 
-fun Outfit.toCarouselItem(context: Context, clothingItemRepo: ClothingItemRepository): CarouselItem {
-    return CarouselItem.OutfitItem({
-        val clothingItems = clothingItemIds
-            .mapNotNull { clothingItemRepo.getClothingItem(it) }
-            .map { it.toCarouselItem(context) }
+suspend fun Outfit.toCarouselItem(
+    context: Context,
+    clothingItemRepo: ClothingItemRepository
+): CarouselItem {
+    val clothingItems = clothingItemIds
+        .mapNotNull { clothingItemRepo.getClothingItem(it) }
+        .map { it.toCarouselItem(context) }
 
-        OutfitComponent(clothingItems)
-    }, id)
+    return CarouselItem.OutfitItem(
+        {
+            OutfitComponent(clothingItems)
+        },
+        id
+    )
 }
