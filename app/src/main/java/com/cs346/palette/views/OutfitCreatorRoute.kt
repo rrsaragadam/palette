@@ -142,42 +142,52 @@ fun OutfitCreatorRoute(
             val lowerId = lowerSlotItemId
             val shoesId = shoesSlotItemId
 
-            val defaultPaletteId =
-                palettesRepo.getRange(0, 1, null, null).firstOrNull()?.uuid
+            val selectedPaletteId =
+                navController.currentBackStackEntry
+                    ?.savedStateHandle
+                    ?.get<UUID>("selected_palette_uuid")
+                    ?: palettesRepo.getRange(0, 1, null, null).firstOrNull()?.uuid
 
             if (
                 headId != null &&
                 bodyId != null &&
                 lowerId != null &&
                 shoesId != null &&
-                defaultPaletteId != null
+                selectedPaletteId != null
             ) {
-
                 val clothingIds = listOf(headId, bodyId, lowerId, shoesId)
 
-                if (editingOutfitId == null) {
-                    outfitRepo.createOutfit(
-                        clothingItems = clothingIds,
-                        paletteId = defaultPaletteId,
-                        tags = draft.tags
-                    )
-                } else {
-                    outfitRepo.updateOutfit(
-                        id = editingOutfitId!!,
-                        clothingItems = clothingIds,
-                        paletteId = defaultPaletteId,
-                        tags = draft.tags
-                    )
-                }
-
-                resetCreatorSelections()
-
-                navController.navigate(Screen.Outfits.route) {
-                    popUpTo(Screen.Outfits.route) {
-                        inclusive = false
+                try {
+                    if (editingOutfitId == null) {
+                        outfitRepo.createOutfit(
+                            clothingItems = clothingIds,
+                            paletteId = selectedPaletteId,
+                            tags = draft.tags
+                        )
+                    } else {
+                        outfitRepo.updateOutfit(
+                            id = editingOutfitId!!,
+                            clothingItems = clothingIds,
+                            paletteId = selectedPaletteId,
+                            tags = draft.tags
+                        )
                     }
-                    launchSingleTop = true
+
+                    resetCreatorSelections()
+
+                    navController.navigate(Screen.Outfits.route) {
+                        popUpTo(Screen.Outfits.route) {
+                            inclusive = false
+                        }
+                        launchSingleTop = true
+                    }
+                } catch (e: Exception) {
+                    println("=== OutfitCreatorRoute save FAILED ===")
+                    e.printStackTrace()
                 }
+            } else {
+                println("=== OutfitCreatorRoute save blocked: missing slot item or palette ===")
+                println("headId=$headId bodyId=$bodyId lowerId=$lowerId shoesId=$shoesId selectedPaletteId=$selectedPaletteId")
             }
         }
     )

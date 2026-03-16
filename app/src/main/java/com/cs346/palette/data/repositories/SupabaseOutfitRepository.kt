@@ -165,39 +165,53 @@ class SupabaseOutfitRepository(
         paletteId: UUID,
         tags: List<String>
     ): UUID = runBlocking {
-        // outfit into database
-        val newOutfitId = UUID.randomUUID()
+        try {
+            val newOutfitId = UUID.randomUUID()
 
-        val outfitRow = OutfitRow(
-            id = newOutfitId.toString(),
-            profileId = profileId.toString(),
-            paletteId = paletteId.toString(),
-            tags = tags,
-            isPublic = false,
-            isFavourite = false,
-            updatedAt = Instant.now().toString(),
-            metadata = emptyMap()
-        )
-
-        supabase
-            .from("outfits")
-            .insert(outfitRow)
-
-        // Associated clothing item into db
-        val joinRows = clothingItems.map { clothingItemId ->
-            OutfitItemRow(
-                outfitId = newOutfitId.toString(),
-                clothingItemId = clothingItemId.toString(),
+            val outfitRow = OutfitRow(
+                id = newOutfitId.toString(),
+                profileId = profileId.toString(),
+                paletteId = paletteId.toString(),
+                tags = tags,
+                isPublic = false,
+                isFavourite = false,
+                updatedAt = Instant.now().toString(),
                 metadata = emptyMap()
             )
+
+            println("=== createOutfit: inserting into outfits ===")
+            println("profileId=$profileId")
+            println("paletteId=$paletteId")
+            println("clothingItems=$clothingItems")
+            println("outfitRow=$outfitRow")
+
+            supabase
+                .from("outfits")
+                .insert(outfitRow)
+
+            val joinRows = clothingItems.map { clothingItemId ->
+                OutfitItemRow(
+                    outfitId = newOutfitId.toString(),
+                    clothingItemId = clothingItemId.toString(),
+                    metadata = emptyMap()
+                )
+            }
+
+            println("=== createOutfit: inserting into outfit_items ===")
+            println("joinRows=$joinRows")
+
+            supabase
+                .from("outfit_items")
+                .insert(joinRows)
+
+            newOutfitId
+        } catch (e: Exception) {
+            println("=== createOutfit FAILED ===")
+            e.printStackTrace()
+            throw e
         }
-
-        supabase
-            .from("outfit_items")
-            .insert(joinRows)
-
-        newOutfitId
     }
+
 
     override fun updateOutfit(
         id: UUID,
@@ -205,47 +219,62 @@ class SupabaseOutfitRepository(
         paletteId: UUID,
         tags: List<String>
     ) = runBlocking {
-        val current = getOutfit(id) ?: return@runBlocking
+        try {
+            val current = getOutfit(id) ?: return@runBlocking
 
-        val updatedRow = OutfitRow(
-            id = current.id.toString(),
-            profileId = profileId.toString(),
-            paletteId = paletteId.toString(),
-            tags = tags,
-            isPublic = false,
-            isFavourite = false,
-            updatedAt = Instant.now().toString(),
-            metadata = current.metadata
-        )
-
-        supabase
-            .from("outfit_items")
-            .delete {
-                filter {
-                    eq("outfit_id", id.toString())
-                }
-            }
-
-        supabase
-            .from("outfits")
-            .update(updatedRow) {
-                filter {
-                    eq("id", id.toString())
-                    eq("profile_id", profileId.toString())
-                }
-            }
-
-        val joinRows = clothingItems.map { clothingItemId ->
-            OutfitItemRow(
-                outfitId = id.toString(),
-                clothingItemId = clothingItemId.toString(),
-                metadata = emptyMap()
+            val updatedRow = OutfitRow(
+                id = current.id.toString(),
+                profileId = profileId.toString(),
+                paletteId = paletteId.toString(),
+                tags = tags,
+                isPublic = false,
+                isFavourite = false,
+                updatedAt = Instant.now().toString(),
+                metadata = current.metadata
             )
-        }
 
-        supabase
-            .from("outfit_items")
-            .insert(joinRows)
+            println("=== updateOutfit: deleting old outfit_items ===")
+            println("outfitId=$id")
+
+            supabase
+                .from("outfit_items")
+                .delete {
+                    filter {
+                        eq("outfit_id", id.toString())
+                    }
+                }
+
+            println("=== updateOutfit: updating outfits row ===")
+            println("updatedRow=$updatedRow")
+
+            supabase
+                .from("outfits")
+                .update(updatedRow) {
+                    filter {
+                        eq("id", id.toString())
+                        eq("profile_id", profileId.toString())
+                    }
+                }
+
+            val joinRows = clothingItems.map { clothingItemId ->
+                OutfitItemRow(
+                    outfitId = id.toString(),
+                    clothingItemId = clothingItemId.toString(),
+                    metadata = emptyMap()
+                )
+            }
+
+            println("=== updateOutfit: reinserting outfit_items ===")
+            println("joinRows=$joinRows")
+
+            supabase
+                .from("outfit_items")
+                .insert(joinRows)
+        } catch (e: Exception) {
+            println("=== updateOutfit FAILED ===")
+            e.printStackTrace()
+            throw e
+        }
     }
 
     override fun setOutfitMeta(
