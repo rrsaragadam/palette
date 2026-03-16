@@ -32,7 +32,6 @@ fun OutfitCreatorRoute(
     var lowerSlotImage by remember { mutableStateOf<CarouselItem?>(null) }
     var shoesSlotImage by remember { mutableStateOf<CarouselItem?>(null) }
 
-    // dbbs
     var headSlotItemId by remember { mutableStateOf<UUID?>(null) }
     var bodySlotItemId by remember { mutableStateOf<UUID?>(null) }
     var lowerSlotItemId by remember { mutableStateOf<UUID?>(null) }
@@ -76,7 +75,6 @@ fun OutfitCreatorRoute(
                 // If uuid converting fail
                 resetCreatorSelections()
             } else {
-                // dbbs
                 val outfit = outfitRepo.getOutfit(outfitId)
 
                 if (outfit == null) {
@@ -84,11 +82,9 @@ fun OutfitCreatorRoute(
                     resetCreatorSelections()
 
                 } else {
-                    // dbbs
                     editingOutfitId = outfit.id
                     initialTags = outfit.tags
 
-                    // dbbs
                     // outfitRepo from mock repo
                     val itemIds = outfitRepo.getClothingItems(outfitId)
 
@@ -146,8 +142,6 @@ fun OutfitCreatorRoute(
             val lowerId = lowerSlotItemId
             val shoesId = shoesSlotItemId
 
-            // dbbs
-            // palettesRepo from mock repo
             val defaultPaletteId =
                 palettesRepo.getRange(0, 1, null, null).firstOrNull()?.uuid
 
@@ -158,19 +152,16 @@ fun OutfitCreatorRoute(
                 shoesId != null &&
                 defaultPaletteId != null
             ) {
-                // dbbs
-                // Id locally instead of from db
+
                 val clothingIds = listOf(headId, bodyId, lowerId, shoesId)
 
                 if (editingOutfitId == null) {
-                    // dbbs
                     outfitRepo.createOutfit(
                         clothingItems = clothingIds,
                         paletteId = defaultPaletteId,
                         tags = draft.tags
                     )
                 } else {
-                    // dbbs
                     outfitRepo.updateOutfit(
                         id = editingOutfitId!!,
                         clothingItems = clothingIds,

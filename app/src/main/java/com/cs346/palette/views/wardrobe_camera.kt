@@ -46,9 +46,9 @@ import androidx.camera.core.ImageCaptureException
 import java.io.File
 import android.net.Uri
 import android.widget.Toast
+import androidx.compose.material.icons.outlined.Close
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
-import androidx.compose.material.icons.outlined.Close
 
 
 @Composable
@@ -73,7 +73,7 @@ fun WardrobeCameraScreen(
                 return@rememberLauncherForActivityResult
             }
 
-            val tempFile = File.createTempFile("gallery_", ".png", context.cacheDir)
+            val tempFile = File.createTempFile("gallery_", ".img", context.cacheDir)
 
             inputStream.use { input ->
                 tempFile.outputStream().use { output ->
