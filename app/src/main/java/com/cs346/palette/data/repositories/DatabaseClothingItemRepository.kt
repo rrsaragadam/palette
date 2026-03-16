@@ -67,7 +67,7 @@ class DatabaseClothingItemRepository(
             Triple("shoes4", 0xFF00FF00L, ClothingItemCategory.SHOES),
         )
 
-        val fillDatabase = true
+        val fillDatabase = false
 
         if (!fillDatabase) return
 
@@ -178,13 +178,11 @@ class DatabaseClothingItemRepository(
         }
 
         val compressedFile = Compressor.compress(context, tempFile) {
-            quality(80)
             format(Bitmap.CompressFormat.JPEG)
-            size(2_097_152)
+            size(50 * 1024)
         }
 
         val bytes = compressedFile.readBytes()
-
         supabase.storage
             .from(bucket)
             .upload(
