@@ -53,10 +53,16 @@ fun PaletteCreatorPage(navController: NavHostController, palettesRepo: PaletteRe
         controller.selectByColor(colourCards[cardNumber], fromUser = false)
     }
 
+    var attemptedSave by remember { mutableStateOf(false) } // checks for save (only displays error message on attempt)
+    val isNameValid = paletteName.trim().isNotEmpty() // check if name has ANY letters
+
     AddPageTemplate(
         title = "Palette Creator",
         onBack = { navController.popBackStack() },
         onSave = {
+
+            attemptedSave = true // user must attempt save at least once to see error message
+            if (!isNameValid) return@AddPageTemplate // stay on add page if name not valid
 
             val paletteColors = PaletteColors(
                 primary = listOf(colourCards[0].toArgb().toLong(),colourCards[1].toArgb().toLong()),
@@ -80,14 +86,19 @@ fun PaletteCreatorPage(navController: NavHostController, palettesRepo: PaletteRe
                 label = { Text("Palette Name") },
                 placeholder = { Text("e.g. Warm Neutrals") },
                 singleLine = true,
-                modifier = Modifier
-                    .fillMaxWidth()
+                modifier = Modifier.fillMaxWidth(),
+                supportingText = { // if name field left blank, display this...
+                    if (attemptedSave && !isNameValid) {
+                        Text(
+                            text = "Name is required.",
+                            color = Color.Red
+                        )
+                    }
+                }
             )
 
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
+                modifier = Modifier.fillMaxWidth().weight(1f),
                 verticalArrangement = Arrangement.spacedBy(10.dp) // space between colour cards
             ) {
                 // create the colour cards
