@@ -44,7 +44,7 @@ fun Wardrobe(
 
         return { offset: Int, size: Int ->
             clothingItemRepo
-                .getRange(offset, size, null, true, category)
+                .getRange(offset, size, null, false, category)
                 .toCarouselItems(context)
         }
     }

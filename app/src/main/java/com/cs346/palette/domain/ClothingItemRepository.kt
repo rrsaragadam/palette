@@ -26,7 +26,7 @@ interface ClothingItemRepository {
         start: Int,
         size: Int,
         sortBy: SortableAttribute? = null,
-        ascending: Boolean = true,
+        ascending: Boolean = false,
         category: String? = null,
     ): List<ClothingItem>
 
