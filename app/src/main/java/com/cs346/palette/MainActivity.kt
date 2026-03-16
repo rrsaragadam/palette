@@ -49,6 +49,8 @@ import androidx.compose.runtime.LaunchedEffect
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
 import com.cs346.palette.BuildConfig
+import com.cs346.palette.data.repositories.SupabaseOutfitRepository
+
 
 val supabase = createSupabaseClient(
     supabaseUrl = BuildConfig.SUPABASE_URL,
@@ -72,11 +74,10 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MainApp() {
     val navController = rememberNavController()
+
+    // WARNING: Mock used
     val palettesRepo = remember {MockPaletteRepository()}
     val userRepo = remember { MockUserRepository() }
-    // A selected item in creator_page
-    var creatorModalSlot by remember { mutableStateOf<OutfitSlot?>(null) }
-
 
     val appContext = LocalContext.current.applicationContext
 
@@ -95,9 +96,17 @@ fun MainApp() {
         Screen.Palettes,
         Screen.Profile
     )
-
+    // WARNING: Mock used
     val clothingRepo = remember {MockClothingItemRepository(appContext)};
-    val outfitRepo = remember {MockOutfitRepository(clothingRepo, palettesRepo)};
+    // Replaced with supabase implementation dbbs xxx
+    val outfitRepo = remember(currentUserProfile.id) {
+        SupabaseOutfitRepository(
+            supabase = supabase,
+            profileId = currentUserProfile.id
+        )
+    }
+
+
 
     Scaffold(
         bottomBar = {

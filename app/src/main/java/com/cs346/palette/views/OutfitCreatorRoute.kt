@@ -9,7 +9,7 @@ import com.cs346.palette.views.CreatorModal
 import com.cs346.palette.components.Screen
 import com.cs346.palette.components.rememberPagedItems
 import com.cs346.palette.data.repositories.MockClothingItemRepository
-import com.cs346.palette.data.repositories.MockOutfitRepository
+import com.cs346.palette.domain.OutfitRepository
 import com.cs346.palette.data.repositories.MockPaletteRepository
 import com.cs346.palette.domain.ClothingItemCategory
 import com.cs346.palette.domain.toCarouselItem
@@ -19,7 +19,7 @@ import java.util.UUID
 fun OutfitCreatorRoute(
     navController: NavHostController,
     clothingRepo: MockClothingItemRepository,
-    outfitRepo: MockOutfitRepository,
+    outfitRepo: OutfitRepository,
     palettesRepo: MockPaletteRepository,
     uuidString: String
 ) {
@@ -32,12 +32,13 @@ fun OutfitCreatorRoute(
     var lowerSlotImage by remember { mutableStateOf<CarouselItem?>(null) }
     var shoesSlotImage by remember { mutableStateOf<CarouselItem?>(null) }
 
+    // dbbs
     var headSlotItemId by remember { mutableStateOf<UUID?>(null) }
     var bodySlotItemId by remember { mutableStateOf<UUID?>(null) }
     var lowerSlotItemId by remember { mutableStateOf<UUID?>(null) }
     var shoesSlotItemId by remember { mutableStateOf<UUID?>(null) }
-
     var editingOutfitId by remember { mutableStateOf<UUID?>(null) }
+
     var initialTags by remember { mutableStateOf<List<String>>(emptyList()) }
 
     val availableTags = listOf("Casual", "Formal", "Work", "Date", "Gym")
@@ -75,6 +76,7 @@ fun OutfitCreatorRoute(
                 // If uuid converting fail
                 resetCreatorSelections()
             } else {
+                // dbbs
                 val outfit = outfitRepo.getOutfit(outfitId)
 
                 if (outfit == null) {
@@ -82,16 +84,20 @@ fun OutfitCreatorRoute(
                     resetCreatorSelections()
 
                 } else {
+                    // dbbs
                     editingOutfitId = outfit.id
                     initialTags = outfit.tags
 
-                    val ids = outfit.clothingItemIds
+                    // dbbs
+                    // outfitRepo from mock repo
+                    val itemIds = outfitRepo.getClothingItems(outfitId)
 
-                    if (ids.size >= 4) {
-                        val headItem = clothingRepo.getClothingItem(ids[0])
-                        val bodyItem = clothingRepo.getClothingItem(ids[1])
-                        val lowerItem = clothingRepo.getClothingItem(ids[2])
-                        val shoesItem = clothingRepo.getClothingItem(ids[3])
+
+                    if (itemIds.size >= 4) {
+                        val headItem = clothingRepo.getClothingItem(itemIds[0])
+                        val bodyItem = clothingRepo.getClothingItem(itemIds[1])
+                        val lowerItem = clothingRepo.getClothingItem(itemIds[2])
+                        val shoesItem = clothingRepo.getClothingItem(itemIds[3])
 
                         headSlotItemId = headItem?.id
                         bodySlotItemId = bodyItem?.id
@@ -140,6 +146,8 @@ fun OutfitCreatorRoute(
             val lowerId = lowerSlotItemId
             val shoesId = shoesSlotItemId
 
+            // dbbs
+            // palettesRepo from mock repo
             val defaultPaletteId =
                 palettesRepo.getRange(0, 1, null, null).firstOrNull()?.uuid
 
@@ -150,15 +158,19 @@ fun OutfitCreatorRoute(
                 shoesId != null &&
                 defaultPaletteId != null
             ) {
+                // dbbs
+                // Id locally instead of from db
                 val clothingIds = listOf(headId, bodyId, lowerId, shoesId)
 
                 if (editingOutfitId == null) {
+                    // dbbs
                     outfitRepo.createOutfit(
                         clothingItems = clothingIds,
                         paletteId = defaultPaletteId,
                         tags = draft.tags
                     )
                 } else {
+                    // dbbs
                     outfitRepo.updateOutfit(
                         id = editingOutfitId!!,
                         clothingItems = clothingIds,
