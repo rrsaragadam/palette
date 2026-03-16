@@ -1,0 +1,237 @@
+package com.cs346.palette.data.repositories
+
+import android.content.Context
+import android.graphics.Bitmap
+import com.cs346.palette.domain.ClothingItem
+import com.cs346.palette.domain.ClothingItemCategory
+import com.cs346.palette.domain.ClothingItemInsert
+import com.cs346.palette.domain.ClothingItemRepository
+import com.cs346.palette.domain.toClothingItem
+import io.github.jan.supabase.SupabaseClient
+import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.storage.storage
+import android.graphics.BitmapFactory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import java.io.ByteArrayOutputStream
+import java.util.UUID
+
+class DatabaseClothingItemRepository(
+    private val context: Context,
+    private val supabase: SupabaseClient
+) : ClothingItemRepository {
+    init {
+        seedDatabaseIfNeeded()
+    }
+
+    private fun seedDatabaseIfNeeded() {
+
+        val seedItems = listOf(
+            Triple("hat1", 0xFFFF0000L, ClothingItemCategory.HAT),
+            Triple("hat2", 0xFF0000FFL, ClothingItemCategory.HAT),
+            Triple("hat3", 0xFF00FF00L, ClothingItemCategory.HAT),
+            Triple("hat4", 0xFFFFFF00L, ClothingItemCategory.HAT),
+            Triple("hat5", 0xFF0000FFL, ClothingItemCategory.HAT),
+            Triple("hat6", 0xFF000000L, ClothingItemCategory.HAT),
+
+            Triple("jean", 0xFF0000FFL, ClothingItemCategory.PANTS),
+            Triple("pants1", 0xFF0000FFL, ClothingItemCategory.PANTS),
+            Triple("pants2", 0xFF000000L, ClothingItemCategory.PANTS),
+            Triple("pants3", 0xFFFF0000L, ClothingItemCategory.PANTS),
+            Triple("pants4", 0xFF00FF00L, ClothingItemCategory.PANTS),
+            Triple("pants5", 0xFF0000FFL, ClothingItemCategory.PANTS),
+
+            Triple("shirt", 0xFFFFFFFFL, ClothingItemCategory.SHIRT),
+            Triple("shirt1", 0xFF0000FFL, ClothingItemCategory.SHIRT),
+            Triple("shirt2", 0xFFFF0000L, ClothingItemCategory.SHIRT),
+            Triple("shirt3", 0xFF00FF00L, ClothingItemCategory.SHIRT),
+            Triple("shirt4", 0xFFFFFF00L, ClothingItemCategory.SHIRT),
+            Triple("shirt5", 0xFF000000L, ClothingItemCategory.SHIRT),
+            Triple("shirt6", 0xFF0000FFL, ClothingItemCategory.SHIRT),
+
+            Triple("shoes", 0xFFFFFFFFL, ClothingItemCategory.SHOES),
+            Triple("shoes1", 0xFF000000L, ClothingItemCategory.SHOES),
+            Triple("shoes2", 0xFFFF0000L, ClothingItemCategory.SHOES),
+            Triple("shoes3", 0xFF0000FFL, ClothingItemCategory.SHOES),
+            Triple("shoes4", 0xFF00FF00L, ClothingItemCategory.SHOES),
+        )
+
+        val fillDatabase = false
+
+        if (!fillDatabase) return
+
+        CoroutineScope(Dispatchers.IO).launch {
+
+            seedItems.forEachIndexed { index, (drawableName, color, category) ->
+
+                val resId = context.resources.getIdentifier(
+                    drawableName,
+                    "drawable",
+                    context.packageName
+                )
+
+                if (resId == 0) {
+                    println("Missing drawable: $drawableName")
+                    return@forEachIndexed
+                }
+
+                val bitmap = BitmapFactory.decodeResource(context.resources, resId)
+
+                val id = createClothingItem(bitmap)
+
+                setClothingItemMeta(
+                    id = id,
+                    primaryColor = color,
+                    metadata = mapOf(
+                        "favourite" to if (index % 2 == 0) "true" else "false",
+                        "category" to category.name
+                    )
+                )
+            }
+        }
+    }
+
+    private val bucket = "Clothing Articles"
+
+    override suspend fun getRange(
+        start: Int,
+        size: Int,
+        sortBy: ClothingItemRepository.SortableAttribute?,
+        ascending: Boolean,
+        category: String?
+    ): List<ClothingItem> {
+
+        val orderColumn = when (sortBy) {
+            ClothingItemRepository.SortableAttribute.UPDATEDAT -> "updated_at"
+            ClothingItemRepository.SortableAttribute.PRIMARYCOLOR -> "prim_colour_hex"
+            else -> "updated_at"
+        }
+
+        val orderDirection = if (ascending) Order.ASCENDING else Order.DESCENDING
+
+        val response = supabase
+            .from("clothing_items")
+            .select {
+                range(start.toLong()..(start + size - 1).toLong())
+                order(orderColumn, orderDirection)
+
+                if (category != null) {
+                    filter {
+                        eq("category", category)
+                    }
+                }
+            }
+
+        val rows = response.decodeList<ClothingItemInsert>()
+
+        return rows.map {
+            val url = supabase.storage
+                .from(bucket)
+                .publicUrl(it.img_url)
+
+            it.toClothingItem(url)
+        }
+    }
+
+    override suspend fun getClothingItem(id: UUID): ClothingItem? {
+
+        val response = supabase
+            .from("clothing_items")
+            .select {
+                filter {
+                    eq("id", id.toString())
+                }
+                limit(1)
+            }
+
+        val row = response.decodeSingleOrNull<ClothingItemInsert>() ?: return null
+
+        val url = supabase.storage
+            .from(bucket)
+            .publicUrl(row.img_url)
+
+        return row.toClothingItem(url)
+    }
+
+    override suspend fun createClothingItem(image: Bitmap): UUID {
+
+        val id = UUID.randomUUID()
+        val filename = "clothing_$id.png"
+
+        val bytes = ByteArrayOutputStream().use {
+            image.compress(Bitmap.CompressFormat.PNG, 100, it)
+            it.toByteArray()
+        }
+
+        // Upload to storage
+        supabase.storage
+            .from(bucket)
+            .upload(
+                path = filename,
+                data = bytes
+            )
+
+        // Insert DB row
+        val dbItem = ClothingItemInsert(
+            id = id.toString(),
+            img_url = filename
+        )
+
+        supabase.from("clothing_items").insert(dbItem)
+
+        return id
+    }
+
+    override suspend fun setClothingItemMeta(
+        id: UUID,
+        primaryColor: Long?,
+        metadata: Map<String, String>?
+    ) {
+
+        supabase.from("clothing_items")
+            .update({
+
+                if (primaryColor != null) {
+                    val hex = "#%08X".format(primaryColor)
+                    set("prim_colour_hex", hex)
+                }
+
+                if (metadata != null) {
+                    set("metadata", metadata)
+                }
+
+                if (metadata?.containsKey("category") == true) {
+                    set("category", metadata["category"])
+                }
+            }) {
+                filter {
+                    eq("id", id.toString())
+                }
+            }
+    }
+
+    override suspend fun deleteClothingItem(id: UUID): Boolean {
+
+        val item = getClothingItem(id) ?: return false
+
+        val filename = item.imageURL.substringAfterLast("/")
+
+        // delete storage
+        supabase.storage
+            .from(bucket)
+            .delete(filename)
+
+        // delete DB row
+        supabase
+            .from("clothing_items")
+            .delete {
+                filter {
+                    eq("id", id.toString())
+                }
+            }
+
+        return true
+    }
+}

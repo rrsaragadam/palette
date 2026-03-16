@@ -8,19 +8,23 @@ import com.cs346.palette.components.CarouselItem
 import com.cs346.palette.views.CreatorModal
 import com.cs346.palette.components.Screen
 import com.cs346.palette.components.rememberPagedItems
+import com.cs346.palette.components.rememberPagedItemsSuspend
 import com.cs346.palette.data.repositories.MockClothingItemRepository
 import com.cs346.palette.data.repositories.MockOutfitRepository
 import com.cs346.palette.data.repositories.MockPaletteRepository
 import com.cs346.palette.domain.ClothingItemCategory
+import com.cs346.palette.domain.ClothingItemRepository
+import com.cs346.palette.domain.OutfitRepository
+import com.cs346.palette.domain.PaletteRepository
 import com.cs346.palette.domain.toCarouselItem
 import java.util.UUID
 
 @Composable
 fun OutfitCreatorRoute(
     navController: NavHostController,
-    clothingRepo: MockClothingItemRepository,
-    outfitRepo: MockOutfitRepository,
-    palettesRepo: MockPaletteRepository,
+    clothingRepo: ClothingItemRepository,
+    outfitRepo: OutfitRepository,
+    palettesRepo: PaletteRepository,
     uuidString: String
 ) {
     val appContext = LocalContext.current.applicationContext
@@ -187,7 +191,7 @@ fun OutfitCreatorRoute(
             OutfitSlot.Shoes -> "Shoes" to ClothingItemCategory.SHOES.name
         }
 
-        val (items, loadMore) = rememberPagedItems(4) { offset, size ->
+        val (items, loadMore) = rememberPagedItemsSuspend(4) { offset, size ->
             clothingRepo.getRange(offset, size, null, true, category)
         }
 

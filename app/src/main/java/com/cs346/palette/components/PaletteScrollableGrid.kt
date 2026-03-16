@@ -78,6 +78,7 @@ fun PaletteScrollableGrid(
                 is CarouselItem.FileItem -> 220.dp
                 is CarouselItem.OutfitItem -> 600.dp
                 is CarouselItem.Palette -> 220.dp
+                is CarouselItem.UrlItem -> 220.dp
             }
 
             Box(

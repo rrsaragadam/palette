@@ -90,6 +90,7 @@ dependencies {
     //supabase imports
     // Supabase Kotlin Client BOM (Bill of Materials)
     implementation(platform("io.github.jan-tennert.supabase:bom:3.0.0"))
+    implementation("io.github.jan-tennert.supabase:storage-kt")
 
     // The Database module (PostgREST)
     implementation("io.github.jan-tennert.supabase:postgrest-kt")

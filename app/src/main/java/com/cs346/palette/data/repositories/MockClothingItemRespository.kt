@@ -63,7 +63,7 @@ class MockClothingItemRepository(private val context: Context) : ClothingItemRep
 //                BitmapFactory.decodeResource(context.resources, resId)
 //            }
 
-    override fun getRange(
+    override suspend fun getRange(
         start: Int,
         size: Int,
         sortBy: ClothingItemRepository.SortableAttribute?,
@@ -82,6 +82,7 @@ class MockClothingItemRepository(private val context: Context) : ClothingItemRep
                     ClothingItemRepository.SortableAttribute.PRIMARYCOLOR -> clothingItem.primaryColor
                     ClothingItemRepository.SortableAttribute.META_CATEGORY -> clothingItem.metadata["category"] as? String
                         ?: ""
+                    ClothingItemRepository.SortableAttribute.UPDATEDAT -> clothingItem.metadata["updated_at"] as? String ?: ""
                 }
             })
 
@@ -97,11 +98,11 @@ class MockClothingItemRepository(private val context: Context) : ClothingItemRep
         return sorted.slice(start until min(start + size, sorted.size))
     }
 
-    override fun getClothingItem(id: UUID): ClothingItem? {
+    override suspend fun getClothingItem(id: UUID): ClothingItem? {
         return items.find { it.id == id };
     }
 
-    override fun createClothingItem(image: Bitmap): UUID {
+    override suspend fun createClothingItem(image: Bitmap): UUID {
         val id = UUID.randomUUID();
 
         val filename = "clothing_${id}.png"
@@ -123,7 +124,7 @@ class MockClothingItemRepository(private val context: Context) : ClothingItemRep
         return id
     }
 
-    override fun setClothingItemMeta(
+    override suspend fun setClothingItemMeta(
         id: UUID,
         primaryColor: Long?,
         metadata: Map<String, String>?
@@ -140,7 +141,7 @@ class MockClothingItemRepository(private val context: Context) : ClothingItemRep
         items[index] = newItem
     }
 
-    override fun deleteClothingItem(id: UUID): Boolean {
+    override suspend fun deleteClothingItem(id: UUID): Boolean {
         val index = items.indexOfFirst { it.id == id }
         if (index == -1) return false
         items.removeAt(index)

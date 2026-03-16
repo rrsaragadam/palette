@@ -1,6 +1,7 @@
 package com.cs346.palette.domain
 
 import android.graphics.Bitmap
+import io.github.jan.supabase.network.SupabaseApi
 import java.util.UUID
 
 /**
@@ -10,7 +11,7 @@ import java.util.UUID
  */
 interface ClothingItemRepository {
     enum class SortableAttribute {
-        PRIMARYCOLOR, META_CATEGORY
+        PRIMARYCOLOR, META_CATEGORY, UPDATEDAT
     }
 
     /**
@@ -21,7 +22,7 @@ interface ClothingItemRepository {
      * @param ascending Optional Sort returns ascending or descending
      * @param category Optional Filter by category
      */
-    fun getRange(
+    suspend fun getRange(
         start: Int,
         size: Int,
         sortBy: SortableAttribute? = null,
@@ -29,13 +30,13 @@ interface ClothingItemRepository {
         category: String? = null,
     ): List<ClothingItem>
 
-    fun getClothingItem(id: UUID): ClothingItem?
+    suspend fun getClothingItem(id: UUID): ClothingItem?
 
-    fun deleteClothingItem(id: UUID): Boolean
+    suspend fun deleteClothingItem(id: UUID): Boolean
 
-    fun createClothingItem(image: Bitmap): UUID
+    suspend fun createClothingItem(image: Bitmap): UUID
 
-    fun setClothingItemMeta(
+    suspend fun setClothingItemMeta(
         id: UUID,
         primaryColor: Long? = null,
         metadata: Map<String, String>? = null

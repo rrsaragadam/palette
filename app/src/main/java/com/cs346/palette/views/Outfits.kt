@@ -12,6 +12,7 @@ import com.cs346.palette.components.OutfitComponent
 import com.cs346.palette.components.PaletteCarouselSection
 import com.cs346.palette.components.Screen
 import com.cs346.palette.components.rememberPagedItems
+import com.cs346.palette.components.rememberPagedItemsSuspend
 import com.cs346.palette.domain.ClothingItemRepository
 import com.cs346.palette.domain.OutfitRepository
 import com.cs346.palette.domain.toCarouselItem
@@ -26,7 +27,7 @@ fun Outfits(
     val context = LocalContext.current
     val pageSize = 4
 
-    val (outfits, loadMoreOutfits) = rememberPagedItems(pageSize) { offset, size ->
+    val (outfits, loadMoreOutfits) = rememberPagedItemsSuspend(pageSize) { offset, size ->
         outfitRepo
             .getRange(offset, size)
             .map { it.toCarouselItem(context, clothingItemRepo) }

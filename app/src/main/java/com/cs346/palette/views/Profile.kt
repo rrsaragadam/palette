@@ -38,7 +38,7 @@ fun ProfileScreen(
     clothingItemRepo: ClothingItemRepository
 ) {
     val context = LocalContext.current
-    val (outfits, loadMoreOutfits) = rememberPagedItems(4) { offset, size ->
+    val (outfits, loadMoreOutfits) = rememberPagedItemsSuspend(4) { offset, size ->
         outfitRepo
             .getRange(offset, size)
             .map { it.toCarouselItem(context, clothingItemRepo) }
