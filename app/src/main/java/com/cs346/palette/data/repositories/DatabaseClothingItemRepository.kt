@@ -1,5 +1,7 @@
 package com.cs346.palette.data.repositories
 
+import android.R.attr.maxHeight
+import android.R.attr.maxWidth
 import android.content.Context
 import android.graphics.Bitmap
 import com.cs346.palette.domain.ClothingItem
@@ -17,6 +19,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.ByteArrayOutputStream
 import java.util.UUID
+import id.zelory.compressor.Compressor
+import id.zelory.compressor.constraint.format
+import id.zelory.compressor.constraint.quality
+import id.zelory.compressor.constraint.size
+import java.io.File
+import java.io.FileOutputStream
+import kotlin.math.max
 
 class DatabaseClothingItemRepository(
     private val context: Context,
@@ -65,6 +74,7 @@ class DatabaseClothingItemRepository(
         CoroutineScope(Dispatchers.IO).launch {
 
             seedItems.forEachIndexed { index, (drawableName, color, category) ->
+                println("Adding seed item $index")
 
                 val resId = context.resources.getIdentifier(
                     drawableName,
@@ -89,7 +99,9 @@ class DatabaseClothingItemRepository(
                         "category" to category.name
                     )
                 )
+                println("Seeded item $index")
             }
+            println("Done seeding")
         }
     }
 
@@ -156,16 +168,21 @@ class DatabaseClothingItemRepository(
     }
 
     override suspend fun createClothingItem(image: Bitmap): UUID {
-
         val id = UUID.randomUUID()
         val filename = "clothing_$id.png"
 
-        val bytes = ByteArrayOutputStream().use {
-            image.compress(Bitmap.CompressFormat.PNG, 100, it)
-            it.toByteArray()
+        val tempFile = File(context.cacheDir, "temp_$filename")
+
+        FileOutputStream(tempFile).use { out ->
+            image.compress(Bitmap.CompressFormat.JPEG, 100, out)
         }
 
-        // Upload to storage
+        val compressedFile = Compressor.compress(context, tempFile) {
+            format(Bitmap.CompressFormat.JPEG)
+            size(50 * 1024)
+        }
+
+        val bytes = compressedFile.readBytes()
         supabase.storage
             .from(bucket)
             .upload(
@@ -173,7 +190,6 @@ class DatabaseClothingItemRepository(
                 data = bytes
             )
 
-        // Insert DB row
         val dbItem = ClothingItemInsert(
             id = id.toString(),
             img_url = filename
@@ -218,12 +234,10 @@ class DatabaseClothingItemRepository(
 
         val filename = item.imageURL.substringAfterLast("/")
 
-        // delete storage
         supabase.storage
             .from(bucket)
             .delete(filename)
 
-        // delete DB row
         supabase
             .from("clothing_items")
             .delete {

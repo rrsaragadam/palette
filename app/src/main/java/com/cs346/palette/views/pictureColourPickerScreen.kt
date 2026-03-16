@@ -40,6 +40,9 @@ import android.graphics.Canvas
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
+import java.net.URL
 
 // To show current given uuid invalid
 private val INVALID_UUID_SENTINEL = UUID(0L, 0L)
@@ -102,9 +105,15 @@ fun pictureColourPickerScreen(
     }
 
     // When editing, load the already-stored clothing item image from imageURL
-    val existingBitmap = remember(existingItem?.id) {
-        existingItem?.let { item ->
-            loadBitmapFromClothingItem(item, context)?.let { normalizeBitmapForPicker(it) }
+    val scope = rememberCoroutineScope()
+    var existingBitmap by remember { mutableStateOf<Bitmap?>(null) }
+
+    LaunchedEffect(existingItem?.id) {
+        scope.launch {
+            existingBitmap = existingItem?.let { item ->
+                loadBitmapFromClothingItem(item, context)
+                    ?.let { normalizeBitmapForPicker(it) }
+            }
         }
     }
 
@@ -288,12 +297,31 @@ private fun colorToHex(color: Color): String {
     return String.format("#%08X", argb)
 }
 
-private fun loadBitmapFromClothingItem(
+suspend fun loadBitmapFromUrl(url: String): Bitmap? {
+    return withContext(Dispatchers.IO) {
+        try {
+            val connection = URL(url).openConnection() as HttpURLConnection
+            connection.doInput = true
+            connection.connect()
+
+            val input = connection.inputStream
+            BitmapFactory.decodeStream(input)
+        } catch (e: Exception) {
+            null
+        }
+    }
+}
+
+private suspend fun loadBitmapFromClothingItem(
     item: ClothingItem,
     context: Context
 ): Bitmap? {
     val raw = item.imageURL
     if (raw.isBlank()) return null
+
+    if (raw.startsWith("http://") || raw.startsWith("https://")) {
+        return loadBitmapFromUrl(raw)
+    }
 
     // Repo stored an absolute file path from camera capture
     val absoluteFile = File(raw)
