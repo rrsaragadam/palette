@@ -11,11 +11,18 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.cs346.palette.components.Screen
+import com.cs346.palette.supabase
+import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.providers.builtin.Email
+import kotlinx.coroutines.launch
 
 @Composable
 fun LoginScreen(navController: NavController) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+    var isLoading by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     Surface(
         modifier = Modifier.fillMaxSize(),
@@ -34,6 +41,14 @@ fun LoginScreen(navController: NavController) {
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.padding(bottom = 32.dp)
             )
+
+            errorMessage?.let {
+                Text(
+                    text = it,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(bottom = 16.dp)
+                )
+            }
 
             OutlinedTextField(
                 value = email,
@@ -60,15 +75,44 @@ fun LoginScreen(navController: NavController) {
 
             Button(
                 onClick = { 
-                    navController.navigate(Screen.Wardrobe.route) {
-                        popUpTo(Screen.Login.route) { inclusive = true }
+                    if (email.isBlank() || password.isBlank()) {
+                        errorMessage = "Email and password cannot be empty"
+                        return@Button
+                    }
+
+                    isLoading = true
+                    errorMessage = null
+
+                    scope.launch {
+                        try {
+                            supabase.auth.signInWith(Email) {
+                                this.email = email
+                                this.password = password
+                            }
+                            navController.navigate(Screen.Wardrobe.route) {
+                                popUpTo(Screen.Login.route) { inclusive = true }
+                            }
+                        } catch (e: Exception) {
+                            errorMessage = e.message ?: "Login failed"
+                        } finally {
+                            isLoading = false
+                        }
                     }
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .height(50.dp),
+                enabled = !isLoading
             ) {
-                Text("Login", style = MaterialTheme.typography.titleMedium)
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        strokeWidth = 2.dp
+                    )
+                } else {
+                    Text("Login", style = MaterialTheme.typography.titleMedium)
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
