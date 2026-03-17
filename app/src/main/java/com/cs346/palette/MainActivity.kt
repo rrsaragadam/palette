@@ -24,7 +24,7 @@ import com.cs346.palette.components.*
 import com.cs346.palette.data.repositories.MockPaletteRepository
 import com.cs346.palette.data.repositories.MockClothingItemRepository
 import com.cs346.palette.data.repositories.MockUserRepository
-import com.cs346.palette.domain.ClothingItemCategory
+import com.cs346.palette.domain.OutfitRepository
 import com.cs346.palette.domain.toCarouselItem
 import com.cs346.palette.domain.UserProfile
 import com.cs346.palette.domain.UserRepository
@@ -59,6 +59,7 @@ import io.github.jan.supabase.auth.status.SessionStatus
 import com.cs346.palette.BuildConfig
 import com.cs346.palette.data.repositories.SupabaseUserRepository
 import com.cs346.palette.data.repositories.DatabaseClothingItemRepository
+import com.cs346.palette.data.repositories.SupabaseOutfitRepository
 import com.cs346.palette.domain.ClothingItemRepository
 import io.github.jan.supabase.auth.status.SessionSource
 import io.github.jan.supabase.serializer.KotlinXSerializer
@@ -149,7 +150,11 @@ fun MainApp() {
     )
 
     val clothingRepo = remember { DatabaseClothingItemRepository(appContext, supabase) }
-    val outfitRepo = remember {MockOutfitRepository(clothingRepo, palettesRepo)};
+    val profileId = requireNotNull(currentUserProfile?.id) { "Profile must exist before creating outfitRepo" }
+
+    val outfitRepo: OutfitRepository = remember(profileId) {
+        SupabaseOutfitRepository(supabase, profileId)
+    }
 
     Scaffold(
         bottomBar = {

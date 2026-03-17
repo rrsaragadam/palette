@@ -17,7 +17,7 @@ private data class OutfitRow(
     @SerialName("profile_id")
     val profileId: String,
     @SerialName("palette_id")
-    val paletteId: String,
+    val paletteId: String? = null,
     @SerialName("is_public")
     val isPublic: Boolean = false,
     @SerialName("tags")
@@ -171,7 +171,7 @@ class SupabaseOutfitRepository(
             val outfitRow = OutfitRow(
                 id = newOutfitId.toString(),
                 profileId = profileId.toString(),
-                paletteId = paletteId.toString(),
+                paletteId = null, // placeholder to insert only null palette_id
                 tags = tags,
                 isPublic = false,
                 isFavourite = false,
@@ -225,7 +225,7 @@ class SupabaseOutfitRepository(
             val updatedRow = OutfitRow(
                 id = current.id.toString(),
                 profileId = profileId.toString(),
-                paletteId = paletteId.toString(),
+                paletteId = null, // placeholder to insert only null palette_id
                 tags = tags,
                 isPublic = false,
                 isFavourite = false,
