@@ -35,6 +35,11 @@ interface PaletteRepository {
     fun getColors(uuid: UUID): PaletteColors?
 
     /**
+     * Updates the colors of an existing palette.
+     */
+    fun setColors(uuid: UUID, colors: PaletteColors)
+
+    /**
      * Creates a new palette and returns its UUID.
      */
     fun createPalette(paletteObject: PaletteColors): UUID

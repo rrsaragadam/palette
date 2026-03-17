@@ -11,6 +11,7 @@ import com.cs346.palette.components.rememberPagedItems
 import com.cs346.palette.domain.OutfitRepository
 import com.cs346.palette.domain.ClothingItemRepository
 import com.cs346.palette.domain.PaletteRepository
+import com.cs346.palette.components.rememberPagedItemsSuspend
 import com.cs346.palette.domain.ClothingItemCategory
 import com.cs346.palette.domain.toCarouselItem
 import java.util.UUID
@@ -85,7 +86,6 @@ fun OutfitCreatorRoute(
                     editingOutfitId = outfit.id
                     initialTags = outfit.tags
 
-                    // outfitRepo from mock repo
                     val itemIds = outfitRepo.getClothingItems(outfitId)
 
 
@@ -142,6 +142,7 @@ fun OutfitCreatorRoute(
             val lowerId = lowerSlotItemId
             val shoesId = shoesSlotItemId
 
+            // todo: can be null as well no need for first palette always
             val selectedPaletteId =
                 navController.currentBackStackEntry
                     ?.savedStateHandle
@@ -200,7 +201,7 @@ fun OutfitCreatorRoute(
             OutfitSlot.Shoes -> "Shoes" to ClothingItemCategory.SHOES.name
         }
 
-        val (items, loadMore) = rememberPagedItems(4) { offset, size ->
+        val (items, loadMore) = rememberPagedItemsSuspend(4) { offset, size ->
             clothingRepo.getRange(offset, size, null, true, category)
         }
 

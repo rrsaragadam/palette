@@ -64,6 +64,8 @@ class MockUserRepository : UserRepository {
 
     override fun getLoggedInUser(): UserProfile = loggedInUser
 
+    override fun getCurrentUserId(): UUID? = loggedInUser.id
+
     override fun getProfile(id: UUID): UserProfile? = profiles.find { it.id == id }
 
     override fun deleteProfile(id: UUID): Boolean = profiles.removeIf { it.id == id }

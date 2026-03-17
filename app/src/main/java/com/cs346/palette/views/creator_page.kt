@@ -399,6 +399,13 @@ private fun OutfitSlotCard(
                         contentScale = ContentScale.Crop
                     )
                 }
+                is CarouselItem.UrlItem -> {
+                    Image(
+                        painter = rememberAsyncImagePainter(selectedImageResId.url),
+                        contentDescription = null,
+                        contentScale = ContentScale.Fit,
+                    )
+                }
                 is CarouselItem.FileItem -> {
                     Image(
                         painter = rememberAsyncImagePainter(selectedImageResId.file),
