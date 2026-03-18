@@ -16,6 +16,18 @@ import com.cs346.palette.domain.ClothingItemCategory
 import com.cs346.palette.domain.toCarouselItem
 import java.util.UUID
 import kotlinx.coroutines.launch
+import androidx.compose.runtime.saveable.rememberSaveable
+
+
+// We save UUIDs as String, then convert them back only when we need the real UUID object.
+fun parseUuidOrNull(value: String?): UUID? =
+    value?.let {
+        try {
+            UUID.fromString(it)
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+    }
 
 @Composable
 fun OutfitCreatorRoute(
@@ -34,12 +46,16 @@ fun OutfitCreatorRoute(
     var lowerSlotImage by remember { mutableStateOf<CarouselItem?>(null) }
     var shoesSlotImage by remember { mutableStateOf<CarouselItem?>(null) }
 
-    var headSlotItemId by remember { mutableStateOf<UUID?>(null) }
-    var bodySlotItemId by remember { mutableStateOf<UUID?>(null) }
-    var lowerSlotItemId by remember { mutableStateOf<UUID?>(null) }
-    var shoesSlotItemId by remember { mutableStateOf<UUID?>(null) }
-    var editingOutfitId by remember { mutableStateOf<UUID?>(null) }
-    var initialTags by remember { mutableStateOf<List<String>>(emptyList()) }
+    var headSlotItemIdString by rememberSaveable { mutableStateOf<String?>(null) }
+    var bodySlotItemIdString by rememberSaveable { mutableStateOf<String?>(null) }
+    var lowerSlotItemIdString by rememberSaveable { mutableStateOf<String?>(null) }
+    var shoesSlotItemIdString by rememberSaveable { mutableStateOf<String?>(null) }
+
+    var editingOutfitIdString by rememberSaveable { mutableStateOf<String?>(null) }
+    var initialTags by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
+
+    // prevent multiple route init triggering reload
+    var hasInitializedRoute by rememberSaveable(uuidString) { mutableStateOf(false) }
 
     val availableTags = listOf("Casual", "Formal", "Work", "Date", "Gym")
 
@@ -53,73 +69,90 @@ fun OutfitCreatorRoute(
         lowerSlotImage = null
         shoesSlotImage = null
 
-        headSlotItemId = null
-        bodySlotItemId = null
-        lowerSlotItemId = null
-        shoesSlotItemId = null
+        headSlotItemIdString = null
+        bodySlotItemIdString = null
+        lowerSlotItemIdString = null
+        shoesSlotItemIdString = null
 
-        editingOutfitId = null
+        editingOutfitIdString = null
         initialTags = emptyList()
+        hasInitializedRoute = false
+    }
+
+    LaunchedEffect(headSlotItemIdString) {
+        headSlotImage = parseUuidOrNull(headSlotItemIdString)
+            ?.let { clothingRepo.getClothingItem(it) }
+            ?.toCarouselItem(appContext)
+    }
+
+    LaunchedEffect(bodySlotItemIdString) {
+        bodySlotImage = parseUuidOrNull(bodySlotItemIdString)
+            ?.let { clothingRepo.getClothingItem(it) }
+            ?.toCarouselItem(appContext)
+    }
+
+    LaunchedEffect(lowerSlotItemIdString) {
+        lowerSlotImage = parseUuidOrNull(lowerSlotItemIdString)
+            ?.let { clothingRepo.getClothingItem(it) }
+            ?.toCarouselItem(appContext)
+    }
+
+    LaunchedEffect(shoesSlotItemIdString) {
+        shoesSlotImage = parseUuidOrNull(shoesSlotItemIdString)
+            ?.let { clothingRepo.getClothingItem(it) }
+            ?.toCarouselItem(appContext)
     }
 
     LaunchedEffect(uuidString) {
+        if (hasInitializedRoute) return@LaunchedEffect
+        hasInitializedRoute = true
+
         if (uuidString.isBlank()) {
-            // If no uuid in the first place
-            // THen its create outfit
+            // if uuidstring is empty, its on create mode
+            // do NOT reset here, because returning from palette selector
+            // would wipe current user selections
+            return@LaunchedEffect
+        }
+
+        val outfitId = try {
+            UUID.fromString(uuidString)
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+
+        if (outfitId == null) {
             resetCreatorSelections()
+            return@LaunchedEffect
+        }
+
+        val outfit = outfitRepo.getOutfit(outfitId)
+
+        if (outfit == null) {
+            resetCreatorSelections()
+            return@LaunchedEffect
+        }
+
+        editingOutfitIdString = outfit.id.toString()
+        initialTags = outfit.tags
+
+        val handle = navController.currentBackStackEntry?.savedStateHandle
+        val alreadySelected = handle?.get<UUID>("selected_palette_uuid")
+
+        if (alreadySelected == null) {
+            outfit.paletteId?.let { existingPaletteId ->
+                handle?.set("selected_palette_uuid", existingPaletteId)
+            }
+        }
+
+        val itemIds = outfitRepo.getClothingItems(outfitId)
+
+        if (itemIds.size >= 4) {
+            headSlotItemIdString = itemIds[0].toString()
+            bodySlotItemIdString = itemIds[1].toString()
+            lowerSlotItemIdString = itemIds[2].toString()
+            shoesSlotItemIdString = itemIds[3].toString()
         } else {
-            val outfitId = try {
-                UUID.fromString(uuidString)
-            } catch (e: IllegalArgumentException) {
-                null
-            }
-
-            if (outfitId == null) {
-                // If uuid converting fail
-                resetCreatorSelections()
-            } else {
-                val outfit = outfitRepo.getOutfit(outfitId)
-
-                if (outfit == null) {
-                    // No outfit with given UUID found
-                    resetCreatorSelections()
-
-                } else {
-                    editingOutfitId = outfit.id
-                    initialTags = outfit.tags
-
-                    val handle = navController.currentBackStackEntry?.savedStateHandle
-                    val alreadySelected = handle?.get<UUID>("selected_palette_uuid")
-
-                    if (alreadySelected == null) {
-                        outfit.paletteId?.let { existingPaletteId ->
-                            handle?.set("selected_palette_uuid", existingPaletteId)
-                        }
-                    }
-
-                    val itemIds = outfitRepo.getClothingItems(outfitId)
-
-
-                    if (itemIds.size >= 4) {
-                        val headItem = clothingRepo.getClothingItem(itemIds[0])
-                        val bodyItem = clothingRepo.getClothingItem(itemIds[1])
-                        val lowerItem = clothingRepo.getClothingItem(itemIds[2])
-                        val shoesItem = clothingRepo.getClothingItem(itemIds[3])
-
-                        headSlotItemId = headItem?.id
-                        bodySlotItemId = bodyItem?.id
-                        lowerSlotItemId = lowerItem?.id
-                        shoesSlotItemId = shoesItem?.id
-
-                        headSlotImage = headItem?.toCarouselItem(appContext)
-                        bodySlotImage = bodyItem?.toCarouselItem(appContext)
-                        lowerSlotImage = lowerItem?.toCarouselItem(appContext)
-                        shoesSlotImage = shoesItem?.toCarouselItem(appContext)
-                    } else {
-                        resetCreatorSelections()
-                    }
-                }
-            }
+            resetCreatorSelections()
         }
     }
 
@@ -149,10 +182,10 @@ fun OutfitCreatorRoute(
         },
         onSave = { draft ->
             scope.launch {
-                val headId = headSlotItemId
-                val bodyId = bodySlotItemId
-                val lowerId = lowerSlotItemId
-                val shoesId = shoesSlotItemId
+                val headId = parseUuidOrNull(headSlotItemIdString)
+                val bodyId = parseUuidOrNull(bodySlotItemIdString)
+                val lowerId = parseUuidOrNull(lowerSlotItemIdString)
+                val shoesId = parseUuidOrNull(shoesSlotItemIdString)
 
                 // todo: can be null as well no need for first palette always
                 val selectedPaletteId =
@@ -169,6 +202,8 @@ fun OutfitCreatorRoute(
                     selectedPaletteId != null
                 ) {
                     val clothingIds = listOf(headId, bodyId, lowerId, shoesId)
+
+                    val editingOutfitId = parseUuidOrNull(editingOutfitIdString)
 
                     try {
                         if (editingOutfitId == null) {
@@ -229,19 +264,19 @@ fun OutfitCreatorRoute(
                 when (slot) {
                     OutfitSlot.Head -> {
                         headSlotImage = selectedPreview
-                        headSlotItemId = selectedItem.id
+                        headSlotItemIdString = selectedItem.id.toString()
                     }
                     OutfitSlot.Body -> {
                         bodySlotImage = selectedPreview
-                        bodySlotItemId = selectedItem.id
+                        bodySlotItemIdString = selectedItem.id.toString()
                     }
                     OutfitSlot.LowerBody -> {
                         lowerSlotImage = selectedPreview
-                        lowerSlotItemId = selectedItem.id
+                        lowerSlotItemIdString = selectedItem.id.toString()
                     }
                     OutfitSlot.Shoes -> {
                         shoesSlotImage = selectedPreview
-                        shoesSlotItemId = selectedItem.id
+                        shoesSlotItemIdString = selectedItem.id.toString()
                     }
                 }
 
