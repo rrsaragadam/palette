@@ -128,6 +128,8 @@ class SupabaseOutfitRepository(
                 }
                 .decodeList<OutfitItemRow>()
                 .map { UUID.fromString(it.clothingItemId) }
+            // todo : Sam make this return in the correct order using post filtering and looking up the uuid in the clothing item table and then returning them based on category [hat, shirt, pants, shoes]
+
         } catch (e: Exception) {
             e.printStackTrace()
             emptyList()

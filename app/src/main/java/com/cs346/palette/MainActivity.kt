@@ -361,9 +361,7 @@ fun MainApp() {
                             CircularProgressIndicator()
                         }
                     }
-
                 }
-            }
 
 
                 composable(
@@ -472,7 +470,6 @@ fun MainApp() {
                         }
                     }
                 }
-
             }
         }
     }
