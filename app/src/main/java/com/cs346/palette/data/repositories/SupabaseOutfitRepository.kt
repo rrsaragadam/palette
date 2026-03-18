@@ -187,8 +187,6 @@ class SupabaseOutfitRepository(
             println("clothingItems=$clothingItems")
             println("outfitRow=$outfitRow")
 
-
-
             supabase
                 .from("outfits")
                 .insert(outfitRow)
