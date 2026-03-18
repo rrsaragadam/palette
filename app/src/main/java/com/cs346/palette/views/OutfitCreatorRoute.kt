@@ -60,10 +60,6 @@ fun OutfitCreatorRoute(
 
         editingOutfitId = null
         initialTags = emptyList()
-
-        navController.currentBackStackEntry
-            ?.savedStateHandle
-            ?.remove<UUID>("selected_palette_uuid")
     }
 
     LaunchedEffect(uuidString) {
