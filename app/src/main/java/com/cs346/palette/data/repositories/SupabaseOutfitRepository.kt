@@ -9,6 +9,8 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.util.UUID
+import com.cs346.palette.domain.ClothingItemCategory
+
 
 // DB keyword translation to local variables
 @Serializable
@@ -37,6 +39,12 @@ private data class OutfitItemRow(
     @SerialName("clothing_item_id")
     val clothingItemId: String,
     val metadata: Map<String, String> = emptyMap()
+)
+
+@Serializable
+private data class ClothingCategoryRow(
+    val id: String,
+    val category: String
 )
 
 class SupabaseOutfitRepository(
@@ -119,7 +127,7 @@ class SupabaseOutfitRepository(
     // Based on outfit fetch all associated clothing items
     override fun getClothingItems(outfitId: UUID): List<UUID> = runBlocking {
         try {
-            supabase
+            val clothingIds = supabase
                 .from("outfit_items")
                 .select {
                     filter {
@@ -128,7 +136,32 @@ class SupabaseOutfitRepository(
                 }
                 .decodeList<OutfitItemRow>()
                 .map { UUID.fromString(it.clothingItemId) }
-            // todo : Sam make this return in the correct order using post filtering and looking up the uuid in the clothing item table and then returning them based on category [hat, shirt, pants, shoes]
+
+            var hatId: UUID? = null
+            var shirtId: UUID? = null
+            var pantsId: UUID? = null
+            var shoesId: UUID? = null
+
+            for (clothingId in clothingIds) {
+                val clothingRow = supabase
+                    .from("clothing_items")
+                    .select {
+                        filter {
+                            eq("id", clothingId.toString())
+                        }
+                    }
+                    .decodeList<ClothingCategoryRow>()
+                    .firstOrNull()
+
+                when (clothingRow?.category?.uppercase()) {
+                    ClothingItemCategory.HAT.name -> hatId = clothingId
+                    ClothingItemCategory.SHIRT.name -> shirtId = clothingId
+                    ClothingItemCategory.PANTS.name -> pantsId = clothingId
+                    ClothingItemCategory.SHOES.name -> shoesId = clothingId
+                }
+            }
+
+            listOfNotNull(hatId, shirtId, pantsId, shoesId)
 
         } catch (e: Exception) {
             e.printStackTrace()
