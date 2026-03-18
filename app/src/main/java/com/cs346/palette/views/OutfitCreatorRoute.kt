@@ -88,6 +88,12 @@ fun OutfitCreatorRoute(
                     editingOutfitId = outfit.id
                     initialTags = outfit.tags
 
+                    outfit.paletteId?.let { existingPaletteId ->
+                        navController.currentBackStackEntry
+                            ?.savedStateHandle
+                            ?.set("selected_palette_uuid", existingPaletteId)
+                    }
+
                     val itemIds = outfitRepo.getClothingItems(outfitId)
 
 
