@@ -8,14 +8,11 @@ import com.cs346.palette.components.CarouselItem
 import com.cs346.palette.views.CreatorModal
 import com.cs346.palette.components.Screen
 import com.cs346.palette.components.rememberPagedItems
-import com.cs346.palette.components.rememberPagedItemsSuspend
-import com.cs346.palette.data.repositories.MockClothingItemRepository
-import com.cs346.palette.data.repositories.MockOutfitRepository
-import com.cs346.palette.data.repositories.MockPaletteRepository
-import com.cs346.palette.domain.ClothingItemCategory
-import com.cs346.palette.domain.ClothingItemRepository
 import com.cs346.palette.domain.OutfitRepository
+import com.cs346.palette.domain.ClothingItemRepository
 import com.cs346.palette.domain.PaletteRepository
+import com.cs346.palette.components.rememberPagedItemsSuspend
+import com.cs346.palette.domain.ClothingItemCategory
 import com.cs346.palette.domain.toCarouselItem
 import java.util.UUID
 import kotlinx.coroutines.launch
@@ -41,7 +38,6 @@ fun OutfitCreatorRoute(
     var bodySlotItemId by remember { mutableStateOf<UUID?>(null) }
     var lowerSlotItemId by remember { mutableStateOf<UUID?>(null) }
     var shoesSlotItemId by remember { mutableStateOf<UUID?>(null) }
-
     var editingOutfitId by remember { mutableStateOf<UUID?>(null) }
     var initialTags by remember { mutableStateOf<List<String>>(emptyList()) }
 
@@ -92,13 +88,14 @@ fun OutfitCreatorRoute(
                     editingOutfitId = outfit.id
                     initialTags = outfit.tags
 
-                    val ids = outfit.clothingItemIds
+                    val itemIds = outfitRepo.getClothingItems(outfitId)
 
-                    if (ids.size >= 4) {
-                        val headItem = clothingRepo.getClothingItem(ids[0])
-                        val bodyItem = clothingRepo.getClothingItem(ids[1])
-                        val lowerItem = clothingRepo.getClothingItem(ids[2])
-                        val shoesItem = clothingRepo.getClothingItem(ids[3])
+
+                    if (itemIds.size >= 4) {
+                        val headItem = clothingRepo.getClothingItem(itemIds[0])
+                        val bodyItem = clothingRepo.getClothingItem(itemIds[1])
+                        val lowerItem = clothingRepo.getClothingItem(itemIds[2])
+                        val shoesItem = clothingRepo.getClothingItem(itemIds[3])
 
                         headSlotItemId = headItem?.id
                         bodySlotItemId = bodyItem?.id
@@ -148,41 +145,53 @@ fun OutfitCreatorRoute(
                 val lowerId = lowerSlotItemId
                 val shoesId = shoesSlotItemId
 
-                val defaultPaletteId =
-                    palettesRepo.getRange(0, 1, null, null).firstOrNull()?.uuid
+                // todo: can be null as well no need for first palette always
+                val selectedPaletteId =
+                    navController.currentBackStackEntry
+                        ?.savedStateHandle
+                        ?.get<UUID>("selected_palette_uuid")
+                        ?: palettesRepo.getRange(0, 1, null, null).firstOrNull()?.uuid
 
                 if (
                     headId != null &&
                     bodyId != null &&
                     lowerId != null &&
                     shoesId != null &&
-                    defaultPaletteId != null
+                    selectedPaletteId != null
                 ) {
                     val clothingIds = listOf(headId, bodyId, lowerId, shoesId)
 
-                    if (editingOutfitId == null) {
-                        outfitRepo.createOutfit(
-                            clothingItems = clothingIds,
-                            paletteId = defaultPaletteId,
-                            tags = draft.tags
-                        )
-                    } else {
-                        outfitRepo.updateOutfit(
-                            id = editingOutfitId!!,
-                            clothingItems = clothingIds,
-                            paletteId = defaultPaletteId,
-                            tags = draft.tags
-                        )
-                    }
-
-                    resetCreatorSelections()
-
-                    navController.navigate(Screen.Outfits.route) {
-                        popUpTo(Screen.Outfits.route) {
-                            inclusive = false
+                    try {
+                        if (editingOutfitId == null) {
+                            outfitRepo.createOutfit(
+                                clothingItems = clothingIds,
+                                paletteId = selectedPaletteId,
+                                tags = draft.tags
+                            )
+                        } else {
+                            outfitRepo.updateOutfit(
+                                id = editingOutfitId!!,
+                                clothingItems = clothingIds,
+                                paletteId = selectedPaletteId,
+                                tags = draft.tags
+                            )
                         }
-                        launchSingleTop = true
+
+                        resetCreatorSelections()
+
+                        navController.navigate(Screen.Outfits.route) {
+                            popUpTo(Screen.Outfits.route) {
+                                inclusive = false
+                            }
+                            launchSingleTop = true
+                        }
+                    } catch (e: Exception) {
+                        println("=== OutfitCreatorRoute save FAILED ===")
+                        e.printStackTrace()
                     }
+                } else {
+                    println("=== OutfitCreatorRoute save blocked: missing slot item or palette ===")
+                    println("headId=$headId bodyId=$bodyId lowerId=$lowerId shoesId=$shoesId selectedPaletteId=$selectedPaletteId")
                 }
             }
         }
@@ -197,7 +206,7 @@ fun OutfitCreatorRoute(
         }
 
         val (items, loadMore) = rememberPagedItemsSuspend(4) { offset, size ->
-            clothingRepo.getRange(offset, size, null, true, category)
+            clothingRepo.getRange(offset, size, null, false, category)
         }
 
         CreatorModal(

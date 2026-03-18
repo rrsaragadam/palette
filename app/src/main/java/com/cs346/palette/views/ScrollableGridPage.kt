@@ -16,17 +16,18 @@ import androidx.navigation.NavHostController
 import com.cs346.palette.components.CarouselItem
 import com.cs346.palette.components.PaletteScrollableGrid
 import com.cs346.palette.components.rememberPagedItems
+import com.cs346.palette.components.rememberPagedItemsSuspend
 import java.util.UUID
 
 @Composable
 fun ScrollableGridPage(
     navController: NavHostController,
     title: String,
-    loadPage: (Int, Int) -> List<CarouselItem>,
+    loadPage: suspend (Int, Int) -> List<CarouselItem>,
     clickableOptionsFactory: (MutableState<List<CarouselItem>>) -> Map<String, (UUID) -> Unit>
 ) {
 
-    val (items, loadMore) = rememberPagedItems(12, loadPage)
+    val (items, loadMore) = rememberPagedItemsSuspend(12, loadPage)
 
     Column(
         modifier = Modifier.fillMaxSize(),

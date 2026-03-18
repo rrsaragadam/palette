@@ -22,29 +22,20 @@ import androidx.navigation.compose.rememberNavController
 import com.cs346.palette.views.*
 import com.cs346.palette.components.*
 import com.cs346.palette.data.repositories.MockPaletteRepository
-import com.cs346.palette.data.repositories.MockClothingItemRepository
-import com.cs346.palette.data.repositories.MockUserRepository
-import com.cs346.palette.domain.ClothingItemCategory
+import com.cs346.palette.domain.OutfitRepository
 import com.cs346.palette.domain.toCarouselItem
 import com.cs346.palette.domain.UserProfile
-import com.cs346.palette.domain.UserRepository
 // importing camera
 import com.cs346.palette.views.WardrobeCameraScreen
 
 // importing create page
-import com.cs346.palette.views.WardrobeCreatorScreen
 // For full workflow with camera
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
-import com.cs346.palette.data.repositories.MockOutfitRepository
 import com.cs346.palette.domain.toCarouselItems
 import java.util.UUID
 import androidx.compose.runtime.LaunchedEffect
@@ -56,7 +47,7 @@ import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
-import com.cs346.palette.BuildConfig
+import com.cs346.palette.data.repositories.SupabaseOutfitRepository
 import com.cs346.palette.data.repositories.SupabaseUserRepository
 import com.cs346.palette.data.repositories.DatabaseClothingItemRepository
 import com.cs346.palette.data.repositories.SupabasePaletteRepository
@@ -64,14 +55,10 @@ import com.cs346.palette.domain.ClothingItemRepository
 import io.github.jan.supabase.auth.status.SessionSource
 import io.github.jan.supabase.serializer.KotlinXSerializer
 import io.github.jan.supabase.storage.Storage
-import io.ktor.websocket.WebSocketDeflateExtension.Companion.install
-import kotlinx.coroutines.launch
-import kotlinx.serialization.modules.SerializersModule
-import kotlinx.serialization.serializer
 
 val supabase = createSupabaseClient(
-    supabaseUrl = "https://stpgnbjxsxglnrsmfdwb.supabase.co",
-    supabaseKey = "sb_publishable_gVr6dswSYZgFJYqCpqt4qg_zGPgBR0b"
+    supabaseUrl = BuildConfig.SUPABASE_URL,
+    supabaseKey = BuildConfig.SUPABASE_KEY
 ) {
     install(Postgrest)
     install(Storage)
@@ -96,7 +83,6 @@ fun MainApp() {
     val userRepo = remember { SupabaseUserRepository(supabase) }
     // A selected item in creator_page
     var creatorModalSlot by remember { mutableStateOf<OutfitSlot?>(null) }
-
 
     val appContext = LocalContext.current.applicationContext
 
@@ -169,8 +155,11 @@ fun MainApp() {
                 profileId = activeId
             )
         }
+
         val clothingRepo = remember { DatabaseClothingItemRepository(appContext, supabase) }
-        val outfitRepo = remember { MockOutfitRepository(clothingRepo, palettesRepo) };
+        val outfitRepo: OutfitRepository? = remember(currentUserProfile?.id) {
+            currentUserProfile?.id?.let { SupabaseOutfitRepository(supabase, it) }
+        }
 
         Scaffold(
             bottomBar = {
@@ -206,123 +195,122 @@ fun MainApp() {
                             )
                         }
 
+                }
+            }
+        }
+    ) { innerPadding ->
+        // This is where the actual pages are swapped
+        NavHost(
+            navController = navController,
+            startDestination = Screen.Login.route,
+            modifier = Modifier.padding(innerPadding)
+        ) {
+            composable(Screen.Login.route) {
+                LoginScreen(navController)
+            }
+            composable(Screen.Signup.route) {
+                SignupScreen(navController)
+            }
+            // screen routes are defined in components/screen.kt add more there
+            composable(Screen.Wardrobe.route) {
+                // Pass navController if you want buttons inside this page to work
+                Wardrobe(navController, clothingRepo)
+            }
+            composable(Screen.Outfits.route) {
+                if (outfitRepo != null) {
+                    Outfits(navController, outfitRepo, clothingRepo)
+                }
+            }
+            composable(Screen.Palettes.route) {
+                Palettes(navController, palettesRepo)
+            }
+
+            composable(Screen.Profile.route) {
+                val profile = viewedProfile ?: currentUserProfile
+                val repo = outfitRepo
+                val coroutineScope = rememberCoroutineScope()
+
+                if (profile != null && repo != null) {
+                    ProfileScreen(
+                        navController = navController,
+                        userProfile = profile,
+                        isOwnProfile = viewedProfile == null || viewedProfile?.id == currentUserProfile?.id,
+                        outfitRepo = repo,
+                        clothingItemRepo = clothingRepo,
+                        onLogout = {
+                            coroutineScope.launch {
+                                try {
+                                    supabase.auth.signOut()
+                                    currentUserProfile = null
+                                    navController.navigate(Screen.Login.route) {
+                                        popUpTo(0) { inclusive = true }
+                                    }
+                                } catch (e: Exception) {
+                                    println("Logout failed: ${e.message}")
+                                }
+                            }
+                        }
+                    )
+                } else {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
                     }
                 }
             }
-        ) { innerPadding ->
-            // This is where the actual pages are swapped
-            NavHost(
-                navController = navController,
-                startDestination = Screen.Login.route,
-                modifier = Modifier.padding(innerPadding)
-            ) {
-                composable(Screen.Login.route) {
-                    LoginScreen(navController)
-                }
-                composable(Screen.Signup.route) {
-                    SignupScreen(navController)
-                }
-                // screen routes are defined in components/screen.kt add more there
-                composable(Screen.Wardrobe.route) {
-                    // Pass navController if you want buttons inside this page to work
-                    Wardrobe(navController, clothingRepo)
-                }
-                composable(Screen.Outfits.route) {
-                    Outfits(navController, outfitRepo, clothingRepo)
-                }
-                composable(Screen.Palettes.route) {
-                    Palettes(navController, palettesRepo)
-                }
-                composable(Screen.Profile.route) {
-                    val profile = viewedProfile ?: currentUserProfile
+            composable(Screen.EditProfile.route) {
+                currentUserProfile?.let { profile ->
                     val coroutineScope = rememberCoroutineScope()
-                    if (profile != null) {
-                        ProfileScreen(
-                            navController = navController,
-                            userProfile = profile,
-                            isOwnProfile = viewedProfile == null || viewedProfile?.id == currentUserProfile?.id,
-                            outfitRepo = outfitRepo,
-                            clothingItemRepo = clothingRepo,
-                            onLogout = {
-                                coroutineScope.launch {
-                                    try {
-                                        supabase.auth.signOut()
-                                        currentUserProfile = null
-                                        navController.navigate(Screen.Login.route) {
-                                            popUpTo(0) { inclusive = true }
-                                        }
-                                    } catch (e: Exception) {
-                                        println("Logout failed: ${e.message}")
-                                    }
-                                }
-                            }
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator()
-                        }
-                    }
-                }
-                composable(Screen.EditProfile.route) {
-                    currentUserProfile?.let { profile ->
-                        val coroutineScope = rememberCoroutineScope()
-                        EditProfileScreen(
-                            navController = navController,
-                            userProfile = profile,
-                            onSave = { updatedProfile ->
-                                coroutineScope.launch {
-                                    val success = userRepo.setProfileData(
-                                        id = updatedProfile.id,
-                                        name = updatedProfile.name,
-                                        bio = updatedProfile.bio,
-                                        pfpUrl = updatedProfile.pfpUrl
-                                    )
-                                    if (success) {
-                                        currentUserProfile = updatedProfile
-                                    }
-                                }
-                            }
-                        )
-                    } ?: run {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            CircularProgressIndicator()
-                        }
-                    }
-                }
-                composable(Screen.SearchProfiles.route) {
-                    SearchProfilesScreen(
+                    EditProfileScreen(
                         navController = navController,
-                        userRepo = userRepo,
-                        currentUserId = currentUserProfile?.id ?: UUID.randomUUID(),
-                        onProfileClick = { profile ->
-                            viewedProfile = profile
-                            navController.navigate(Screen.Profile.route)
+                        userProfile = profile,
+                        onSave = { updatedProfile ->
+                            coroutineScope.launch {
+                                val success = userRepo.setProfileData(
+                                    id = updatedProfile.id,
+                                    name = updatedProfile.name,
+                                    bio = updatedProfile.bio,
+                                    pfpUrl = updatedProfile.pfpUrl
+                                )
+                                if (success) {
+                                    currentUserProfile = updatedProfile
+                                }
+                            }
                         }
                     )
+                } ?: run {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
                 }
-                composable(
-                    route = "${Screen.AddItem.route}?tempImagePath={tempImagePath}&uuid={uuid}",
-                    arguments = listOf(
-                        navArgument("tempImagePath") {
-                            type = NavType.StringType
-                            nullable = true
-                            defaultValue = ""
-                        },
-                        navArgument("uuid") {
-                            type = NavType.StringType
-                            nullable = true
-                            defaultValue = ""
-                        }
-                    )
-                ) { backStackEntry ->
-                    val tempImagePath = backStackEntry.arguments?.getString("tempImagePath") ?: ""
-                    val uuidString = backStackEntry.arguments?.getString("uuid") ?: ""
+            }
+            composable(Screen.SearchProfiles.route) {
+                SearchProfilesScreen(
+                    navController = navController,
+                    userRepo = userRepo,
+                    currentUserId = currentUserProfile?.id ?: UUID.randomUUID(),
+                    onProfileClick = { profile ->
+                        viewedProfile = profile
+                        navController.navigate(Screen.Profile.route)
+                    }
+                )
+            }
+            composable(
+                route = "${Screen.AddItem.route}?tempImagePath={tempImagePath}&uuid={uuid}",
+                arguments = listOf(
+                    navArgument("tempImagePath") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = ""
+                    },
+                    navArgument("uuid") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = ""
+                    }
+                )
+            ) { backStackEntry ->
+                val tempImagePath = backStackEntry.arguments?.getString("tempImagePath") ?: ""
+                val uuidString = backStackEntry.arguments?.getString("uuid") ?: ""
 
                     pictureColourPickerScreen(
                         navController = navController,
@@ -360,14 +348,22 @@ fun MainApp() {
                 ) { backStackEntry ->
                     val uuidString = backStackEntry.arguments?.getString("uuid").orEmpty()
 
-                    OutfitCreatorRoute(
-                        navController = navController,
-                        clothingRepo = clothingRepo,
-                        outfitRepo = outfitRepo,
-                        palettesRepo = palettesRepo,
-                        uuidString = uuidString
-                    )
+                    if (outfitRepo != null) {
+                        OutfitCreatorRoute(
+                            navController = navController,
+                            clothingRepo = clothingRepo,
+                            outfitRepo = outfitRepo,
+                            palettesRepo = palettesRepo,
+                            uuidString = uuidString
+                        )
+                    } else {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
+                    }
+
                 }
+            }
 
 
                 composable(
@@ -404,13 +400,8 @@ fun MainApp() {
                                 navController = navController,
                                 title = type,
                                 loadPage = { offset, size ->
-                                    val result = mutableStateOf<List<CarouselItem>>(emptyList())
-                                    scope.launch {
-                                        val items =
-                                            clothingRepo.getRange(offset, size, null, true, type)
-                                        result.value = items.toCarouselItems(context)
-                                    }
-                                    result.value
+                                    val items = clothingRepo.getRange(offset, size, null, false, type)
+                                    items.toCarouselItems(context)
                                 },
                                 clickableOptionsFactory = { items ->
                                     mapOf(
@@ -429,25 +420,13 @@ fun MainApp() {
                         }
 
                         "palette" -> {
-                            var paletteItems by remember {
-                                mutableStateOf<List<CarouselItem>>(
-                                    emptyList()
-                                )
-                            }
-
-                            LaunchedEffect(type) {
-                                paletteItems = palettesRepo
-                                    .getRange(0, 100, null, null)
-                                    .map { it.toCarouselItem(context) }
-                            }
-
                             ScrollableGridPage(
                                 navController = navController,
                                 title = if (type == "YOURS") "Your Palettes" else "Our Palettes",
                                 loadPage = { offset, size ->
-                                    val end = (offset + size).coerceAtMost(paletteItems.size)
-                                    if (offset >= paletteItems.size) emptyList()
-                                    else paletteItems.subList(offset, end)
+                                    palettesRepo
+                                        .getRange(offset, size, null, null)
+                                        .map { it.toCarouselItem(context) }
                                 },
                                 clickableOptionsFactory = { items ->
                                     mapOf(
@@ -456,13 +435,8 @@ fun MainApp() {
                                         },
                                         "Delete" to { uuid ->
                                             scope.launch {
-                                                val deleted = palettesRepo.deletePalette(uuid)
-                                                if (deleted) {
-                                                    paletteItems =
-                                                        paletteItems.filter { it.uuid != uuid }
-                                                    items.value =
-                                                        items.value.filter { it.uuid != uuid }
-                                                }
+                                                palettesRepo.deletePalette(uuid)
+                                                items.value = items.value.filter { it.uuid != uuid }
                                             }
                                         }
                                     )
@@ -476,15 +450,8 @@ fun MainApp() {
                                 title = "Your Outfits",
                                 loadPage = { offset, size ->
                                     outfitRepo
-                                        .getRange(offset, size)
-                                        .map {
-                                            scope.launch {
-                                                it.toCarouselItem(
-                                                    context,
-                                                    clothingRepo
-                                                )
-                                            } as CarouselItem
-                                        }
+                                        ?.getRange(offset, size)
+                                        ?.map { it.toCarouselItem(context, clothingRepo) }!!
                                 },
                                 clickableOptionsFactory = { items ->
                                     mapOf(
@@ -492,7 +459,7 @@ fun MainApp() {
                                             navController.navigate("${Screen.OutfitCreator.route}?uuid=$uuid")
                                         },
                                         "Delete" to { uuid ->
-                                            outfitRepo.deleteOutfit(uuid)
+                                            outfitRepo?.deleteOutfit(uuid)
                                             items.value = items.value.filter { it.uuid != uuid }
                                         }
                                     )
