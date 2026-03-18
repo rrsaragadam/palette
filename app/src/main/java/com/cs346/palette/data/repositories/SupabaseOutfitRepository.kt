@@ -17,7 +17,6 @@ private data class OutfitRow(
     @SerialName("profile_id")
     val profileId: String,
     @SerialName("palette_id")
-    val paletteId: String,
     val paletteId: String? = null,
     @SerialName("is_public")
     val isPublic: Boolean = false,

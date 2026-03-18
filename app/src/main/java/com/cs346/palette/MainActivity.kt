@@ -22,29 +22,20 @@ import androidx.navigation.compose.rememberNavController
 import com.cs346.palette.views.*
 import com.cs346.palette.components.*
 import com.cs346.palette.data.repositories.MockPaletteRepository
-import com.cs346.palette.data.repositories.MockClothingItemRepository
-import com.cs346.palette.data.repositories.MockUserRepository
 import com.cs346.palette.domain.OutfitRepository
 import com.cs346.palette.domain.toCarouselItem
 import com.cs346.palette.domain.UserProfile
-import com.cs346.palette.domain.UserRepository
 // importing camera
 import com.cs346.palette.views.WardrobeCameraScreen
 
 // importing create page
-import com.cs346.palette.views.WardrobeCreatorScreen
 // For full workflow with camera
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
-import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
-import com.cs346.palette.data.repositories.MockOutfitRepository
 import com.cs346.palette.domain.toCarouselItems
 import java.util.UUID
 import androidx.compose.runtime.LaunchedEffect
@@ -56,21 +47,10 @@ import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.SessionStatus
-import com.cs346.palette.BuildConfig
 import com.cs346.palette.data.repositories.SupabaseOutfitRepository
-
 import com.cs346.palette.data.repositories.SupabaseUserRepository
 import com.cs346.palette.data.repositories.DatabaseClothingItemRepository
-import com.cs346.palette.data.repositories.SupabaseOutfitRepository
-import com.cs346.palette.domain.ClothingItemRepository
-import io.github.jan.supabase.auth.status.SessionSource
-import io.github.jan.supabase.serializer.KotlinXSerializer
 import io.github.jan.supabase.storage.Storage
-import io.ktor.websocket.WebSocketDeflateExtension.Companion.install
-import kotlinx.coroutines.launch
-import kotlinx.serialization.modules.SerializersModule
-import kotlinx.serialization.serializer
-import kotlinx.coroutines.runBlocking
 
 val supabase = createSupabaseClient(
     supabaseUrl = BuildConfig.SUPABASE_URL,
@@ -343,12 +323,11 @@ fun MainApp() {
             ) { backStackEntry ->
                 val uuidString = backStackEntry.arguments?.getString("uuid").orEmpty()
 
-                val repo = outfitRepo
-                if (repo != null) {
+                if (outfitRepo != null) {
                     OutfitCreatorRoute(
                         navController = navController,
                         clothingRepo = clothingRepo,
-                        outfitRepo = repo,
+                        outfitRepo = outfitRepo,
                         palettesRepo = palettesRepo,
                         uuidString = uuidString
                     )
@@ -442,8 +421,8 @@ fun MainApp() {
                             title = "Your Outfits",
                             loadPage = { offset, size ->
                                 outfitRepo
-                                    .getRange(offset, size)
-                                    .map { it.toCarouselItem(context, clothingRepo) }
+                                    ?.getRange(offset, size)
+                                    ?.map { it.toCarouselItem(context, clothingRepo) }!!
                             },
                             clickableOptionsFactory = { items ->
                                 mapOf(
@@ -451,7 +430,7 @@ fun MainApp() {
                                         navController.navigate("${Screen.OutfitCreator.route}?uuid=$uuid")
                                     },
                                     "Delete" to { uuid ->
-                                        outfitRepo.deleteOutfit(uuid)
+                                        outfitRepo?.deleteOutfit(uuid)
                                         items.value = items.value.filter { it.uuid != uuid }
                                     }
                                 )
