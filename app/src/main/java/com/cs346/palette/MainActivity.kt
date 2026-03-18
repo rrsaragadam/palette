@@ -24,7 +24,7 @@ import com.cs346.palette.components.*
 import com.cs346.palette.data.repositories.MockPaletteRepository
 import com.cs346.palette.data.repositories.MockClothingItemRepository
 import com.cs346.palette.data.repositories.MockUserRepository
-import com.cs346.palette.domain.ClothingItemCategory
+import com.cs346.palette.domain.OutfitRepository
 import com.cs346.palette.domain.toCarouselItem
 import com.cs346.palette.domain.UserProfile
 import com.cs346.palette.domain.UserRepository
@@ -59,6 +59,7 @@ import io.github.jan.supabase.auth.status.SessionStatus
 import com.cs346.palette.BuildConfig
 import com.cs346.palette.data.repositories.SupabaseUserRepository
 import com.cs346.palette.data.repositories.DatabaseClothingItemRepository
+import com.cs346.palette.data.repositories.SupabaseOutfitRepository
 import com.cs346.palette.domain.ClothingItemRepository
 import io.github.jan.supabase.auth.status.SessionSource
 import io.github.jan.supabase.serializer.KotlinXSerializer
@@ -67,6 +68,7 @@ import io.ktor.websocket.WebSocketDeflateExtension.Companion.install
 import kotlinx.coroutines.launch
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.serializer
+import kotlinx.coroutines.runBlocking
 
 val supabase = createSupabaseClient(
     supabaseUrl = BuildConfig.SUPABASE_URL,
@@ -149,7 +151,10 @@ fun MainApp() {
     )
 
     val clothingRepo = remember { DatabaseClothingItemRepository(appContext, supabase) }
-    val outfitRepo = remember {MockOutfitRepository(clothingRepo, palettesRepo)};
+
+    val outfitRepo: OutfitRepository? = remember(currentUserProfile?.id) {
+        currentUserProfile?.id?.let { SupabaseOutfitRepository(supabase, it) }
+    }
 
     Scaffold(
         bottomBar = {
@@ -206,20 +211,25 @@ fun MainApp() {
                 Wardrobe(navController, clothingRepo)
             }
             composable(Screen.Outfits.route) {
-                Outfits(navController, outfitRepo, clothingRepo)
+                if (outfitRepo != null) {
+                    Outfits(navController, outfitRepo, clothingRepo)
+                }
             }
             composable(Screen.Palettes.route) {
                 Palettes(navController, palettesRepo)
             }
+
             composable(Screen.Profile.route) {
                 val profile = viewedProfile ?: currentUserProfile
+                val repo = outfitRepo
                 val coroutineScope = rememberCoroutineScope()
-                if (profile != null) {
+
+                if (profile != null && repo != null) {
                     ProfileScreen(
                         navController = navController,
                         userProfile = profile,
                         isOwnProfile = viewedProfile == null || viewedProfile?.id == currentUserProfile?.id,
-                        outfitRepo = outfitRepo,
+                        outfitRepo = repo,
                         clothingItemRepo = clothingRepo,
                         onLogout = {
                             coroutineScope.launch {
@@ -332,13 +342,20 @@ fun MainApp() {
             ) { backStackEntry ->
                 val uuidString = backStackEntry.arguments?.getString("uuid").orEmpty()
 
-                OutfitCreatorRoute(
-                    navController = navController,
-                    clothingRepo = clothingRepo,
-                    outfitRepo = outfitRepo,
-                    palettesRepo = palettesRepo,
-                    uuidString = uuidString
-                )
+                val repo = outfitRepo
+                if (repo != null) {
+                    OutfitCreatorRoute(
+                        navController = navController,
+                        clothingRepo = clothingRepo,
+                        outfitRepo = repo,
+                        palettesRepo = palettesRepo,
+                        uuidString = uuidString
+                    )
+                } else {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
             }
 
 
@@ -423,26 +440,31 @@ fun MainApp() {
                     }
 
                     "outfit" -> {
-                        ScrollableGridPage(
-                            navController = navController,
-                            title = "Your Outfits",
-                            loadPage = { offset, size ->
-                                outfitRepo
-                                    .getRange(offset, size)
-                                    .map { scope.launch { it.toCarouselItem(context, clothingRepo) } as CarouselItem }
-                            },
-                            clickableOptionsFactory = { items ->
-                                mapOf(
-                                    "Edit" to { uuid ->
-                                        navController.navigate("${Screen.OutfitCreator.route}?uuid=$uuid")
-                                    },
-                                    "Delete" to { uuid ->
-                                        outfitRepo.deleteOutfit(uuid)
-                                        items.value = items.value.filter { it.uuid != uuid }
+                        val repo = outfitRepo
+                        if (repo != null) {
+                            ScrollableGridPage(
+                                navController = navController,
+                                title = "Your Outfits",
+                                loadPage = { offset, size ->
+                                    runBlocking {
+                                        repo
+                                            .getRange(offset, size)
+                                            .map { it.toCarouselItem(context, clothingRepo) }
                                     }
-                                )
-                            }
-                        )
+                                },
+                                clickableOptionsFactory = { items ->
+                                    mapOf(
+                                        "Edit" to { uuid ->
+                                            navController.navigate("${Screen.OutfitCreator.route}?uuid=$uuid")
+                                        },
+                                        "Delete" to { uuid ->
+                                            repo.deleteOutfit(uuid)
+                                            items.value = items.value.filter { it.uuid != uuid }
+                                        }
+                                    )
+                                }
+                            )
+                        }
                     }
 
                     else -> {
