@@ -4,6 +4,9 @@ import com.cs346.palette.domain.Outfit
 import com.cs346.palette.domain.OutfitRepository
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -47,10 +50,127 @@ private data class ClothingCategoryRow(
     val category: String
 )
 
+private data class SeedOutfit(
+    val clothingItems: List<UUID>,
+    val paletteId: UUID,
+    val tags: List<String>,
+    val metadata: Map<String, String>
+)
+
 class SupabaseOutfitRepository(
     private val supabase: SupabaseClient,
     private val profileId: UUID
 ) : OutfitRepository {
+
+    init {
+        seedDatabaseIfNeeded()
+    }
+
+    private fun seedDatabaseIfNeeded() {
+
+        val seedOutfits = listOf(
+            SeedOutfit(
+                clothingItems = listOf(
+                    UUID.fromString("1b69367b-ff37-4250-9188-addd1dcf39f9"), // HAT
+                    UUID.fromString("254e509b-5df1-498c-8451-ba3fa9d2c9ac"), // SHIRT
+                    UUID.fromString("302a3f19-ad57-4449-aeb7-ef380fe37f78"), // PANTS
+                    UUID.fromString("231c9c57-3cd6-43ca-8758-3f1af3140772")  // SHOES
+                ),
+                paletteId = UUID.fromString("56052dea-c357-49f2-9a7a-78143e59c7ee"), // Red Black White
+                tags = listOf("Casual"),
+                metadata = mapOf(
+                    "name" to "Outfit 1",
+                    "occasion" to "Everyday"
+                )
+            ),
+            SeedOutfit(
+                clothingItems = listOf(
+                    UUID.fromString("1b69367b-ff37-4250-9188-addd1dcf39f9"), // HAT
+                    UUID.fromString("254e509b-5df1-498c-8451-ba3fa9d2c9ac"), // SHIRT
+                    UUID.fromString("302a3f19-ad57-4449-aeb7-ef380fe37f78"), // PANTS
+                    UUID.fromString("6a559b3c-4ce4-46c5-a61b-d6a3958580ac")  // SHOES
+                ),
+                paletteId = UUID.fromString("042ed2b8-fd96-4672-9feb-4607c7aeb056"), // White Black Red
+                tags = listOf("Formal"),
+                metadata = mapOf(
+                    "name" to "Outfit 2",
+                    "occasion" to "Formal"
+                )
+            ),
+            SeedOutfit(
+                clothingItems = listOf(
+                    UUID.fromString("1b69367b-ff37-4250-9188-addd1dcf39f9"), // HAT
+                    UUID.fromString("254e509b-5df1-498c-8451-ba3fa9d2c9ac"), // SHIRT
+                    UUID.fromString("682612ba-4444-4919-a241-003938632c12"), // PANTS
+                    UUID.fromString("6a559b3c-4ce4-46c5-a61b-d6a3958580ac")  // SHOES
+                ),
+                paletteId = UUID.fromString("a3fbece9-aa58-42c9-8276-5737b2811799"), // Blue White Black
+                tags = listOf("Date"),
+                metadata = mapOf(
+                    "name" to "Outfit 3",
+                    "occasion" to "Outdoor"
+                )
+            ),
+            SeedOutfit(
+                clothingItems = listOf(
+                    UUID.fromString("1b69367b-ff37-4250-9188-addd1dcf39f9"), // HAT
+                    UUID.fromString("254e509b-5df1-498c-8451-ba3fa9d2c9ac"), // SHIRT
+                    UUID.fromString("42b243eb-0b69-42a3-9835-dd6d6d57ee8b"), // PANTS
+                    UUID.fromString("6a559b3c-4ce4-46c5-a61b-d6a3958580ac")  // SHOES
+                ),
+                paletteId = UUID.fromString("c236c715-7193-41ff-8ebf-0f99a87ccee9"), // Green Black Yellow
+                tags = listOf("Gym"),
+                metadata = mapOf(
+                    "name" to "Outfit 4",
+                    "occasion" to "Street"
+                )
+            ),
+            SeedOutfit(
+                clothingItems = listOf(
+                    UUID.fromString("1b69367b-ff37-4250-9188-addd1dcf39f9"), // HAT
+                    UUID.fromString("254e509b-5df1-498c-8451-ba3fa9d2c9ac"), // SHIRT
+                    UUID.fromString("302a3f19-ad57-4449-aeb7-ef380fe37f78"), // PANTS
+                    UUID.fromString("6a559b3c-4ce4-46c5-a61b-d6a3958580ac")  // SHOES
+                ),
+                paletteId = UUID.fromString("0263692e-f5c8-40a8-a9b5-bd86e14d500a"), // Warm
+                tags = listOf("Casual", "Date"),
+                metadata = mapOf(
+                    "name" to "Outfit 5",
+                    "occasion" to "Everyday"
+                )
+            )
+        )
+
+        val fillDatabase = true
+
+        if (!fillDatabase) return
+
+        CoroutineScope(Dispatchers.IO).launch {
+            seedOutfits.forEachIndexed { index, seed ->
+                try {
+                    println("Adding seed outfit $index")
+
+                    val outfitId = createOutfit(
+                        clothingItems = seed.clothingItems,
+                        paletteId = seed.paletteId,
+                        tags = seed.tags
+                    )
+
+                    setOutfitMeta(
+                        id = outfitId,
+                        metadata = seed.metadata
+                    )
+
+                    println("Seeded outfit $index")
+                } catch (e: Exception) {
+                    println("Failed to seed outfit $index")
+                    e.printStackTrace()
+                }
+            }
+
+            println("Done seeding outfits")
+        }
+    }
 
     override fun getRange(
         start: Int,

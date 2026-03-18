@@ -195,122 +195,122 @@ fun MainApp() {
                             )
                         }
 
-                }
-            }
-        }
-    ) { innerPadding ->
-        // This is where the actual pages are swapped
-        NavHost(
-            navController = navController,
-            startDestination = Screen.Login.route,
-            modifier = Modifier.padding(innerPadding)
-        ) {
-            composable(Screen.Login.route) {
-                LoginScreen(navController)
-            }
-            composable(Screen.Signup.route) {
-                SignupScreen(navController)
-            }
-            // screen routes are defined in components/screen.kt add more there
-            composable(Screen.Wardrobe.route) {
-                // Pass navController if you want buttons inside this page to work
-                Wardrobe(navController, clothingRepo)
-            }
-            composable(Screen.Outfits.route) {
-                if (outfitRepo != null) {
-                    Outfits(navController, outfitRepo, clothingRepo)
-                }
-            }
-            composable(Screen.Palettes.route) {
-                Palettes(navController, palettesRepo)
-            }
-
-            composable(Screen.Profile.route) {
-                val profile = viewedProfile ?: currentUserProfile
-                val repo = outfitRepo
-                val coroutineScope = rememberCoroutineScope()
-
-                if (profile != null && repo != null) {
-                    ProfileScreen(
-                        navController = navController,
-                        userProfile = profile,
-                        isOwnProfile = viewedProfile == null || viewedProfile?.id == currentUserProfile?.id,
-                        outfitRepo = repo,
-                        clothingItemRepo = clothingRepo,
-                        onLogout = {
-                            coroutineScope.launch {
-                                try {
-                                    supabase.auth.signOut()
-                                    currentUserProfile = null
-                                    navController.navigate(Screen.Login.route) {
-                                        popUpTo(0) { inclusive = true }
-                                    }
-                                } catch (e: Exception) {
-                                    println("Logout failed: ${e.message}")
-                                }
-                            }
-                        }
-                    )
-                } else {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
                     }
                 }
             }
-            composable(Screen.EditProfile.route) {
-                currentUserProfile?.let { profile ->
+        ) { innerPadding ->
+            // This is where the actual pages are swapped
+            NavHost(
+                navController = navController,
+                startDestination = Screen.Login.route,
+                modifier = Modifier.padding(innerPadding)
+            ) {
+                composable(Screen.Login.route) {
+                    LoginScreen(navController)
+                }
+                composable(Screen.Signup.route) {
+                    SignupScreen(navController)
+                }
+                // screen routes are defined in components/screen.kt add more there
+                composable(Screen.Wardrobe.route) {
+                    // Pass navController if you want buttons inside this page to work
+                    Wardrobe(navController, clothingRepo)
+                }
+                composable(Screen.Outfits.route) {
+                    if (outfitRepo != null) {
+                        Outfits(navController, outfitRepo, clothingRepo)
+                    }
+                }
+                composable(Screen.Palettes.route) {
+                    Palettes(navController, palettesRepo)
+                }
+
+                composable(Screen.Profile.route) {
+                    val profile = viewedProfile ?: currentUserProfile
+                    val repo = outfitRepo
                     val coroutineScope = rememberCoroutineScope()
-                    EditProfileScreen(
-                        navController = navController,
-                        userProfile = profile,
-                        onSave = { updatedProfile ->
-                            coroutineScope.launch {
-                                val success = userRepo.setProfileData(
-                                    id = updatedProfile.id,
-                                    name = updatedProfile.name,
-                                    bio = updatedProfile.bio,
-                                    pfpUrl = updatedProfile.pfpUrl
-                                )
-                                if (success) {
-                                    currentUserProfile = updatedProfile
+
+                    if (profile != null && repo != null) {
+                        ProfileScreen(
+                            navController = navController,
+                            userProfile = profile,
+                            isOwnProfile = viewedProfile == null || viewedProfile?.id == currentUserProfile?.id,
+                            outfitRepo = repo,
+                            clothingItemRepo = clothingRepo,
+                            onLogout = {
+                                coroutineScope.launch {
+                                    try {
+                                        supabase.auth.signOut()
+                                        currentUserProfile = null
+                                        navController.navigate(Screen.Login.route) {
+                                            popUpTo(0) { inclusive = true }
+                                        }
+                                    } catch (e: Exception) {
+                                        println("Logout failed: ${e.message}")
+                                    }
                                 }
                             }
+                        )
+                    } else {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
                         }
-                    )
-                } ?: run {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
                     }
                 }
-            }
-            composable(Screen.SearchProfiles.route) {
-                SearchProfilesScreen(
-                    navController = navController,
-                    userRepo = userRepo,
-                    currentUserId = currentUserProfile?.id ?: UUID.randomUUID(),
-                    onProfileClick = { profile ->
-                        viewedProfile = profile
-                        navController.navigate(Screen.Profile.route)
+                composable(Screen.EditProfile.route) {
+                    currentUserProfile?.let { profile ->
+                        val coroutineScope = rememberCoroutineScope()
+                        EditProfileScreen(
+                            navController = navController,
+                            userProfile = profile,
+                            onSave = { updatedProfile ->
+                                coroutineScope.launch {
+                                    val success = userRepo.setProfileData(
+                                        id = updatedProfile.id,
+                                        name = updatedProfile.name,
+                                        bio = updatedProfile.bio,
+                                        pfpUrl = updatedProfile.pfpUrl
+                                    )
+                                    if (success) {
+                                        currentUserProfile = updatedProfile
+                                    }
+                                }
+                            }
+                        )
+                    } ?: run {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator()
+                        }
                     }
-                )
-            }
-            composable(
-                route = "${Screen.AddItem.route}?tempImagePath={tempImagePath}&uuid={uuid}",
-                arguments = listOf(
-                    navArgument("tempImagePath") {
-                        type = NavType.StringType
-                        nullable = true
-                        defaultValue = ""
-                    },
-                    navArgument("uuid") {
-                        type = NavType.StringType
-                        nullable = true
-                        defaultValue = ""
-                    }
-                )
-            ) { backStackEntry ->
-                val tempImagePath = backStackEntry.arguments?.getString("tempImagePath") ?: ""
-                val uuidString = backStackEntry.arguments?.getString("uuid") ?: ""
+                }
+                composable(Screen.SearchProfiles.route) {
+                    SearchProfilesScreen(
+                        navController = navController,
+                        userRepo = userRepo,
+                        currentUserId = currentUserProfile?.id ?: UUID.randomUUID(),
+                        onProfileClick = { profile ->
+                            viewedProfile = profile
+                            navController.navigate(Screen.Profile.route)
+                        }
+                    )
+                }
+                composable(
+                    route = "${Screen.AddItem.route}?tempImagePath={tempImagePath}&uuid={uuid}",
+                    arguments = listOf(
+                        navArgument("tempImagePath") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = ""
+                        },
+                        navArgument("uuid") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = ""
+                        }
+                    )
+                ) { backStackEntry ->
+                    val tempImagePath = backStackEntry.arguments?.getString("tempImagePath") ?: ""
+                    val uuidString = backStackEntry.arguments?.getString("uuid") ?: ""
 
                     pictureColourPickerScreen(
                         navController = navController,
