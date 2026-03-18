@@ -61,9 +61,9 @@ fun OutfitCreatorRoute(
 
     val scope = rememberCoroutineScope()
 
-    fun resetCreatorSelections() {
-        creatorModalSlot = null
-
+    fun clearClothingSlots() {
+        // Only clear the four clothing slots.
+        // Do NOT wipe editingOutfitId / tags / route init state.
         headSlotImage = null
         bodySlotImage = null
         lowerSlotImage = null
@@ -73,6 +73,12 @@ fun OutfitCreatorRoute(
         bodySlotItemIdString = null
         lowerSlotItemIdString = null
         shoesSlotItemIdString = null
+    }
+
+    fun resetCreatorSelections() {
+        creatorModalSlot = null
+
+        clearClothingSlots()
 
         editingOutfitIdString = null
         initialTags = emptyList()
@@ -146,13 +152,28 @@ fun OutfitCreatorRoute(
 
         val itemIds = outfitRepo.getClothingItems(outfitId)
 
-        if (itemIds.size >= 4) {
-            headSlotItemIdString = itemIds[0].toString()
-            bodySlotItemIdString = itemIds[1].toString()
-            lowerSlotItemIdString = itemIds[2].toString()
-            shoesSlotItemIdString = itemIds[3].toString()
-        } else {
-            resetCreatorSelections()
+        // Clear old slot state first so stale IDs from a previous outfit
+        // do not remain visible if this outfit is missing one piece.
+        clearClothingSlots()
+
+        itemIds.forEach { clothingId ->
+            val clothingItem = clothingRepo.getClothingItem(clothingId) ?: return@forEach
+            val category = clothingItem.metadata["category"]?.uppercase()
+
+            when (category) {
+                ClothingItemCategory.HAT.name -> {
+                    headSlotItemIdString = clothingId.toString()
+                }
+                ClothingItemCategory.SHIRT.name -> {
+                    bodySlotItemIdString = clothingId.toString()
+                }
+                ClothingItemCategory.PANTS.name -> {
+                    lowerSlotItemIdString = clothingId.toString()
+                }
+                ClothingItemCategory.SHOES.name -> {
+                    shoesSlotItemIdString = clothingId.toString()
+                }
+            }
         }
     }
 
