@@ -141,7 +141,7 @@ class SupabaseOutfitRepository(
             )
         )
 
-        val fillDatabase = true
+        val fillDatabase = false
 
         if (!fillDatabase) return
 

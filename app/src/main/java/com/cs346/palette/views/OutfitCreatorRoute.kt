@@ -108,7 +108,7 @@ fun OutfitCreatorRoute(
         hasInitializedRoute = true
 
         if (uuidString.isBlank()) {
-            // if uuidstring is empty, its on create mode
+            // if uuidstring is e
             // do NOT reset here, because returning from palette selector
             // would wipe current user selections
             return@LaunchedEffect
