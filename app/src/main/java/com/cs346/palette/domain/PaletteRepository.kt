@@ -15,7 +15,7 @@ interface PaletteRepository {
      * @param sortBy Optional field name to sort by.
      * @param filterBy Optional paletteObject to filter by.
      */
-    fun getRange(
+     suspend fun getRange(
         start: Int,
         size: Int,
         sortBy: String? = null,
@@ -25,27 +25,27 @@ interface PaletteRepository {
     /**
      * Retrieves a specific palette by its UUID.
      */
-    fun getPalette(uuid: UUID): Palette?
+    suspend fun getPalette(uuid: UUID): Palette?
 
-    fun deletePalette(uuid: UUID): Boolean
+    suspend fun deletePalette(uuid: UUID): Boolean
 
     /**
      * Retrieves the colors of a specific palette by its UUID.
      */
-    fun getColors(uuid: UUID): PaletteColors?
+    suspend fun getColors(uuid: UUID): PaletteColors?
 
     /**
      * Updates the colors of an existing palette.
      */
-    fun setColors(uuid: UUID, colors: PaletteColors)
+    suspend fun setColors(uuid: UUID, colors: PaletteColors)
 
     /**
      * Creates a new palette and returns its UUID.
      */
-    fun createPalette(paletteObject: PaletteColors): UUID
+    suspend fun createPalette(paletteObject: PaletteColors): UUID
 
     /**
      * Updates the metadata for an existing palette.
      */
-    fun setPaletteMeta(uuid: UUID, metadata: Map<String, String>)
+    suspend fun setPaletteMeta(uuid: UUID, metadata: Map<String, String>)
 }

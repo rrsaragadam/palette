@@ -15,6 +15,7 @@ import com.cs346.palette.components.rememberPagedItemsSuspend
 import com.cs346.palette.domain.ClothingItemCategory
 import com.cs346.palette.domain.toCarouselItem
 import java.util.UUID
+import kotlinx.coroutines.launch
 
 @Composable
 fun OutfitCreatorRoute(
@@ -38,10 +39,11 @@ fun OutfitCreatorRoute(
     var lowerSlotItemId by remember { mutableStateOf<UUID?>(null) }
     var shoesSlotItemId by remember { mutableStateOf<UUID?>(null) }
     var editingOutfitId by remember { mutableStateOf<UUID?>(null) }
-
     var initialTags by remember { mutableStateOf<List<String>>(emptyList()) }
 
     val availableTags = listOf("Casual", "Formal", "Work", "Date", "Gym")
+
+    val scope = rememberCoroutineScope()
 
     fun resetCreatorSelections() {
         creatorModalSlot = null
@@ -137,58 +139,60 @@ fun OutfitCreatorRoute(
             navController.navigate(Screen.PaletteSelector.route)
         },
         onSave = { draft ->
-            val headId = headSlotItemId
-            val bodyId = bodySlotItemId
-            val lowerId = lowerSlotItemId
-            val shoesId = shoesSlotItemId
+            scope.launch {
+                val headId = headSlotItemId
+                val bodyId = bodySlotItemId
+                val lowerId = lowerSlotItemId
+                val shoesId = shoesSlotItemId
 
-            // todo: can be null as well no need for first palette always
-            val selectedPaletteId =
-                navController.currentBackStackEntry
-                    ?.savedStateHandle
-                    ?.get<UUID>("selected_palette_uuid")
-                    ?: palettesRepo.getRange(0, 1, null, null).firstOrNull()?.uuid
+                // todo: can be null as well no need for first palette always
+                val selectedPaletteId =
+                    navController.currentBackStackEntry
+                        ?.savedStateHandle
+                        ?.get<UUID>("selected_palette_uuid")
+                        ?: palettesRepo.getRange(0, 1, null, null).firstOrNull()?.uuid
 
-            if (
-                headId != null &&
-                bodyId != null &&
-                lowerId != null &&
-                shoesId != null &&
-                selectedPaletteId != null
-            ) {
-                val clothingIds = listOf(headId, bodyId, lowerId, shoesId)
+                if (
+                    headId != null &&
+                    bodyId != null &&
+                    lowerId != null &&
+                    shoesId != null &&
+                    selectedPaletteId != null
+                ) {
+                    val clothingIds = listOf(headId, bodyId, lowerId, shoesId)
 
-                try {
-                    if (editingOutfitId == null) {
-                        outfitRepo.createOutfit(
-                            clothingItems = clothingIds,
-                            paletteId = selectedPaletteId,
-                            tags = draft.tags
-                        )
-                    } else {
-                        outfitRepo.updateOutfit(
-                            id = editingOutfitId!!,
-                            clothingItems = clothingIds,
-                            paletteId = selectedPaletteId,
-                            tags = draft.tags
-                        )
-                    }
-
-                    resetCreatorSelections()
-
-                    navController.navigate(Screen.Outfits.route) {
-                        popUpTo(Screen.Outfits.route) {
-                            inclusive = false
+                    try {
+                        if (editingOutfitId == null) {
+                            outfitRepo.createOutfit(
+                                clothingItems = clothingIds,
+                                paletteId = selectedPaletteId,
+                                tags = draft.tags
+                            )
+                        } else {
+                            outfitRepo.updateOutfit(
+                                id = editingOutfitId!!,
+                                clothingItems = clothingIds,
+                                paletteId = selectedPaletteId,
+                                tags = draft.tags
+                            )
                         }
-                        launchSingleTop = true
+
+                        resetCreatorSelections()
+
+                        navController.navigate(Screen.Outfits.route) {
+                            popUpTo(Screen.Outfits.route) {
+                                inclusive = false
+                            }
+                            launchSingleTop = true
+                        }
+                    } catch (e: Exception) {
+                        println("=== OutfitCreatorRoute save FAILED ===")
+                        e.printStackTrace()
                     }
-                } catch (e: Exception) {
-                    println("=== OutfitCreatorRoute save FAILED ===")
-                    e.printStackTrace()
+                } else {
+                    println("=== OutfitCreatorRoute save blocked: missing slot item or palette ===")
+                    println("headId=$headId bodyId=$bodyId lowerId=$lowerId shoesId=$shoesId selectedPaletteId=$selectedPaletteId")
                 }
-            } else {
-                println("=== OutfitCreatorRoute save blocked: missing slot item or palette ===")
-                println("headId=$headId bodyId=$bodyId lowerId=$lowerId shoesId=$shoesId selectedPaletteId=$selectedPaletteId")
             }
         }
     )

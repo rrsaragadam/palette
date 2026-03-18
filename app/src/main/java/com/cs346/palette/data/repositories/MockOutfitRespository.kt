@@ -22,29 +22,33 @@ class MockOutfitRepository(
             val shoes = clothingRepo.getRange(0, 100, null, true, ClothingItemCategory.SHOES.name)
             val palettes = paletteRepo.getRange(0, 100, null, null)
 
-            val random = kotlin.random.Random
-            val outfitCount = 16
+            if (
+                hats.isEmpty() ||
+                shirts.isEmpty() ||
+                pants.isEmpty() ||
+                shoes.isEmpty() ||
+                palettes.isEmpty()
+            ) {
+                return@launch
+            }
 
-            repeat(outfitCount) { i ->
-                if (hats.isEmpty() || shirts.isEmpty() || pants.isEmpty() || shoes.isEmpty()) return@repeat
-
-                val clothingIds = listOf(
-                    hats.random().id,
-                    shirts.random().id,
-                    pants.random().id,
-                    shoes.random().id
-                )
-                val palette = palettes[random.nextInt(palettes.size)]
-
+            repeat(16) { i ->
                 outfits.add(
                     Outfit(
                         id = UUID.randomUUID(),
-                        clothingItemIds = clothingIds,
-                        paletteId = palette.uuid,
-                        tags = listOf(listOf("Casual", "Formal", "Work", "Date", "Gym")[random.nextInt(5)]),
+                        clothingItemIds = listOf(
+                            hats.random().id,
+                            shirts.random().id,
+                            pants.random().id,
+                            shoes.random().id
+                        ),
+                        paletteId = palettes.random().uuid,
+                        tags = listOf(
+                            listOf("Casual", "Formal", "Work", "Date", "Gym").random()
+                        ),
                         metadata = mapOf(
                             "name" to "Outfit ${i + 1}",
-                            "occasion" to listOf("Everyday", "Outdoor", "Street", "Formal")[random.nextInt(4)]
+                            "occasion" to listOf("Everyday", "Outdoor", "Street", "Formal").random()
                         )
                     )
                 )

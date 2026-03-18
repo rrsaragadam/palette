@@ -17,20 +17,22 @@ import com.cs346.palette.components.Screen
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
 import com.cs346.palette.components.rememberPagedItems
+import com.cs346.palette.components.rememberPagedItemsSuspend
 import com.cs346.palette.domain.toCarouselItem
 import java.util.UUID
 import com.cs346.palette.domain.PaletteRepository
 
 @Composable
-fun PaletteSelectorScreen(navController: NavHostController, palettesRepo: PaletteRepository) {
+fun PaletteSelectorScreen(
+    navController: NavHostController,
+    palettesRepo: PaletteRepository
+) {
     // TODO later: load/filter by current working palette
-
-    var selectedUuid by remember { mutableStateOf<UUID>(UUID.randomUUID()) }
 
     val context = LocalContext.current
 
     // todo : these are the same right now but we will need to add some brains
-    val (yourPalettes, loadMoreYourPalettes) = rememberPagedItems(4) { offset, size ->
+    val (yourPalettes, loadMoreYourPalettes) = rememberPagedItemsSuspend(4) { offset, size ->
         palettesRepo
             .getRange(offset, size, null, null)
             .map { it.toCarouselItem(context) }

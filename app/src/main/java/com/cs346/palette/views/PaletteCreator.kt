@@ -21,6 +21,7 @@ import com.cs346.palette.components.AddPageTemplate
 import com.cs346.palette.domain.PaletteColors
 import com.cs346.palette.domain.PaletteRepository
 import java.util.UUID
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -30,38 +31,27 @@ fun PaletteCreatorPage(
     uuid: String?
     ) {
 
+    // In order to run suspend functions...
+    val scope = rememberCoroutineScope()
+
     // EDITING?
-    var editingPalette by remember { mutableStateOf(false) }
-    var paletteUUID by remember { mutableStateOf(UUID.randomUUID()) }
-
-    if (uuid != "") {
-        editingPalette = true
-        paletteUUID = UUID.fromString(uuid)
-    }
-
-    // NAME SETUP
-    var paletteName by remember {
-        mutableStateOf(
-            if (editingPalette) {
-                palettesRepo.getPalette(paletteUUID)?.metadata["name"].toString()
-            } else {
-                ""
+    val editingPalette = !uuid.isNullOrBlank()
+    val paletteUUID = remember(uuid) {
+        if (!uuid.isNullOrBlank()) {
+            try {
+                UUID.fromString(uuid)
+            } catch (_: IllegalArgumentException) {
+                null
             }
-        )
+        } else {
+            null
+        }
     }
 
-    // FAVOURITE SETUP
-    var paletteFavorite by remember {
-        mutableStateOf(
-            if (editingPalette) {
-                palettesRepo.getPalette(paletteUUID)?.metadata["favorite"].toString()
-            } else {
-                ""
-            }
-        )
-    }
+    var paletteName by remember { mutableStateOf("") }
+    var paletteFavorite by remember { mutableStateOf("false") }
 
-    // BOX SETUP
+    // CARD SETUP
     val cardCount = 5 // to set the number of cards
     val labels = listOf(
         "Primary Colour",
@@ -72,22 +62,29 @@ fun PaletteCreatorPage(
     ) // to set the labels for each card, must match the # of boxes in boxCount
 
     // so we can recompose the colour of the card
-    var colourCards by remember {
-        mutableStateOf(
-            if (editingPalette) {
-                val colors = palettesRepo.getColors(paletteUUID)
+    var colourCards by remember { mutableStateOf(List<Color?>(cardCount) { null }) }
 
-                listOf(
-                    Color(colors?.primary?.getOrNull(0)?.toInt() ?: Color.White.toArgb()),
-                    Color(colors?.primary?.getOrNull(1)?.toInt() ?: Color.White.toArgb()),
-                    Color(colors?.secondary?.getOrNull(0)?.toInt() ?: Color.White.toArgb()),
-                    Color(colors?.secondary?.getOrNull(1)?.toInt() ?: Color.White.toArgb()),
-                    Color(colors?.secondary?.getOrNull(2)?.toInt() ?: Color.White.toArgb())
-                )
-            } else {
-                List(cardCount) { Color.White }
-            }
-        )
+    // running our suspend functions
+    LaunchedEffect(uuid) {
+        if (editingPalette && paletteUUID != null) {
+            val palette = palettesRepo.getPalette(paletteUUID)
+            val colors = palettesRepo.getColors(paletteUUID)
+
+            paletteName = palette?.metadata?.get("name") ?: ""
+            paletteFavorite = palette?.metadata?.get("favorite") ?: "false"
+
+            colourCards = listOf(
+                colors?.primary?.getOrNull(0)?.toInt()?.let { Color(it) },
+                colors?.primary?.getOrNull(1)?.toInt()?.let { Color(it) },
+                colors?.secondary?.getOrNull(0)?.toInt()?.let { Color(it) },
+                colors?.secondary?.getOrNull(1)?.toInt()?.let { Color(it) },
+                colors?.secondary?.getOrNull(2)?.toInt()?.let { Color(it) }
+            )
+        } else {
+            paletteName = ""
+            paletteFavorite = "false"
+            colourCards = List(cardCount) { null }
+        }
     }
 
     // COLOUR PICKER SETUP
@@ -99,7 +96,9 @@ fun PaletteCreatorPage(
     fun openColourPicker(cardNumber: Int) {
         activeCard = cardNumber // which card is selected?
         showColourPicker = true // reveal the modal
-        controller.selectByColor(colourCards[cardNumber], fromUser = false)
+        colourCards[cardNumber]?.let {
+            controller.selectByColor(it, fromUser = false)
+        }
     }
 
     var attemptedSave by remember { mutableStateOf(false) } // checks for save (only displays error message on attempt)
@@ -114,20 +113,41 @@ fun PaletteCreatorPage(
             if (!isNameValid) return@AddPageTemplate // stay on add page if name not valid
 
             val paletteColors = PaletteColors(
-                primary = listOf(colourCards[0].toArgb().toLong(),colourCards[1].toArgb().toLong()),
-                secondary = listOf(colourCards[2].toArgb().toLong(),colourCards[3].toArgb().toLong(),colourCards[4].toArgb().toLong())
+                primary = listOfNotNull(
+                    colourCards[0]?.toArgb()?.toLong(),
+                    colourCards[1]?.toArgb()?.toLong()
+                ),
+                secondary = listOfNotNull(
+                    colourCards[2]?.toArgb()?.toLong(),
+                    colourCards[3]?.toArgb()?.toLong(),
+                    colourCards[4]?.toArgb()?.toLong()
+                )
             )
 
-            if (editingPalette) {
-                palettesRepo.setColors(paletteUUID, paletteColors)
-                palettesRepo.setPaletteMeta(paletteUUID, mapOf("name" to paletteName, "favorite" to paletteFavorite)) // use uuid to set meta
+            scope.launch {
+                if (editingPalette && paletteUUID != null) { // if currently editing an EXISTING palette...
+                    palettesRepo.setColors(paletteUUID, paletteColors)
+                    palettesRepo.setPaletteMeta(
+                        paletteUUID,
+                        mapOf(
+                            "name" to paletteName,
+                            "favorite" to paletteFavorite
+                        )
+                    )
+                } else {
+                    val newPaletteUUID = palettesRepo.createPalette(paletteColors)
+                    palettesRepo.setPaletteMeta(
+                        newPaletteUUID,
+                        mapOf(
+                            "name" to paletteName,
+                            "favorite" to "false"
+                        )
+                    )
+                }
 
-            } else {
-                paletteUUID = palettesRepo.createPalette(paletteColors) // create the Palette and store uuid
-                palettesRepo.setPaletteMeta(paletteUUID, mapOf("name" to paletteName, "favorite" to "false")) // use uuid to set meta
+                navController.navigate(Screen.Palettes.route)
+
             }
-
-            navController.navigate(Screen.Palettes.route)
 
                  },
         saveText = "Save Palette",
@@ -233,7 +253,7 @@ fun PaletteCreatorPage(
 @Composable
 fun ColourCard( // for storing the colour picker's selected values
     label: String, // primary or secondary?
-    color: Color, // what colour fills this box
+    color: Color?, // what colour fills this box
     onClick: () -> Unit, // passing a lambda... what will happen on a box click?
     modifier: Modifier = Modifier
 ) {
@@ -244,13 +264,14 @@ fun ColourCard( // for storing the colour picker's selected values
         return if (background.luminance() < 0.5f) Color.White else Color.Black
     }
 
-    val hex = "#${color.value.toString().takeLast(6).uppercase()}" // for displaying hex value
+    val displayColor = color ?: Color.White
+    val hex = "#${color?.value.toString().takeLast(6).uppercase()}" // for displaying hex value
     val shape = RoundedCornerShape(16.dp)
-    val textColor = getTextColour(color)
+    val textColor = getTextColour(displayColor)
 
     Box(
         modifier = modifier
-            .background(color, shape)
+            .background(displayColor, shape)
             .border(1.5.dp, Color.Black.copy(alpha = 0.15f), shape)
             .clickable { onClick() } // insert the ability to transition to the modal
             .padding(12.dp)

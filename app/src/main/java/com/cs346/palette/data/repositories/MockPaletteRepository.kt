@@ -100,7 +100,7 @@ class MockPaletteRepository : PaletteRepository {
     }
 
 
-    override fun getRange(
+    override suspend fun getRange(
         start: Int,
         size: Int,
         sortBy: String?,
@@ -125,15 +125,15 @@ class MockPaletteRepository : PaletteRepository {
         }
     }
 
-    override fun getPalette(uuid: UUID): Palette? {
+    override suspend fun getPalette(uuid: UUID): Palette? {
         return palettes.find { it.uuid == uuid }
     }
 
-    override fun getColors(uuid: UUID): PaletteColors? {
+    override suspend fun getColors(uuid: UUID): PaletteColors? {
         return palettes.find { it.uuid == uuid }?.colors
     }
 
-    override fun setColors(uuid: UUID, colors: PaletteColors) {
+    override suspend fun setColors(uuid: UUID, colors: PaletteColors) {
         val index = palettes.indexOfFirst { it.uuid == uuid }
         if (index != -1) {
             val existingPalette = palettes[index]
@@ -141,13 +141,13 @@ class MockPaletteRepository : PaletteRepository {
         }
     }
 
-    override fun createPalette(paletteObject: PaletteColors): UUID {
+    override suspend fun createPalette(paletteObject: PaletteColors): UUID {
         val newUuid = UUID.randomUUID()
         palettes.add(0, Palette(uuid = newUuid, colors = paletteObject))
         return newUuid
     }
 
-    override fun setPaletteMeta(uuid: UUID, metadata: Map<String, String>) {
+    override suspend fun setPaletteMeta(uuid: UUID, metadata: Map<String, String>) {
         val index = palettes.indexOfFirst { it.uuid == uuid }
         if (index != -1) {
             val existingPalette = palettes[index]
@@ -155,7 +155,7 @@ class MockPaletteRepository : PaletteRepository {
         }
     }
 
-    override fun deletePalette(uuid: UUID): Boolean {
+    override suspend fun deletePalette(uuid: UUID): Boolean {
         val index = palettes.indexOfFirst { it.uuid == uuid }
         if (index == -1) return false
         palettes.removeAt(index)

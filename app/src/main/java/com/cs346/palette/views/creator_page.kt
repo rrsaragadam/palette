@@ -38,6 +38,7 @@ import com.cs346.palette.components.CarouselItemView
 import java.util.UUID
 import com.cs346.palette.domain.PaletteRepository
 import androidx.compose.ui.text.style.TextAlign
+import com.cs346.palette.domain.PaletteColors
 
 enum class OutfitSlot { Head, Body, LowerBody, Shoes }
 
@@ -111,7 +112,14 @@ fun WardrobeCreatorScreen(
     val selectedUuid: UUID = selectedUuidFlow?.collectAsState()?.value ?: UUID.randomUUID()
 
     // To be used in creating the Current Palette Display
-    val selectedPalette = palettesRepo.getPalette(selectedUuid)
+    var selectedPaletteColors by remember { mutableStateOf<com.cs346.palette.domain.PaletteColors?>(null) }
+    var selectedPaletteName by remember { mutableStateOf("Palette Not Selected") }
+
+    LaunchedEffect(selectedUuid) {
+        val palette = palettesRepo.getPalette(selectedUuid)
+        selectedPaletteColors = palettesRepo.getColors(selectedUuid)
+        selectedPaletteName = palette?.metadata?.get("name") ?: "Palette Not Selected"
+    }
 
     AddPageTemplate(
         title = "Outfit Creator",
@@ -135,8 +143,8 @@ fun WardrobeCreatorScreen(
                 )	trigger@{
 
                     TagsDropdownSection(
-                        palettesRepo = palettesRepo,
-                        uuid = selectedUuid,
+                        paletteColors = selectedPaletteColors,
+                        paletteName = selectedPaletteName,
                         allTags = allTags,
                         selectedTags = selectedTags,
                         onAddTag = { tag -> selectedTags = selectedTags + tag },
@@ -185,8 +193,8 @@ fun WardrobeCreatorScreen(
 @Composable
 // dropdown menu ui
 private fun TagsDropdownSection(
-    palettesRepo: PaletteRepository,
-    uuid: UUID,
+    paletteColors: PaletteColors?,
+    paletteName: String,
     allTags: List<String>,
     selectedTags: Set<String>,
     onAddTag: (String) -> Unit,
@@ -306,8 +314,6 @@ private fun TagsDropdownSection(
 
                 Spacer(Modifier.height(8.dp))
 
-                val colors = palettesRepo.getColors(uuid)
-
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(12.dp),
@@ -326,7 +332,7 @@ private fun TagsDropdownSection(
                                 .height(24.dp),
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            colors?.primary?.forEach {
+                            paletteColors?.primary?.forEach {
                                 Box(
                                     Modifier
                                         .weight(1f)
@@ -342,7 +348,7 @@ private fun TagsDropdownSection(
                                 .height(24.dp),
                             horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            colors?.secondary?.forEach {
+                            paletteColors?.secondary?.forEach {
                                 Box(
                                     Modifier
                                         .weight(1f)
@@ -357,7 +363,7 @@ private fun TagsDropdownSection(
                 Spacer(Modifier.height(8.dp))
 
                 Text(
-                    text = palettesRepo.getPalette(uuid)?.metadata?.get("name") ?: "Palette Not Selected",
+                    text = paletteName,
                     style = MaterialTheme.typography.bodySmall,
                     textAlign = TextAlign.Center
                 )
