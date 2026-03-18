@@ -99,7 +99,6 @@ fun MainApp() {
     // A selected item in creator_page
     var creatorModalSlot by remember { mutableStateOf<OutfitSlot?>(null) }
 
-
     val appContext = LocalContext.current.applicationContext
 
     // User Profile state (Current User)
@@ -383,7 +382,7 @@ fun MainApp() {
                             navController = navController,
                             title = type,
                             loadPage = { offset, size ->
-                                val items = clothingRepo.getRange(offset, size, null, true, type)
+                                val items = clothingRepo.getRange(offset, size, null, false, type)
                                 items.toCarouselItems(context)
                             },
                             clickableOptionsFactory = { items ->
