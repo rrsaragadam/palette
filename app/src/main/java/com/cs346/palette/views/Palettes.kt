@@ -28,26 +28,32 @@ import com.cs346.palette.components.PaletteCarousel
 import com.cs346.palette.components.PaletteCarouselSection
 import com.cs346.palette.components.Screen
 import com.cs346.palette.components.rememberPagedItems
+import com.cs346.palette.components.rememberPagedItemsSuspend
 import com.cs346.palette.domain.PaletteRepository
 import com.cs346.palette.domain.toCarouselItem
 import java.util.UUID
+import kotlinx.coroutines.launch
 
 
 @Composable
 fun Palettes(navController: NavController, palettesRepo: PaletteRepository) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
      // todo : these are the same right now but we will need to add some brains
-    val (yourPalettes, loadMoreYourPalettes) = rememberPagedItems(4) { offset, size ->
+    val (yourPalettes, loadMoreYourPalettes) = rememberPagedItemsSuspend(4) { offset, size ->
         palettesRepo
             .getRange(offset, size, null, null)
             .map { it.toCarouselItem(context) }
     }
-    val (ourPalettes, loadMoreOurPalettes) = rememberPagedItems(4) { offset, size ->
+
+    /*
+    val (ourPalettes, loadMoreOurPalettes) = rememberPagedItemsSuspend(4) { offset, size ->
         palettesRepo
             .getRange(offset, size, null, null)
             .map { it.toCarouselItem(context) }
     }
+    */
 
     val createClickableOptions: (MutableState<List<CarouselItem>>) -> Map<String, (UUID) -> Unit> = { items ->
         mapOf(
@@ -55,8 +61,10 @@ fun Palettes(navController: NavController, palettesRepo: PaletteRepository) {
                 navController.navigate("${Screen.PaletteCreator.route}?uuid=$uuid")
             },
             "Delete" to { uuid ->
-                palettesRepo.deletePalette(uuid)
-                items.value = items.value.filter { it.uuid != uuid }
+                scope.launch {
+                    palettesRepo.deletePalette(uuid)
+                    items.value = items.value.filter { it.uuid != uuid }
+                }
             }
         )
     }
@@ -71,6 +79,7 @@ fun Palettes(navController: NavController, palettesRepo: PaletteRepository) {
                 navController.navigate("category/palette/YOURS")
             }
         )
+        /*
         PaletteCarouselSection(
             "Our Palettes",
             ourPalettes.value,
@@ -80,6 +89,7 @@ fun Palettes(navController: NavController, palettesRepo: PaletteRepository) {
                 navController.navigate("category/palette/OURS")
             }
         )
+        */
     }
 
     FloatingTransitionButton(Icons.Filled.Add) {

@@ -18,6 +18,7 @@ import com.cs346.palette.domain.OutfitRepository
 import com.cs346.palette.domain.PaletteRepository
 import com.cs346.palette.domain.toCarouselItem
 import java.util.UUID
+import kotlinx.coroutines.launch
 
 @Composable
 fun OutfitCreatorRoute(
@@ -45,6 +46,8 @@ fun OutfitCreatorRoute(
     var initialTags by remember { mutableStateOf<List<String>>(emptyList()) }
 
     val availableTags = listOf("Casual", "Formal", "Work", "Date", "Gym")
+
+    val scope = rememberCoroutineScope()
 
     fun resetCreatorSelections() {
         creatorModalSlot = null
@@ -139,45 +142,47 @@ fun OutfitCreatorRoute(
             navController.navigate(Screen.PaletteSelector.route)
         },
         onSave = { draft ->
-            val headId = headSlotItemId
-            val bodyId = bodySlotItemId
-            val lowerId = lowerSlotItemId
-            val shoesId = shoesSlotItemId
+            scope.launch {
+                val headId = headSlotItemId
+                val bodyId = bodySlotItemId
+                val lowerId = lowerSlotItemId
+                val shoesId = shoesSlotItemId
 
-            val defaultPaletteId =
-                palettesRepo.getRange(0, 1, null, null).firstOrNull()?.uuid
+                val defaultPaletteId =
+                    palettesRepo.getRange(0, 1, null, null).firstOrNull()?.uuid
 
-            if (
-                headId != null &&
-                bodyId != null &&
-                lowerId != null &&
-                shoesId != null &&
-                defaultPaletteId != null
-            ) {
-                val clothingIds = listOf(headId, bodyId, lowerId, shoesId)
+                if (
+                    headId != null &&
+                    bodyId != null &&
+                    lowerId != null &&
+                    shoesId != null &&
+                    defaultPaletteId != null
+                ) {
+                    val clothingIds = listOf(headId, bodyId, lowerId, shoesId)
 
-                if (editingOutfitId == null) {
-                    outfitRepo.createOutfit(
-                        clothingItems = clothingIds,
-                        paletteId = defaultPaletteId,
-                        tags = draft.tags
-                    )
-                } else {
-                    outfitRepo.updateOutfit(
-                        id = editingOutfitId!!,
-                        clothingItems = clothingIds,
-                        paletteId = defaultPaletteId,
-                        tags = draft.tags
-                    )
-                }
-
-                resetCreatorSelections()
-
-                navController.navigate(Screen.Outfits.route) {
-                    popUpTo(Screen.Outfits.route) {
-                        inclusive = false
+                    if (editingOutfitId == null) {
+                        outfitRepo.createOutfit(
+                            clothingItems = clothingIds,
+                            paletteId = defaultPaletteId,
+                            tags = draft.tags
+                        )
+                    } else {
+                        outfitRepo.updateOutfit(
+                            id = editingOutfitId!!,
+                            clothingItems = clothingIds,
+                            paletteId = defaultPaletteId,
+                            tags = draft.tags
+                        )
                     }
-                    launchSingleTop = true
+
+                    resetCreatorSelections()
+
+                    navController.navigate(Screen.Outfits.route) {
+                        popUpTo(Screen.Outfits.route) {
+                            inclusive = false
+                        }
+                        launchSingleTop = true
+                    }
                 }
             }
         }
