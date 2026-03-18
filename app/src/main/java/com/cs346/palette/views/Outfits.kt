@@ -29,7 +29,7 @@ fun Outfits(
 
     val (outfits, loadMoreOutfits) = rememberPagedItemsSuspend(pageSize) { offset, size ->
         outfitRepo
-            .getRange(offset, size)
+            .getRange(offset, size, ascending=false)
             .map { it.toCarouselItem(context, clothingItemRepo) }
     }
 
