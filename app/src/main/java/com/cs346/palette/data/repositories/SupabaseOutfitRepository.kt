@@ -18,6 +18,7 @@ private data class OutfitRow(
     val profileId: String,
     @SerialName("palette_id")
     val paletteId: String,
+    val paletteId: String? = null,
     @SerialName("is_public")
     val isPublic: Boolean = false,
     @SerialName("tags")
@@ -27,7 +28,7 @@ private data class OutfitRow(
     @SerialName("updated_at")
     val updatedAt: String? = null,
     val metadata: Map<String, String> = emptyMap(),
-    )
+)
 
 // DB keyword translation to local variables
 @Serializable
@@ -72,11 +73,13 @@ class SupabaseOutfitRepository(
 
             val pagedRows = sortedRows.drop(start).take(size)
 
-            pagedRows.map { row ->
+            pagedRows.mapNotNull { row ->
+                val paletteUuid = null
+
                 Outfit(
                     id = UUID.fromString(row.id),
                     clothingItemIds = getClothingItems(UUID.fromString(row.id)),
-                    paletteId = UUID.fromString(row.paletteId),
+                    paletteId = paletteUuid,
                     tags = row.tags,
                     metadata = row.metadata
                 )
@@ -104,7 +107,7 @@ class SupabaseOutfitRepository(
             Outfit(
                 id = UUID.fromString(row.id),
                 clothingItemIds = getClothingItems(id),
-                paletteId = UUID.fromString(row.paletteId),
+                paletteId = null,
                 tags = row.tags,
                 metadata = row.metadata
             )
@@ -171,7 +174,7 @@ class SupabaseOutfitRepository(
             val outfitRow = OutfitRow(
                 id = newOutfitId.toString(),
                 profileId = profileId.toString(),
-                paletteId = paletteId.toString(),
+                paletteId = null, // placeholder to insert only null palette_id
                 tags = tags,
                 isPublic = false,
                 isFavourite = false,
@@ -225,7 +228,7 @@ class SupabaseOutfitRepository(
             val updatedRow = OutfitRow(
                 id = current.id.toString(),
                 profileId = profileId.toString(),
-                paletteId = paletteId.toString(),
+                paletteId = null, // placeholder to insert only null palette_id
                 tags = tags,
                 isPublic = false,
                 isFavourite = false,
