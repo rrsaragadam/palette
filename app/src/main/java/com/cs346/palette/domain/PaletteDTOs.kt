@@ -10,7 +10,7 @@ data class Palettes(
     val id: UUID,
     @Serializable(with = UUIDSerializer::class)
     @SerialName("profile_id")
-    val profileId: UUID,
+    val profileId: UUID?,
     val name: String? = null,
     @SerialName("is_favourite")
     val isFavourite: Boolean = false,
@@ -25,7 +25,7 @@ data class PaletteComponents(
     val id: UUID,
     @Serializable(with = UUIDSerializer::class)
     @SerialName("palette_id")
-    val paletteId: UUID,
+    val paletteId: UUID?,
     @SerialName("hex_code")
     val hexCode: String,
     @SerialName("color_cube")

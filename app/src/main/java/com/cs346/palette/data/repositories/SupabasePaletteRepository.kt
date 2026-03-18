@@ -32,7 +32,7 @@ import java.util.UUID
  */
 class SupabasePaletteRepository(
     private val supabase: SupabaseClient,
-    private val profileId: UUID
+    private val profileId: UUID?
 ) : PaletteRepository {
 
     override suspend fun getRange(
