@@ -158,8 +158,6 @@ fun MainApp() {
         )
     }
 
-
-
     Scaffold(
         bottomBar = {
             val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -385,12 +383,8 @@ fun MainApp() {
                             navController = navController,
                             title = type,
                             loadPage = { offset, size ->
-                                val result = mutableStateOf<List<CarouselItem>>(emptyList())
-                                scope.launch {
-                                    val items = clothingRepo.getRange(offset, size, null, true, type)
-                                    result.value = items.toCarouselItems(context)
-                                }
-                                result.value
+                                val items = clothingRepo.getRange(offset, size, null, true, type)
+                                items.toCarouselItems(context)
                             },
                             clickableOptionsFactory = { items ->
                                 mapOf(
@@ -438,7 +432,7 @@ fun MainApp() {
                             loadPage = { offset, size ->
                                 outfitRepo
                                     .getRange(offset, size)
-                                    .map { scope.launch { it.toCarouselItem(context, clothingRepo) } as CarouselItem }
+                                    .map { it.toCarouselItem(context, clothingRepo) }
                             },
                             clickableOptionsFactory = { items ->
                                 mapOf(
