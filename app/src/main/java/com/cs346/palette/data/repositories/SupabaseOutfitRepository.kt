@@ -72,11 +72,13 @@ class SupabaseOutfitRepository(
 
             val pagedRows = sortedRows.drop(start).take(size)
 
-            pagedRows.map { row ->
+            pagedRows.mapNotNull { row ->
+                val paletteUuid = null
+
                 Outfit(
                     id = UUID.fromString(row.id),
                     clothingItemIds = getClothingItems(UUID.fromString(row.id)),
-                    paletteId = UUID.fromString(row.paletteId),
+                    paletteId = paletteUuid,
                     tags = row.tags,
                     metadata = row.metadata
                 )
@@ -104,7 +106,7 @@ class SupabaseOutfitRepository(
             Outfit(
                 id = UUID.fromString(row.id),
                 clothingItemIds = getClothingItems(id),
-                paletteId = UUID.fromString(row.paletteId),
+                paletteId = null,
                 tags = row.tags,
                 metadata = row.metadata
             )
@@ -184,6 +186,8 @@ class SupabaseOutfitRepository(
             println("paletteId=$paletteId")
             println("clothingItems=$clothingItems")
             println("outfitRow=$outfitRow")
+
+
 
             supabase
                 .from("outfits")
