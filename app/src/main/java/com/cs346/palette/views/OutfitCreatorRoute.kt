@@ -60,6 +60,10 @@ fun OutfitCreatorRoute(
 
         editingOutfitId = null
         initialTags = emptyList()
+
+        navController.currentBackStackEntry
+            ?.savedStateHandle
+            ?.remove<UUID>("selected_palette_uuid")
     }
 
     LaunchedEffect(uuidString) {
@@ -88,10 +92,13 @@ fun OutfitCreatorRoute(
                     editingOutfitId = outfit.id
                     initialTags = outfit.tags
 
-                    outfit.paletteId?.let { existingPaletteId ->
-                        navController.currentBackStackEntry
-                            ?.savedStateHandle
-                            ?.set("selected_palette_uuid", existingPaletteId)
+                    val handle = navController.currentBackStackEntry?.savedStateHandle
+                    val alreadySelected = handle?.get<UUID>("selected_palette_uuid")
+
+                    if (alreadySelected == null) {
+                        outfit.paletteId?.let { existingPaletteId ->
+                            handle?.set("selected_palette_uuid", existingPaletteId)
+                        }
                     }
 
                     val itemIds = outfitRepo.getClothingItems(outfitId)
