@@ -71,12 +71,18 @@ class SupabaseOutfitRepository(
             val sortedRows = when (sortBy) {
                 OutfitRepository.SortableAttribute.META_NAME -> {
                     rows.sortedBy { it.metadata["name"] ?: "" }
+                        .let { if (ascending) it else it.reversed() }
                 }
                 OutfitRepository.SortableAttribute.META_OCCASION -> {
                     rows.sortedBy { it.metadata["occasion"] ?: "" }
+                        .let { if (ascending) it else it.reversed() }
                 }
-                null -> rows
-            }.let { if (ascending) it else it.reversed() }
+                null -> {
+                    rows.sortedByDescending { row ->
+                        row.updatedAt ?: ""
+                    }
+                }
+            }
 
             val pagedRows = sortedRows.drop(start).take(size)
 
