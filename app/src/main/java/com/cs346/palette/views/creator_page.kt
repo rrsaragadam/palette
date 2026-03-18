@@ -409,14 +409,15 @@ private fun OutfitSlotCard(
                         painter = painterResource(id = selectedImageResId.resId),
                         contentDescription = "$label item",
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
+                        contentScale = ContentScale.Fit
                     )
                 }
                 is CarouselItem.UrlItem -> {
                     Image(
                         painter = rememberAsyncImagePainter(selectedImageResId.url),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
+                        contentDescription = "$label item",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit
                     )
                 }
                 is CarouselItem.FileItem -> {
@@ -424,7 +425,7 @@ private fun OutfitSlotCard(
                         painter = rememberAsyncImagePainter(selectedImageResId.file),
                         contentDescription = "$label item",
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
+                        contentScale = ContentScale.Fit
                     )
                 }
                 else -> {
