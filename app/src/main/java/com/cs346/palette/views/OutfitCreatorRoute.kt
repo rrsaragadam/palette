@@ -202,7 +202,7 @@ fun OutfitCreatorRoute(
         }
 
         val (items, loadMore) = rememberPagedItemsSuspend(4) { offset, size ->
-            clothingRepo.getRange(offset, size, null, true, category)
+            clothingRepo.getRange(offset, size, null, false, category)
         }
 
         CreatorModal(

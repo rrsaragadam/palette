@@ -99,7 +99,6 @@ fun MainApp() {
     // A selected item in creator_page
     var creatorModalSlot by remember { mutableStateOf<OutfitSlot?>(null) }
 
-
     val appContext = LocalContext.current.applicationContext
 
     // User Profile state (Current User)
@@ -157,8 +156,6 @@ fun MainApp() {
             profileId = currentUserProfile?.id ?: UUID.randomUUID()
         )
     }
-
-
 
     Scaffold(
         bottomBar = {
@@ -385,12 +382,8 @@ fun MainApp() {
                             navController = navController,
                             title = type,
                             loadPage = { offset, size ->
-                                val result = mutableStateOf<List<CarouselItem>>(emptyList())
-                                scope.launch {
-                                    val items = clothingRepo.getRange(offset, size, null, true, type)
-                                    result.value = items.toCarouselItems(context)
-                                }
-                                result.value
+                                val items = clothingRepo.getRange(offset, size, null, false, type)
+                                items.toCarouselItems(context)
                             },
                             clickableOptionsFactory = { items ->
                                 mapOf(
@@ -438,7 +431,7 @@ fun MainApp() {
                             loadPage = { offset, size ->
                                 outfitRepo
                                     .getRange(offset, size)
-                                    .map { scope.launch { it.toCarouselItem(context, clothingRepo) } as CarouselItem }
+                                    .map { it.toCarouselItem(context, clothingRepo) }
                             },
                             clickableOptionsFactory = { items ->
                                 mapOf(
