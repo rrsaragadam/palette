@@ -453,8 +453,12 @@ fun MainApp() {
                                             navController.navigate("${Screen.OutfitCreator.route}?uuid=$uuid")
                                         },
                                         "Delete" to { uuid ->
-                                            outfitRepo?.deleteOutfit(uuid)
-                                            items.value = items.value.filter { it.uuid != uuid }
+                                            scope.launch {
+                                                val success = outfitRepo?.deleteOutfit(uuid)
+                                                if (success == true) {
+                                                    items.value = items.value.filter { it.uuid != uuid }
+                                                }
+                                            }
                                         }
                                     )
                                 }
