@@ -10,6 +10,9 @@ import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.util.UUID
 import com.cs346.palette.domain.ClothingItemCategory
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 
 
 // DB keyword translation to local variables
@@ -38,7 +41,9 @@ private data class OutfitItemRow(
     val outfitId: String,
     @SerialName("clothing_item_id")
     val clothingItemId: String,
-    val metadata: Map<String, String> = emptyMap()
+    val metadata: Map<String, String> = emptyMap(),
+    @SerialName("profile_id")
+    val profileId: String,
 )
 
 @Serializable
@@ -121,6 +126,39 @@ class SupabaseOutfitRepository(
         } catch (e: Exception) {
             e.printStackTrace()
             null
+        }
+    }
+
+    override suspend fun getPublicOutfitforUser(profileId: UUID, offset: Int, size: Int): List<Outfit> {
+        return try {
+            val rows = supabase
+                .from("outfits")
+                .select {
+                    filter {
+                        eq("profile_id", profileId.toString())
+                        eq("is_public", true)
+                    }
+                    range(offset.toLong(), (offset + size - 1).toLong())
+                }
+                .decodeList<OutfitRow>()
+
+            coroutineScope {
+                rows.map { row ->
+                    async {
+                        val outfitId = UUID.fromString(row.id)
+                        Outfit(
+                            id = outfitId,
+                            clothingItemIds = getClothingItems(outfitId),
+                            paletteId = row.paletteId?.let(UUID::fromString),
+                            tags = row.tags,
+                            metadata = row.metadata
+                        )
+                    }
+                }.awaitAll()
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            emptyList()
         }
     }
 
@@ -230,7 +268,8 @@ class SupabaseOutfitRepository(
                 OutfitItemRow(
                     outfitId = newOutfitId.toString(),
                     clothingItemId = clothingItemId.toString(),
-                    metadata = emptyMap()
+                    metadata = emptyMap(),
+                    profileId = "null",
                 )
             }
 
@@ -297,7 +336,8 @@ class SupabaseOutfitRepository(
                 OutfitItemRow(
                     outfitId = id.toString(),
                     clothingItemId = clothingItemId.toString(),
-                    metadata = emptyMap()
+                    metadata = emptyMap(),
+                    profileId = "null",
                 )
             }
 

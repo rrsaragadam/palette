@@ -11,6 +11,8 @@ data class Outfit(
     val paletteId: UUID?,
     val tags: List<String> = emptyList(),
     val metadata: Map<String, String> = emptyMap(),
+    val isPublic: Boolean = false,
+    val profileId: UUID? = null
 )
 
 suspend fun Outfit.toCarouselItem(

@@ -171,4 +171,11 @@ class MockOutfitRepository(
         outfits.removeAt(index)
         return true
     }
+
+    override suspend fun getPublicOutfitforUser(profileId: UUID, offset: Int, size: Int): List<Outfit> {
+        return outfits
+            .filter { it.profileId == profileId && it.isPublic }
+            .drop(offset)
+            .take(size)
+    }
 }
