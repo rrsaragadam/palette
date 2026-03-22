@@ -68,7 +68,7 @@ class DatabaseClothingItemRepository(
             Triple("shoes4", 0xFF00FF00L, ClothingItemCategory.SHOES),
         )
 
-        val fillDatabase = true
+        val fillDatabase = false
 
         if (!fillDatabase) return
 

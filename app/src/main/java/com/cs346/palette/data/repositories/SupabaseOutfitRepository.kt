@@ -11,8 +11,6 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.util.UUID
-import android.util.Log
-import com.cs346.palette.data.repositories.SupabaseOutfitRepository.Companion.TAG
 
 @Serializable
 private data class OutfitRow(
@@ -69,11 +67,10 @@ class SupabaseOutfitRepository(
 
     companion object {
         // developer manually flips this to true when they want startup seeding
-        private const val ENABLE_STARTUP_OUTFIT_SEEDING = true
+        private const val ENABLE_STARTUP_OUTFIT_SEEDING = false
 
         // developer manually changes this to control how many outfits get seeded
-        private const val STARTUP_OUTFIT_SEED_COUNT = 3
-        private const val TAG = "OutfitSeed"
+        private const val STARTUP_OUTFIT_SEED_COUNT = 8
     }
 
     private val startupSeedMutex = Mutex()
@@ -145,48 +142,36 @@ class SupabaseOutfitRepository(
     }
 
     private suspend fun ensureStartupSeedIfNeeded() {
-        Log.d(
-            TAG,
-            "ensureStartupSeedIfNeeded(): enabled=$ENABLE_STARTUP_OUTFIT_SEEDING startupSeedFinished=$startupSeedFinished profileId=$profileId"
-        )
 
         if (!ENABLE_STARTUP_OUTFIT_SEEDING) {
-            Log.d(TAG, "ensureStartupSeedIfNeeded(): skipped because seeding disabled")
             return
         }
 
         if (startupSeedFinished) {
-            Log.d(TAG, "ensureStartupSeedIfNeeded(): skipped because startupSeedFinished=true")
             return
         }
 
         startupSeedMutex.withLock {
-            Log.d(TAG, "ensureStartupSeedIfNeeded(): entered mutex")
 
             if (startupSeedFinished) {
-                Log.d(TAG, "ensureStartupSeedIfNeeded(): skipped inside mutex because startupSeedFinished=true")
                 return
             }
 
             val seededOrAlreadyPresent = seedOutfitsIfNeeded(STARTUP_OUTFIT_SEED_COUNT)
-            Log.d(TAG, "ensureStartupSeedIfNeeded(): seedOutfitsIfNeeded returned $seededOrAlreadyPresent")
 
             if (seededOrAlreadyPresent) {
                 startupSeedFinished = true
-                Log.d(TAG, "ensureStartupSeedIfNeeded(): startupSeedFinished set to true")
             }
         }
     }
 
     suspend fun seedOutfitsIfNeeded(seedCount: Int = STARTUP_OUTFIT_SEED_COUNT): Boolean {
         return try {
-            Log.d(TAG, "seedOutfitsIfNeeded(): started with seedCount=$seedCount profileId=$profileId")
 
+            // seed if there is not outfits at all
             val alreadyHasOutfits = hasAnyOutfits()
-            Log.d(TAG, "seedOutfitsIfNeeded(): hasAnyOutfits()=$alreadyHasOutfits")
 
             if (alreadyHasOutfits) {
-                Log.d(TAG, "seedOutfitsIfNeeded(): outfits already exist, skipping seed")
                 true
             } else {
                 val availableTags = listOf("Casual", "Formal", "Work", "Date", "Gym")
@@ -194,18 +179,12 @@ class SupabaseOutfitRepository(
                 val clothingRows = fetchSeedClothingRows()
                 val paletteRows = fetchSeedPaletteRows()
 
-                Log.d(TAG, "seedOutfitsIfNeeded(): clothingRows.size=${clothingRows.size}")
-                Log.d(TAG, "seedOutfitsIfNeeded(): paletteRows.size=${paletteRows.size}")
-                Log.d(TAG, "seedOutfitsIfNeeded(): clothing categories=${clothingRows.map { it.category }.distinct()}")
-                Log.d(TAG, "seedOutfitsIfNeeded(): palette ids=${paletteRows.map { it.id }}")
 
                 if (clothingRows.isEmpty()) {
-                    println("seedOutfitsIfNeeded: no clothing items found for profile $profileId")
                     return false
                 }
 
                 if (paletteRows.isEmpty()) {
-                    println("seedOutfitsIfNeeded: no palettes found for profile $profileId")
                     return false
                 }
 
@@ -219,13 +198,8 @@ class SupabaseOutfitRepository(
                 val pantsIds = clothingByCategory[ClothingItemCategory.PANTS.name] ?: emptyList()
                 val shoesIds = clothingByCategory[ClothingItemCategory.SHOES.name] ?: emptyList()
 
-                Log.d(
-                    TAG,
-                    "seedOutfitsIfNeeded(): bucket sizes -> HAT=${hatIds.size}, SHIRT=${shirtIds.size}, PANTS=${pantsIds.size}, SHOES=${shoesIds.size}"
-                )
 
                 if (hatIds.isEmpty() || shirtIds.isEmpty() || pantsIds.isEmpty() || shoesIds.isEmpty()) {
-                    Log.e(TAG, "seedOutfitsIfNeeded(): missing at least one required category")
                     return false
                 }
 
@@ -241,11 +215,6 @@ class SupabaseOutfitRepository(
 
                     val clothingItems = listOf(hatId, shirtId, pantsId, shoesId)
 
-                    Log.d(
-                        TAG,
-                        "seedOutfitsIfNeeded(): creating outfit ${index + 1}/$seedCount clothingItems=$clothingItems paletteId=$paletteId tag=$randomTag"
-                    )
-
                     createOutfit(
                         clothingItems = clothingItems,
                         paletteId = paletteId,
@@ -253,12 +222,9 @@ class SupabaseOutfitRepository(
                     )
                 }
 
-                println("seedOutfitsIfNeeded: finished seeding $seedCount outfits")
                 true
             }
         } catch (e: Exception) {
-            println("seedOutfitsIfNeeded FAILED")
-            e.printStackTrace()
             false
         }
     }
@@ -270,9 +236,7 @@ class SupabaseOutfitRepository(
         ascending: Boolean
     ): List<Outfit> {
         return try {
-            Log.d(TAG, "getRange() called for profileId=$profileId start=$start size=$size")
             ensureStartupSeedIfNeeded()
-            Log.d(TAG, "getRange(): returned from ensureStartupSeedIfNeeded()")
 
             val rows = supabase
                 .from("outfits")
@@ -307,7 +271,6 @@ class SupabaseOutfitRepository(
             }
             result
         } catch (e: Exception) {
-            Log.e(TAG, "getRange() FAILED", e)
             throw e
 
         }
@@ -320,7 +283,6 @@ class SupabaseOutfitRepository(
             val row = getOutfitRow(id) ?: return null
             mapRowToOutfit(row)
         } catch (e: Exception) {
-            e.printStackTrace()
             null
         }
     }
@@ -363,7 +325,6 @@ class SupabaseOutfitRepository(
 
             listOfNotNull(hatId, shirtId, pantsId, shoesId)
         } catch (e: Exception) {
-            e.printStackTrace()
             emptyList()
         }
     }
@@ -389,7 +350,6 @@ class SupabaseOutfitRepository(
 
             true
         } catch (e: Exception) {
-            e.printStackTrace()
             false
         }
     }
@@ -413,12 +373,6 @@ class SupabaseOutfitRepository(
                 metadata = emptyMap()
             )
 
-            Log.d(TAG, "createOutfit(): inserting into outfits")
-            Log.d(TAG, "createOutfit(): profileId=$profileId")
-            Log.d(TAG, "createOutfit(): paletteId=$paletteId")
-            Log.d(TAG, "createOutfit(): clothingItems=$clothingItems")
-            Log.d(TAG, "createOutfit(): outfitRow=$outfitRow")
-
             supabase
                 .from("outfits")
                 .insert(outfitRow)
@@ -431,16 +385,12 @@ class SupabaseOutfitRepository(
                 )
             }
 
-            Log.d(TAG, "createOutfit(): inserting into outfit_items")
-            Log.d(TAG, "createOutfit(): joinRows=$joinRows")
-
             supabase
                 .from("outfit_items")
                 .insert(joinRows)
 
             newOutfitId
         } catch (e: Exception) {
-            Log.e(TAG, "createOutfit(): FAILED", e)
             throw e
         }
     }
@@ -465,8 +415,6 @@ class SupabaseOutfitRepository(
                 metadata = current.metadata
             )
 
-            println("=== updateOutfit: deleting old outfit_items ===")
-            println("outfitId=$id")
 
             supabase
                 .from("outfit_items")
@@ -476,8 +424,6 @@ class SupabaseOutfitRepository(
                     }
                 }
 
-            println("=== updateOutfit: updating outfits row ===")
-            println("updatedRow=$updatedRow")
 
             supabase
                 .from("outfits")
@@ -496,15 +442,10 @@ class SupabaseOutfitRepository(
                 )
             }
 
-            println("=== updateOutfit: reinserting outfit_items ===")
-            println("joinRows=$joinRows")
-
             supabase
                 .from("outfit_items")
                 .insert(joinRows)
         } catch (e: Exception) {
-            println("=== updateOutfit FAILED ===")
-            e.printStackTrace()
             throw e
         }
     }
@@ -542,7 +483,6 @@ class SupabaseOutfitRepository(
         return try {
             getOutfitRow(id)?.paletteId?.let(UUID::fromString)
         } catch (e: Exception) {
-            e.printStackTrace()
             null
         }
     }
