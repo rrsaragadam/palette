@@ -35,14 +35,18 @@ fun ProfileScreen(
     userProfile: UserProfile,
     isOwnProfile: Boolean,
     outfitRepo: OutfitRepository,
-    clothingItemRepo: ClothingItemRepository,
+    clothingItemRepo: ClothingItemRepository?,
     onLogout: () -> Unit
 ) {
     val context = LocalContext.current
     val (outfits, loadMoreOutfits) = rememberPagedItemsSuspend(4) { offset, size ->
-        outfitRepo
-            .getRange(offset, size)
-            .map { it.toCarouselItem(context, clothingItemRepo) }
+        if (outfitRepo != null && clothingItemRepo != null) {
+            outfitRepo
+                .getRange(offset, size)
+                .map { it.toCarouselItem(context, clothingItemRepo) }
+        } else {
+            emptyList()
+        }
     }
 
     Scaffold(

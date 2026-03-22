@@ -50,7 +50,7 @@ private val INVALID_UUID_SENTINEL = UUID(0L, 0L)
 @Composable
 fun pictureColourPickerScreen(
     navController: NavController,
-    clothingItemRepository: ClothingItemRepository,
+    clothingItemRepository: ClothingItemRepository?,
     tempImagePath: String = "",
     uuidString: String = ""
 ) {
@@ -89,7 +89,7 @@ fun pictureColourPickerScreen(
             if (hasInvalidUuid || existingItemId == null) {
                 null
             } else {
-                clothingItemRepository.getClothingItem(existingItemId)
+                clothingItemRepository?.getClothingItem(existingItemId)
             }
     }
 
@@ -136,13 +136,14 @@ fun pictureColourPickerScreen(
 
     // Saving for both create and edit action
     suspend fun saveNewItem() {
+        val repo = clothingItemRepository ?: return
         val sampledArgb = selectedColor.toArgb().toLong() and 0xFFFFFFFFL
 
         // If edit mode
         if (isEditIntent) {
             val item = existingItem ?: return
 
-            clothingItemRepository.setClothingItemMeta(
+            repo.setClothingItemMeta(
                 id = item.id,
                 primaryColor = sampledArgb,
                 metadata = item.metadata.toMutableMap().apply {
@@ -163,9 +164,9 @@ fun pictureColourPickerScreen(
             // create mode
             val bitmap = decodedBitmap ?: return
 
-            val itemId = clothingItemRepository.createClothingItem(bitmap)
+            val itemId = repo.createClothingItem(bitmap)
 
-            clothingItemRepository.setClothingItemMeta(
+            repo.setClothingItemMeta(
                 id = itemId,
                 primaryColor = sampledArgb,
                 metadata = mapOf(

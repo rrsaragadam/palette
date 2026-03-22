@@ -29,7 +29,8 @@ import kotlin.math.max
 
 class DatabaseClothingItemRepository(
     private val context: Context,
-    private val supabase: SupabaseClient
+    private val supabase: SupabaseClient,
+    private val profileId: UUID
 ) : ClothingItemRepository {
     init {
         seedDatabaseIfNeeded()
@@ -67,7 +68,7 @@ class DatabaseClothingItemRepository(
             Triple("shoes4", 0xFF00FF00L, ClothingItemCategory.SHOES),
         )
 
-        val fillDatabase = false
+        val fillDatabase = true
 
         if (!fillDatabase) return
 
@@ -192,7 +193,8 @@ class DatabaseClothingItemRepository(
 
         val dbItem = ClothingItemInsert(
             id = id.toString(),
-            img_url = filename
+            img_url = filename,
+            profile_id = profileId.toString()
         )
 
         supabase.from("clothing_items").insert(dbItem)
