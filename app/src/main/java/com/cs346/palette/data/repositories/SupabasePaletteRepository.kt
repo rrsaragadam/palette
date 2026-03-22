@@ -11,6 +11,9 @@ import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
 import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * Supabase-backed implementation of PaletteRepository.
@@ -34,6 +37,83 @@ class SupabasePaletteRepository(
     private val supabase: SupabaseClient,
     private val profileId: UUID?
 ) : PaletteRepository {
+    init {
+        seedDatabaseIfNeeded()
+    }
+
+    private fun seedDatabaseIfNeeded() {
+
+        val seedPalettes = listOf(
+            Pair(
+                PaletteColors(
+                    primary = listOf(0xFFFF0000L, 0xFF000000L),
+                    secondary = listOf(0xFFFFFFFFL)
+                ),
+                mapOf(
+                    "name" to "Red Black White",
+                    "favorite" to "true"
+                )
+            ),
+            Pair(
+                PaletteColors(
+                    primary = listOf(0xFF0000FFL, 0xFFFFFFFFL),
+                    secondary = listOf(0xFF000000L)
+                ),
+                mapOf(
+                    "name" to "Blue White Black",
+                    "favorite" to "false"
+                )
+            ),
+            Pair(
+                PaletteColors(
+                    primary = listOf(0xFF00FF00L, 0xFF000000L),
+                    secondary = listOf(0xFFFFFF00L)
+                ),
+                mapOf(
+                    "name" to "Green Black Yellow",
+                    "favorite" to "true"
+                )
+            ),
+            Pair(
+                PaletteColors(
+                    primary = listOf(0xFFFFFFFFL, 0xFF000000L),
+                    secondary = listOf(0xFFFF0000L)
+                ),
+                mapOf(
+                    "name" to "White Black Red",
+                    "favorite" to "false"
+                )
+            )
+        )
+
+        val fillDatabase = false
+
+        if (!fillDatabase) return
+
+        CoroutineScope(Dispatchers.IO).launch {
+            seedPalettes.forEachIndexed { index, (paletteColors, metadata) ->
+                try {
+                    println("Adding seed palette $index")
+
+                    val id = createPalette(paletteColors)
+
+                    setPaletteMeta(
+                        uuid = id,
+                        metadata = metadata
+                    )
+
+                    println("Seeded palette $index")
+                } catch (e: Exception) {
+                    println("Failed to seed palette $index: ${e.message}")
+                    e.printStackTrace()
+                }
+            }
+
+            println("Done seeding palettes")
+        }
+    }
+
+
 
     override suspend fun getRange(
         start: Int,

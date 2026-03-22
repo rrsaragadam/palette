@@ -39,6 +39,7 @@ import java.util.UUID
 import com.cs346.palette.domain.PaletteRepository
 import androidx.compose.ui.text.style.TextAlign
 import com.cs346.palette.domain.PaletteColors
+import androidx.navigation.compose.currentBackStackEntryAsState
 
 enum class OutfitSlot { Head, Body, LowerBody, Shoes }
 
@@ -104,21 +105,27 @@ fun WardrobeCreatorScreen(
     val pageScroll = rememberScrollState()
 
     // To get the selected palette from PaletteSelector Screen...
-    val handle = navController.currentBackStackEntry?.savedStateHandle
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val handle = backStackEntry?.savedStateHandle
 
     val selectedUuidFlow =
-        handle?.getStateFlow<UUID>("selected_palette_uuid", UUID.randomUUID())
+        handle?.getStateFlow<UUID?>("selected_palette_uuid", null)
 
-    val selectedUuid: UUID = selectedUuidFlow?.collectAsState()?.value ?: UUID.randomUUID()
+    val selectedUuid by selectedUuidFlow?.collectAsState(initial = null)
+        ?: remember { mutableStateOf<UUID?>(null) }
 
-    // To be used in creating the Current Palette Display
-    var selectedPaletteColors by remember { mutableStateOf<com.cs346.palette.domain.PaletteColors?>(null) }
+    var selectedPaletteColors by remember { mutableStateOf<PaletteColors?>(null) }
     var selectedPaletteName by remember { mutableStateOf("Palette Not Selected") }
 
     LaunchedEffect(selectedUuid) {
-        val palette = palettesRepo.getPalette(selectedUuid)
-        selectedPaletteColors = palettesRepo.getColors(selectedUuid)
-        selectedPaletteName = palette?.metadata?.get("name") ?: "Palette Not Selected"
+        if (selectedUuid == null) {
+            selectedPaletteColors = null
+            selectedPaletteName = "Palette Not Selected"
+        } else {
+            val palette = palettesRepo.getPalette(selectedUuid!!)
+            selectedPaletteColors = palettesRepo.getColors(selectedUuid!!)
+            selectedPaletteName = palette?.metadata?.get("name") ?: "Palette Not Selected"
+        }
     }
 
     AddPageTemplate(
@@ -402,14 +409,15 @@ private fun OutfitSlotCard(
                         painter = painterResource(id = selectedImageResId.resId),
                         contentDescription = "$label item",
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
+                        contentScale = ContentScale.Fit
                     )
                 }
                 is CarouselItem.UrlItem -> {
                     Image(
                         painter = rememberAsyncImagePainter(selectedImageResId.url),
-                        contentDescription = null,
-                        contentScale = ContentScale.Fit,
+                        contentDescription = "$label item",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Fit
                     )
                 }
                 is CarouselItem.FileItem -> {
@@ -417,7 +425,7 @@ private fun OutfitSlotCard(
                         painter = rememberAsyncImagePainter(selectedImageResId.file),
                         contentDescription = "$label item",
                         modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
+                        contentScale = ContentScale.Fit
                     )
                 }
                 else -> {
