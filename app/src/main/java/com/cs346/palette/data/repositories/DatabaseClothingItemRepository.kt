@@ -214,12 +214,12 @@ class DatabaseClothingItemRepository(
         primaryColor: Long?,
         metadata: Map<String, String>?
     ) {
-
         supabase.from("clothing_items")
             .update({
                 if (primaryColor != null) {
                     val hex = "#%08X".format(primaryColor)
                     set("prim_colour_hex", hex)
+                    set("color_cube", paletteColorsToColorCube(primaryColor))
                 }
 
                 if (metadata != null) {
