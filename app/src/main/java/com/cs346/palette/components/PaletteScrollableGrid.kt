@@ -50,13 +50,14 @@ fun PaletteScrollableGrid(
 ) {
 
     val gridState = rememberLazyGridState()
+    var lastLoadTriggerItemCount by remember { mutableIntStateOf(-1) }
 
-    LaunchedEffect(gridState) {
-        snapshotFlow { gridState.layoutInfo.visibleItemsInfo }
-            .collect { visibleItems ->
-                if (visibleItems.isNotEmpty() &&
-                    visibleItems.last().index >= items.size - 6
-                ) {
+    LaunchedEffect(gridState, items.size, onLoadMore) {
+        snapshotFlow { gridState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
+            .collect { lastVisibleIndex ->
+                val shouldLoadMore = items.isNotEmpty() && lastVisibleIndex >= items.size - 6
+                if (shouldLoadMore && lastLoadTriggerItemCount != items.size) {
+                    lastLoadTriggerItemCount = items.size
                     onLoadMore?.invoke()
                 }
             }

@@ -140,11 +140,14 @@ fun PaletteCarousel(
 
     val listState = rememberLazyListState()
     val flingBehavior = rememberSnapFlingBehavior(lazyListState = listState)
+    var lastLoadTriggerItemCount by remember { mutableIntStateOf(-1) }
 
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo }
-            .collect { visibleItems ->
-                if (visibleItems.isNotEmpty() && visibleItems.last().index >= items.size - 3) {
+    LaunchedEffect(listState, items.size, onLoadMore) {
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1 }
+            .collect { lastVisibleIndex ->
+                val shouldLoadMore = items.isNotEmpty() && lastVisibleIndex >= items.size - 3
+                if (shouldLoadMore && lastLoadTriggerItemCount != items.size) {
+                    lastLoadTriggerItemCount = items.size
                     onLoadMore?.invoke()
                 }
             }
@@ -299,25 +302,43 @@ fun <T> rememberPagedItemsSuspend(
     loadPage: suspend (offset: Int, size: Int) -> List<T>
 ): Pair<MutableState<List<T>>, () -> Unit> {
     var offset by remember { mutableIntStateOf(0) }
+    var isLoading by remember { mutableStateOf(false) }
+    var endReached by remember { mutableStateOf(false) }
     val items = remember { mutableStateOf<List<T>>(emptyList()) }
     val scope = rememberCoroutineScope()
 
+    suspend fun loadNextPage() {
+        if (isLoading || endReached) return
+
+        isLoading = true
+        try {
+            val newItems = loadPage(offset, pageSize)
+
+            if (newItems.isEmpty()) {
+                endReached = true
+                return
+            }
+
+            items.value = if (offset == 0) newItems else items.value + newItems
+            offset += newItems.size
+
+            if (newItems.size < pageSize) {
+                endReached = true
+            }
+        } finally {
+            isLoading = false
+        }
+    }
+
     LaunchedEffect(Unit) {
-        val newItems = loadPage(offset, pageSize)
-        items.value = newItems
-        offset += newItems.size
+        loadNextPage()
     }
 
     val loadMore: () -> Unit = {
         scope.launch {
-            val newItems = loadPage(offset, pageSize)
-            if (newItems.isNotEmpty()) {
-                items.value = items.value + newItems
-                offset += newItems.size
-            }
+            loadNextPage()
         }
     }
 
     return items to loadMore
 }
-
