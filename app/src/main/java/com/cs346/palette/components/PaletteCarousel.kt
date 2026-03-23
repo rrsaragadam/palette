@@ -44,7 +44,12 @@ import kotlin.math.min
 sealed class CarouselItem(open val uuid: UUID) {
     data class ImageItem(val resId: Int, override val uuid: UUID) : CarouselItem(uuid)
     data class FileItem(val file: java.io.File, override val uuid: UUID) : CarouselItem(uuid)
-    data class OutfitItem(val content: @Composable () -> Unit, override val uuid: UUID) : CarouselItem(uuid)
+    data class OutfitItem(
+        val content: @Composable () -> Unit,
+        override val uuid: UUID,
+        val isPublic: Boolean = false,
+        val isFavourite: Boolean = false
+    ) : CarouselItem(uuid)
     data class Palette(val colors: PaletteColors, override val uuid: UUID, val name: String) : CarouselItem(uuid)
     data class UrlItem(val url: String, override val uuid: UUID) : CarouselItem(uuid)
 }
@@ -134,6 +139,7 @@ fun PaletteCarousel(
     onItemClick: ((CarouselItem) -> Unit)? = null,
     onLoadMore: (() -> Unit)? = null,
     spacing: Dp = 16.dp,
+    itemClickableOptionsProvider: ((CarouselItem) -> Map<String, (UUID) -> Unit>)? = null,
 ) {
     val screenWidth = LocalConfiguration.current.screenWidthDp.dp
     val sidePadding = screenWidth / 4
@@ -159,6 +165,7 @@ fun PaletteCarousel(
     ) {
         itemsIndexed(items) { _, item ->
             var expanded by remember { mutableStateOf(false) }
+            val resolvedClickableOptions = itemClickableOptionsProvider?.invoke(item) ?: clickableOptions
 
             val boxHeight = when (item) {
                 is CarouselItem.ImageItem -> 220.dp
@@ -167,7 +174,6 @@ fun PaletteCarousel(
                 is CarouselItem.Palette -> 220.dp
                 is CarouselItem.UrlItem -> 220.dp
             }
-
 
             Box(
                 modifier = Modifier
@@ -178,21 +184,21 @@ fun PaletteCarousel(
                     .clickable {
                         if (onItemClick != null) {
                             onItemClick(item)
-                        } else if (clickableOptions.isNotEmpty()) {
+                        } else if (resolvedClickableOptions.isNotEmpty()) {
                             expanded = true
                         }
-                    }, // If onItemClick provided, use it
-                        // if not, open dropdown menu
+                    },
                 contentAlignment = Alignment.Center
             ) {
 
-                CarouselItemView(item,
+                CarouselItemView(
+                    item,
                     modifier = Modifier
                         .fillMaxHeight()
                         .aspectRatio(1f, matchHeightConstraintsFirst = true)
                 )
 
-                (item as? CarouselItem.Palette)?.name?.let { name -> // only if item is a Palette
+                (item as? CarouselItem.Palette)?.name?.let { name ->
                     Surface(
                         shape = RoundedCornerShape(999.dp),
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
@@ -217,14 +223,13 @@ fun PaletteCarousel(
                     expanded = expanded,
                     onDismissRequest = { expanded = false }
                 ) {
-                    clickableOptions.forEach { (option, implementation) ->
+                    resolvedClickableOptions.forEach { (option, implementation) ->
                         DropdownMenuItem(
                             text = { Text(option) },
                             onClick = {
                                 expanded = false
                                 implementation(item.uuid)
                             }
-
                         )
                     }
                 }
@@ -240,7 +245,8 @@ fun PaletteCarouselSection(
     clickableOptions: Map<String, (UUID) -> Unit> = mapOf(),
     onItemClick: ((CarouselItem) -> Unit)? = null,
     onLoadMore: (() -> Unit)? = null,
-    onTitleClick: (() -> Unit)? = null
+    onTitleClick: (() -> Unit)? = null,
+    itemClickableOptionsProvider: ((CarouselItem) -> Map<String, (UUID) -> Unit>)? = null
 ) {
 
     Column(
@@ -263,6 +269,7 @@ fun PaletteCarouselSection(
             modifier = Modifier.fillMaxWidth(),
             onItemClick = onItemClick,
             onLoadMore = onLoadMore,
+            itemClickableOptionsProvider = itemClickableOptionsProvider,
         )
     }
 }

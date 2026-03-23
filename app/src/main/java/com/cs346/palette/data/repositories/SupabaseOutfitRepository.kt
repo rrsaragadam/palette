@@ -67,7 +67,7 @@ class SupabaseOutfitRepository(
 
     companion object {
         // developer manually flips this to true when they want startup seeding
-        private const val ENABLE_STARTUP_OUTFIT_SEEDING = true
+        private const val ENABLE_STARTUP_OUTFIT_SEEDING = false
 
         // developer manually changes this to control how many outfits get seeded
         private const val STARTUP_OUTFIT_SEED_COUNT = 8
@@ -366,20 +366,12 @@ class SupabaseOutfitRepository(
         return try {
             val current = getOutfitRow(outfitId) ?: return false
 
-            val updatedRow = OutfitRow(
-                id = current.id,
-                profileId = current.profileId,
-                paletteId = current.paletteId,
-                isPublic = current.isPublic,
-                tags = current.tags,
-                isFavourite = !current.isFavourite,
-                updatedAt = Instant.now().toString(),
-                metadata = current.metadata
-            )
-
             supabase
                 .from("outfits")
-                .update(updatedRow) {
+                .update({
+                    set("is_favourite", !current.isFavourite)
+                    set("updated_at", Instant.now().toString())
+                }) {
                     filter {
                         eq("id", outfitId.toString())
                         eq("profile_id", profileId.toString())
@@ -396,20 +388,12 @@ class SupabaseOutfitRepository(
         return try {
             val current = getOutfitRow(outfitId) ?: return false
 
-            val updatedRow = OutfitRow(
-                id = current.id,
-                profileId = current.profileId,
-                paletteId = current.paletteId,
-                isPublic = !current.isPublic,
-                tags = current.tags,
-                isFavourite = current.isFavourite,
-                updatedAt = Instant.now().toString(),
-                metadata = current.metadata
-            )
-
             supabase
                 .from("outfits")
-                .update(updatedRow) {
+                .update({
+                    set("is_public", !current.isPublic)
+                    set("updated_at", Instant.now().toString())
+                }) {
                     filter {
                         eq("id", outfitId.toString())
                         eq("profile_id", profileId.toString())

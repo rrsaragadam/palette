@@ -24,9 +24,11 @@ suspend fun Outfit.toCarouselItem(
         .map { it.toCarouselItem(context) }
 
     return CarouselItem.OutfitItem(
-        {
+        content = {
             OutfitComponent(clothingItems)
         },
-        id
+        uuid = id,
+        isPublic = isPublic,
+        isFavourite = isFavourite
     )
 }
