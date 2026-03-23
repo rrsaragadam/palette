@@ -141,7 +141,13 @@ class DatabaseClothingItemRepository(
                 }
             }
 
-        val rows = response.decodeList<ClothingItemInsert>()
+        // xx log for debug
+        val rows = try {
+            response.decodeList<ClothingItemInsert>()
+        } catch (e: Exception) {
+            android.util.Log.e("ClothingRepo", "decodeList failed in getRange: ${e.message}", e)
+            emptyList()
+        }
 
         return rows.map {
             val url = supabase.storage
@@ -166,7 +172,13 @@ class DatabaseClothingItemRepository(
                 limit(1)
             }
 
-        val row = response.decodeSingleOrNull<ClothingItemInsert>() ?: return null
+        // log for debug xx
+        val row = try {
+            response.decodeSingleOrNull<ClothingItemInsert>()
+        } catch (e: Exception) {
+            android.util.Log.e("ClothingRepo", "decodeSingleOrNull failed in getClothingItem: ${e.message}", e)
+            null
+        } ?: return null
 
         val url = supabase.storage
             .from(bucket)

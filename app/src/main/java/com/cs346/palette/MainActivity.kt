@@ -225,8 +225,18 @@ fun MainApp() {
                     Outfits(navController, outfitRepo, clothingRepo)
                 }
             }
+
             composable(Screen.Palettes.route) {
-                Palettes(navController, palettesRepo)
+                if (currentUserProfileId != null) {
+                    Palettes(navController, palettesRepo)
+                } else {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
             }
 
             composable(Screen.Profile.route) {
@@ -384,7 +394,16 @@ fun MainApp() {
 
             // For palette
             composable(Screen.PaletteSelector.route) {
-                PaletteSelectorScreen(navController, palettesRepo)
+                if (currentUserProfileId != null) {
+                    PaletteSelectorScreen(navController, palettesRepo)
+                } else {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
             }
 
 
