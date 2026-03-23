@@ -29,7 +29,7 @@ data class PaletteComponents(
     @SerialName("hex_code")
     val hexCode: String,
     @SerialName("color_cube")
-    val colorCube: List<Int>? = null,
+    val colorCube: String? = null,
     @SerialName("color_type")
     val colorType: String,
     val metadata: Map<String, String>

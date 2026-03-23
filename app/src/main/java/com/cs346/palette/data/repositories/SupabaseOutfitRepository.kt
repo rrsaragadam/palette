@@ -118,6 +118,8 @@ class SupabaseOutfitRepository(
     }
 
     private suspend fun fetchSeedClothingRows(): List<SeedClothingRow> {
+        println("Fetching seed clothing rows")
+        println(profileId.toString())
         return supabase
             .from("clothing_items")
             .select {
@@ -169,11 +171,13 @@ class SupabaseOutfitRepository(
 
     suspend fun seedOutfitsIfNeeded(seedCount: Int = STARTUP_OUTFIT_SEED_COUNT): Boolean {
         return try {
+            println("--------------Seeding outfits if needed!---------------")
 
             // seed if there is not outfits at all
             val alreadyHasOutfits = hasAnyOutfits()
 
             if (alreadyHasOutfits) {
+                println("There are already outfits aborting outfit creation")
                 true
             } else {
                 val availableTags = listOf("Casual", "Formal", "Work", "Date", "Gym")
@@ -181,12 +185,13 @@ class SupabaseOutfitRepository(
                 val clothingRows = fetchSeedClothingRows()
                 val paletteRows = fetchSeedPaletteRows()
 
-
                 if (clothingRows.isEmpty()) {
+                    println("Aborting outfit seeding: Clothing rows was empty")
                     return false
                 }
 
                 if (paletteRows.isEmpty()) {
+                    println("Aborting outfit seeding: Palette rows were")
                     return false
                 }
 
@@ -200,14 +205,15 @@ class SupabaseOutfitRepository(
                 val pantsIds = clothingByCategory[ClothingItemCategory.PANTS.name] ?: emptyList()
                 val shoesIds = clothingByCategory[ClothingItemCategory.SHOES.name] ?: emptyList()
 
-
                 if (hatIds.isEmpty() || shirtIds.isEmpty() || pantsIds.isEmpty() || shoesIds.isEmpty()) {
+                    println("Aborting outfit seeding: Didn't find a given clothing item")
                     return false
                 }
 
                 val paletteIds = paletteRows.map { UUID.fromString(it.id) }
 
                 repeat(seedCount) { index ->
+                    println("Seeing outfit $index")
                     val hatId = pickRandomOrNull(hatIds) ?: return@repeat
                     val shirtId = pickRandomOrNull(shirtIds) ?: return@repeat
                     val pantsId = pickRandomOrNull(pantsIds) ?: return@repeat

@@ -135,6 +135,10 @@ class DatabaseClothingItemRepository(
                         eq("category", category)
                     }
                 }
+
+                filter {
+                    eq("profile_id", profileId.toString())
+                }
             }
 
         val rows = response.decodeList<ClothingItemInsert>()
@@ -153,6 +157,9 @@ class DatabaseClothingItemRepository(
         val response = supabase
             .from("clothing_items")
             .select {
+                filter {
+                    eq("profile_id", profileId.toString())
+                }
                 filter {
                     eq("id", id.toString())
                 }
@@ -207,13 +214,12 @@ class DatabaseClothingItemRepository(
         primaryColor: Long?,
         metadata: Map<String, String>?
     ) {
-
         supabase.from("clothing_items")
             .update({
-
                 if (primaryColor != null) {
                     val hex = "#%08X".format(primaryColor)
                     set("prim_colour_hex", hex)
+                    set("color_cube", paletteColorsToColorCube(primaryColor))
                 }
 
                 if (metadata != null) {
@@ -224,6 +230,9 @@ class DatabaseClothingItemRepository(
                     set("category", metadata["category"])
                 }
             }) {
+                filter {
+                    eq("profile_id", profileId.toString())
+                }
                 filter {
                     eq("id", id.toString())
                 }
@@ -243,6 +252,9 @@ class DatabaseClothingItemRepository(
         supabase
             .from("clothing_items")
             .delete {
+                filter {
+                    eq("profile_id", profileId.toString())
+                }
                 filter {
                     eq("id", id.toString())
                 }
