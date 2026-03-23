@@ -195,6 +195,8 @@ class SupabasePaletteRepository(
         return deleted.data.isNotEmpty()
     }
 
+    // HELPERS
+
     private fun Palettes.toDomain(components: List<PaletteComponents>): Palette {
         val grouped = components.groupBy { it.colorType }
 
@@ -231,7 +233,7 @@ class SupabasePaletteRepository(
                 id = UUID.randomUUID(),
                 paletteId = paletteId,
                 hexCode = colorLongToHex(color),
-                colorCube = null,
+                colorCube = paletteColorsToColorCube(color),
                 colorType = "primary",
                 metadata = emptyMap()
             )
@@ -242,7 +244,7 @@ class SupabasePaletteRepository(
                 id = UUID.randomUUID(),
                 paletteId = paletteId,
                 hexCode = colorLongToHex(color),
-                colorCube = null,
+                colorCube = paletteColorsToColorCube(color),
                 colorType = "secondary",
                 metadata = emptyMap()
             )
@@ -267,5 +269,13 @@ class SupabasePaletteRepository(
     private fun colorLongToHex(color: Long): String {
         val argb = color and 0xFFFFFFFFL
         return "#%08X".format(argb)
+    }
+
+    fun paletteColorsToColorCube(color: Long): String {
+        val argb = color.toInt()
+        val r = (argb shr 16) and 0xFF
+        val g = (argb shr 8) and 0xFF
+        val b = argb and 0xFF
+        return "($r,$g,$b)"
     }
 }
