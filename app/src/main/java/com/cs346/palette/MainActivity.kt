@@ -152,9 +152,15 @@ fun MainApp() {
         )
     }
 
-    val clothingRepo = remember { DatabaseClothingItemRepository(appContext, supabase) }
+
     val outfitRepo: OutfitRepository? = remember(currentUserProfile?.id) {
         currentUserProfile?.id?.let { SupabaseOutfitRepository(supabase, it) }
+    }
+
+    val clothingRepo: ClothingItemRepository? = remember(appContext, currentUserProfile?.id) {
+        currentUserProfile?.id?.let { profileId ->
+            DatabaseClothingItemRepository(appContext, supabase, profileId)
+        }
     }
 
     Scaffold(
@@ -209,11 +215,13 @@ fun MainApp() {
             }
             // screen routes are defined in components/screen.kt add more there
             composable(Screen.Wardrobe.route) {
-                // Pass navController if you want buttons inside this page to work
-                Wardrobe(navController, clothingRepo)
+                if (clothingRepo != null) {
+                    Wardrobe(navController, clothingRepo)
+                }
             }
+
             composable(Screen.Outfits.route) {
-                if (outfitRepo != null) {
+                if (outfitRepo != null && clothingRepo != null) {
                     Outfits(navController, outfitRepo, clothingRepo)
                 }
             }
@@ -344,7 +352,7 @@ fun MainApp() {
             ) { backStackEntry ->
                 val uuidString = backStackEntry.arguments?.getString("uuid").orEmpty()
 
-                if (outfitRepo != null) {
+                if (outfitRepo != null && clothingRepo != null) {
                     OutfitCreatorRoute(
                         navController = navController,
                         clothingRepo = clothingRepo,
@@ -394,8 +402,10 @@ fun MainApp() {
                             navController = navController,
                             title = type,
                             loadPage = { offset, size ->
-                                val items = clothingRepo.getRange(offset, size, null, false, type)
-                                items.toCarouselItems(context)
+                                clothingRepo
+                                    ?.getRange(offset, size, null, false, type)
+                                    ?.toCarouselItems(context)
+                                    ?: emptyList()
                             },
                             clickableOptionsFactory = { items ->
                                 mapOf(
@@ -404,8 +414,10 @@ fun MainApp() {
                                     },
                                     "Delete" to { uuid ->
                                         scope.launch {
-                                            clothingRepo.deleteClothingItem(uuid)
-                                            items.value = items.value.filter { it.uuid != uuid }
+                                            if (clothingRepo != null) {
+                                                clothingRepo.deleteClothingItem(uuid)
+                                                items.value = items.value.filter { it.uuid != uuid }
+                                            }
                                         }
                                     }
                                 )
@@ -443,9 +455,13 @@ fun MainApp() {
                                 navController = navController,
                                 title = "Your Outfits",
                                 loadPage = { offset, size ->
-                                    outfitRepo
-                                        ?.getRange(offset, size)
-                                        ?.map { it.toCarouselItem(context, clothingRepo) }!!
+                                    if (outfitRepo != null && clothingRepo != null) {
+                                        outfitRepo
+                                            .getRange(offset, size)
+                                            .map { it.toCarouselItem(context, clothingRepo) }
+                                    } else {
+                                        emptyList()
+                                    }
                                 },
                                 clickableOptionsFactory = { items ->
                                     mapOf(
@@ -453,8 +469,12 @@ fun MainApp() {
                                             navController.navigate("${Screen.OutfitCreator.route}?uuid=$uuid")
                                         },
                                         "Delete" to { uuid ->
-                                            outfitRepo?.deleteOutfit(uuid)
-                                            items.value = items.value.filter { it.uuid != uuid }
+                                            scope.launch {
+                                                val success = outfitRepo?.deleteOutfit(uuid)
+                                                if (success == true) {
+                                                    items.value = items.value.filter { it.uuid != uuid }
+                                                }
+                                            }
                                         }
                                     )
                                 }

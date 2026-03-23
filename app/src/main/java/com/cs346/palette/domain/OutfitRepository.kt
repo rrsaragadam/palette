@@ -19,7 +19,7 @@ interface OutfitRepository {
      * @param ascending Optional sort returns ascending or descending
      * @param filterBy Optional Boolean function for filter function
      */
-    fun getRange(
+    suspend fun getRange(
         start: Int,
         size: Int,
         sortBy: SortableAttribute? = null,
@@ -27,17 +27,17 @@ interface OutfitRepository {
         // filterBy: ,// todo: figure out an implementation
     ): List<Outfit>
 
-    fun getOutfit(id: UUID): Outfit?
+    suspend fun getOutfit(id: UUID): Outfit?
 
-    fun getClothingItems(outfitId: UUID): List<UUID>
-    fun deleteOutfit(outfitId: UUID): Boolean
+    suspend fun getClothingItems(outfitId: UUID): List<UUID>
+    suspend fun deleteOutfit(outfitId: UUID): Boolean
 
-    fun createOutfit(clothingItems: List<UUID>, paletteId: UUID, tags: List<String> = emptyList()): UUID
-    fun updateOutfit(id: UUID, clothingItems: List<UUID>, paletteId: UUID, tags: List<String> = emptyList())
-    fun setOutfitMeta(
+    suspend fun createOutfit(clothingItems: List<UUID>, paletteId: UUID, tags: List<String> = emptyList()): UUID
+    suspend fun updateOutfit(id: UUID, clothingItems: List<UUID>, paletteId: UUID, tags: List<String> = emptyList())
+    suspend fun setOutfitMeta(
         id: UUID,
         metadata: Map<String, String>? = null
     )
 
-    fun getPalette(id: UUID): UUID?
+    suspend fun getPalette(id: UUID): UUID?
 }

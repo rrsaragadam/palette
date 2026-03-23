@@ -56,7 +56,7 @@ class MockOutfitRepository(
         }
     }
 
-    override fun getRange(
+    override suspend fun getRange(
         start: Int,
         size: Int,
         sortBy: OutfitRepository.SortableAttribute?,
@@ -85,16 +85,16 @@ class MockOutfitRepository(
         return sorted.slice(start until end)
     }
 
-    override fun getOutfit(id: UUID): Outfit? {
+    override suspend fun getOutfit(id: UUID): Outfit? {
         return outfits.find { it.id == id }
     }
 
-    override fun getClothingItems(outfitId: UUID): List<UUID> {
+    override suspend fun getClothingItems(outfitId: UUID): List<UUID> {
         val outfit = getOutfit(outfitId) ?: return emptyList()
         return outfit.clothingItemIds;
     }
 
-    override fun createOutfit(
+    override suspend fun createOutfit(
         clothingItems: List<UUID>,
         paletteId: UUID,
         tags: List<String>
@@ -116,7 +116,7 @@ class MockOutfitRepository(
     }
 
     // Parsing each new elements into a outfit
-    override fun updateOutfit(
+    override suspend fun updateOutfit(
         id: UUID,
         clothingItems: List<UUID>,
         paletteId: UUID,
@@ -133,7 +133,7 @@ class MockOutfitRepository(
         )
     }
 
-    override fun setOutfitMeta(
+    override suspend fun setOutfitMeta(
         id: UUID,
         metadata: Map<String, String>?
     ) {
@@ -149,7 +149,7 @@ class MockOutfitRepository(
         )
     }
 
-    override fun getPalette(id: UUID): UUID? {
+    override suspend fun getPalette(id: UUID): UUID? {
         return getOutfit(id)?.paletteId
     }
 
@@ -165,7 +165,7 @@ class MockOutfitRepository(
     }
 
 
-    override fun deleteOutfit(outfitId: UUID): Boolean {
+    override suspend fun deleteOutfit(outfitId: UUID): Boolean {
         val index = outfits.indexOfFirst { it.id == outfitId }
         if (index == -1) return false
         outfits.removeAt(index)
