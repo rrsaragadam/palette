@@ -67,7 +67,7 @@ class SupabaseOutfitRepository(
 
     companion object {
         // developer manually flips this to true when they want startup seeding
-        private const val ENABLE_STARTUP_OUTFIT_SEEDING = false
+        private const val ENABLE_STARTUP_OUTFIT_SEEDING = true
 
         // developer manually changes this to control how many outfits get seeded
         private const val STARTUP_OUTFIT_SEED_COUNT = 8
