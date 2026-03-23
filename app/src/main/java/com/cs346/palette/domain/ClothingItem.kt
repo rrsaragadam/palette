@@ -37,7 +37,7 @@ data class ClothingItemInsert(
     val category: String? = null,
     val img_url: String,
     val prim_color_hex: String? = null,
-    val color_cube: List<Double>? = null, // todo : ig?
+    val color_cube: String? = null, // todo : ig?
     val is_favourite: Boolean = false,
     val updated_at: Instant? = null,
     val metadata: Map<String, String> = emptyMap()

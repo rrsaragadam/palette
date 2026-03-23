@@ -468,6 +468,16 @@ fun MainApp() {
                                         "Edit" to { uuid ->
                                             navController.navigate("${Screen.OutfitCreator.route}?uuid=$uuid")
                                         },
+                                        "Toggle Favourite" to { uuid ->
+                                            scope.launch {
+                                                outfitRepo?.toggleOutfitFavourite(uuid)
+                                            }
+                                        },
+                                        "Toggle Public" to { uuid ->
+                                            scope.launch {
+                                                outfitRepo?.toggleOutfitPublic(uuid)
+                                            }
+                                        },
                                         "Delete" to { uuid ->
                                             scope.launch {
                                                 val success = outfitRepo?.deleteOutfit(uuid)

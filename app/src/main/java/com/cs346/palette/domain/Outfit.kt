@@ -10,6 +10,8 @@ data class Outfit(
     val clothingItemIds: List<UUID>,
     val paletteId: UUID?,
     val tags: List<String> = emptyList(),
+    val isPublic: Boolean = false,
+    val isFavourite: Boolean = false,
     val metadata: Map<String, String> = emptyMap(),
 )
 

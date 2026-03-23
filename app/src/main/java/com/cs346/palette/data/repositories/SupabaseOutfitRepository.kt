@@ -98,6 +98,8 @@ class SupabaseOutfitRepository(
             clothingItemIds = getClothingItems(outfitId),
             paletteId = row.paletteId?.let(UUID::fromString),
             tags = row.tags,
+            isPublic = row.isPublic,
+            isFavourite = row.isFavourite,
             metadata = row.metadata
         )
     }
@@ -342,6 +344,66 @@ class SupabaseOutfitRepository(
             supabase
                 .from("outfits")
                 .delete {
+                    filter {
+                        eq("id", outfitId.toString())
+                        eq("profile_id", profileId.toString())
+                    }
+                }
+
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    override suspend fun toggleOutfitFavourite(outfitId: UUID): Boolean {
+        return try {
+            val current = getOutfitRow(outfitId) ?: return false
+
+            val updatedRow = OutfitRow(
+                id = current.id,
+                profileId = current.profileId,
+                paletteId = current.paletteId,
+                isPublic = current.isPublic,
+                tags = current.tags,
+                isFavourite = !current.isFavourite,
+                updatedAt = Instant.now().toString(),
+                metadata = current.metadata
+            )
+
+            supabase
+                .from("outfits")
+                .update(updatedRow) {
+                    filter {
+                        eq("id", outfitId.toString())
+                        eq("profile_id", profileId.toString())
+                    }
+                }
+
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    override suspend fun toggleOutfitPublic(outfitId: UUID): Boolean {
+        return try {
+            val current = getOutfitRow(outfitId) ?: return false
+
+            val updatedRow = OutfitRow(
+                id = current.id,
+                profileId = current.profileId,
+                paletteId = current.paletteId,
+                isPublic = !current.isPublic,
+                tags = current.tags,
+                isFavourite = current.isFavourite,
+                updatedAt = Instant.now().toString(),
+                metadata = current.metadata
+            )
+
+            supabase
+                .from("outfits")
+                .update(updatedRow) {
                     filter {
                         eq("id", outfitId.toString())
                         eq("profile_id", profileId.toString())
