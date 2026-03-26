@@ -51,7 +51,8 @@ class SupabasePaletteRepository(
                 ),
                 mapOf(
                     "name" to "Red Black White",
-                    "favorite" to "true"
+                    "favorite" to "true",
+                    "owner" to "Palette"
                 )
             ),
             Pair(
@@ -61,7 +62,8 @@ class SupabasePaletteRepository(
                 ),
                 mapOf(
                     "name" to "Blue White Black",
-                    "favorite" to "false"
+                    "favorite" to "false",
+                    "owner" to "Palette"
                 )
             ),
             Pair(
@@ -71,7 +73,8 @@ class SupabasePaletteRepository(
                 ),
                 mapOf(
                     "name" to "Green Black Yellow",
-                    "favorite" to "true"
+                    "favorite" to "true",
+                    "owner" to "Palette"
                 )
             ),
             Pair(
@@ -81,7 +84,8 @@ class SupabasePaletteRepository(
                 ),
                 mapOf(
                     "name" to "White Black Red",
-                    "favorite" to "false"
+                    "favorite" to "false",
+                    "owner" to "Palette"
                 )
             )
         )
@@ -113,19 +117,20 @@ class SupabasePaletteRepository(
         }
     }
 
-
-
     override suspend fun getRange(
         start: Int,
         size: Int,
         sortBy: String?,
-        filterBy: PaletteColors?
+        filterBy: String?
     ): List<Palette> {
+
         val paletteRows = supabase
             .from("palettes")
             .select {
-                filter {
-                    eq("profile_id", profileId.toString())
+                if (filterBy == "User") {
+                    filter {
+                        eq("profile_id", profileId.toString())
+                    }
                 }
 
                 when (sortBy) {
@@ -158,7 +163,7 @@ class SupabasePaletteRepository(
         }
 
         return if (filterBy != null) {
-            palettes.filter { it.colors == filterBy }
+            palettes.filter { it.metadata["owner"] == filterBy }
         } else {
             palettes
         }

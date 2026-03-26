@@ -31,7 +31,7 @@ class MockUserRepository : UserRepository {
             id = UUID.randomUUID(),
             name = "Samwise G",
             bio = "If you want comfort, I have it.",
-            pfpUrl = "strawberry.png"
+            pfpUrl = "a.png"
         )
     )
 
