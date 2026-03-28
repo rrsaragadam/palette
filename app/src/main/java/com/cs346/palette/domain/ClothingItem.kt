@@ -26,7 +26,7 @@ fun ClothingItemInsert.toClothingItem(url: String): ClothingItem {
     return ClothingItem(
         id = UUID.fromString(id),
         imageURL = url,
-        primaryColor = prim_color_hex?.removePrefix("#")?.toLong(16),
+        primaryColor = prim_colour_hex?.removePrefix("#")?.toLong(16),
         metadata = metadata,
         isFavourite = is_favourite
     )
@@ -38,7 +38,7 @@ data class ClothingItemInsert(
     val profile_id: String? = null,
     val category: String? = null,
     val img_url: String,
-    val prim_color_hex: String? = null,
+    val prim_colour_hex: String? = null,
     val color_cube: String? = null,
     val is_favourite: Boolean = false,
     val updated_at: Instant? = null,

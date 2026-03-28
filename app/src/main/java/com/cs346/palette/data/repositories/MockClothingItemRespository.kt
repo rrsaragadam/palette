@@ -104,8 +104,24 @@ class MockClothingItemRepository(private val context: Context) : ClothingItemRep
             }
     }
 
-    override suspend fun getClothingItem(id: UUID): ClothingItem? {
-        return items.find { it.id == id }?.copy(
+    override suspend fun getRangeByColorTarget(
+        start: Int,
+        size: Int,
+        category: String,
+        targetColor: Long
+    ): List<ClothingItem> {
+        val candidates = items.filter { it.metadata["category"] == category }
+        return rankClothingItemsByTargetColor(candidates, targetColor)
+            .drop(start)
+            .take(size)
+            .map { item ->
+                item.copy(
+                    isFavourite = item.metadata["favourite"] == "true" || item.isFavourite
+                )
+            }
+    }
+
+    override suspend fun getClothingItem(id: UUID): ClothingItem? {        return items.find { it.id == id }?.copy(
             isFavourite = items.find { it.id == id }?.metadata?.get("favourite") == "true"
                     || items.find { it.id == id }?.isFavourite == true
         )

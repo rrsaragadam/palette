@@ -158,8 +158,27 @@ class DatabaseClothingItemRepository(
         }
     }
 
-    override suspend fun getClothingItem(id: UUID): ClothingItem? {
+    override suspend fun getRangeByColorTarget(
+        start: Int,
+        size: Int,
+        category: String,
+        targetColor: Long
+    ): List<ClothingItem> {
+        val candidatePoolSize = maxOf(start + size, 120)
+        val candidates = getRange(
+            start = 0,
+            size = candidatePoolSize,
+            sortBy = null,
+            ascending = false,
+            category = category
+        )
 
+        return rankClothingItemsByTargetColor(candidates, targetColor)
+            .drop(start)
+            .take(size)
+    }
+
+    override suspend fun getClothingItem(id: UUID): ClothingItem? {
         val response = supabase
             .from("clothing_items")
             .select {

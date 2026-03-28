@@ -25,9 +25,16 @@ interface ClothingItemRepository {
     suspend fun getRange(
         start: Int,
         size: Int,
-        sortBy: SortableAttribute? = null,
+        sortBy: String? = null,
         ascending: Boolean = false,
         category: String? = null,
+    ): List<ClothingItem>
+
+    suspend fun getRangeByColorTarget(
+        start: Int,
+        size: Int,
+        category: String,
+        targetColor: Long
     ): List<ClothingItem>
 
     suspend fun getClothingItem(id: UUID): ClothingItem?

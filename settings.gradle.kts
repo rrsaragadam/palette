@@ -21,3 +21,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Palette"
 include(":app")
+include(":supabase")
