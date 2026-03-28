@@ -66,7 +66,7 @@ class MockClothingItemRepository(private val context: Context) : ClothingItemRep
     override suspend fun getRange(
         start: Int,
         size: Int,
-        sortBy: ClothingItemRepository.SortableAttribute?,
+        sortBy: String?,
         ascending: Boolean,
         category: String?,
     ): List<ClothingItem> {
@@ -77,23 +77,21 @@ class MockClothingItemRepository(private val context: Context) : ClothingItemRep
         }
 
         val sorted = if (sortBy != null) {
-            val sorted = filtered.sortedWith(compareBy { clothingItem ->
-                when (sortBy) {
-                    ClothingItemRepository.SortableAttribute.PRIMARYCOLOR -> clothingItem.primaryColor
-                    ClothingItemRepository.SortableAttribute.META_CATEGORY -> clothingItem.metadata["category"] as? String
-                        ?: ""
-                    ClothingItemRepository.SortableAttribute.UPDATEDAT -> clothingItem.metadata["updated_at"] as? String ?: ""
+            val sortedList = filtered.sortedWith(compareBy { clothingItem ->
+                when (sortBy.uppercase()) {
+                    "PRIMARYCOLOR", "PRIMARY_COLOR" -> clothingItem.primaryColor
+                    "META_CATEGORY", "CATEGORY" -> clothingItem.metadata["category"] ?: ""
+                    "UPDATEDAT", "UPDATED_AT" -> clothingItem.metadata["updated_at"] ?: ""
+                    else -> clothingItem.metadata["updated_at"] ?: ""
                 }
             })
 
-            if (ascending) {
-                sorted
-            } else {
-                sorted.reversed()
-            }
+            if (ascending) sortedList else sortedList.reversed()
         } else {
             filtered
         }
+
+        if (start >= sorted.size) return emptyList()
 
         return sorted
             .slice(start until min(start + size, sorted.size))

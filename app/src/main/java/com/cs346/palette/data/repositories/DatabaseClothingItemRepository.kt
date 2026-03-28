@@ -111,14 +111,15 @@ class DatabaseClothingItemRepository(
     override suspend fun getRange(
         start: Int,
         size: Int,
-        sortBy: ClothingItemRepository.SortableAttribute?,
+        sortBy: String?,
         ascending: Boolean,
         category: String?
     ): List<ClothingItem> {
 
-        val orderColumn = when (sortBy) {
-            ClothingItemRepository.SortableAttribute.UPDATEDAT -> "updated_at"
-            ClothingItemRepository.SortableAttribute.PRIMARYCOLOR -> "prim_colour_hex"
+        val orderColumn = when (sortBy?.uppercase()) {
+            "UPDATEDAT", "UPDATED_AT" -> "updated_at"
+            "PRIMARYCOLOR", "PRIMARY_COLOR" -> "prim_colour_hex"
+            "META_CATEGORY", "CATEGORY" -> "category"
             else -> "updated_at"
         }
 
@@ -141,7 +142,6 @@ class DatabaseClothingItemRepository(
                 }
             }
 
-        // xx log for debug
         val rows = try {
             response.decodeList<ClothingItemInsert>()
         } catch (e: Exception) {
