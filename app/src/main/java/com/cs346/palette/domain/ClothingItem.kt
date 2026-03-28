@@ -19,6 +19,7 @@ data class ClothingItem(
     val imageURL: String,
     val primaryColor: Long?,
     val metadata: Map<String, String> = emptyMap(),
+    val isFavourite: Boolean = false,
 )
 
 fun ClothingItemInsert.toClothingItem(url: String): ClothingItem {
@@ -26,7 +27,8 @@ fun ClothingItemInsert.toClothingItem(url: String): ClothingItem {
         id = UUID.fromString(id),
         imageURL = url,
         primaryColor = prim_color_hex?.removePrefix("#")?.toLong(16),
-        metadata = metadata
+        metadata = metadata,
+        isFavourite = is_favourite
     )
 }
 

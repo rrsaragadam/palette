@@ -65,7 +65,7 @@ fun WardrobeCreatorScreen(
     allTags: List<String>,
     initialTags: List<String> = emptyList(),
     onPickSlot: (OutfitSlot) -> Unit = {},
-    onOpenPalette: () -> Unit = {}, // xxx This is the palette function currently does nothing
+    onOpenPalette: () -> Unit = {},
     onBack: () -> Unit,
     onSave: (OutfitDraft) -> Unit = {},
     headImage: CarouselItem? = null,
@@ -307,8 +307,7 @@ private fun TagsDropdownSection(
                 )
             }
 
-            // Palette section
-
+            // Current palette section
             Column(
                 modifier = Modifier.width(96.dp),
                 horizontalAlignment = Alignment.CenterHorizontally

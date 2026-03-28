@@ -95,11 +95,20 @@ class MockClothingItemRepository(private val context: Context) : ClothingItemRep
             filtered
         }
 
-        return sorted.slice(start until min(start + size, sorted.size))
+        return sorted
+            .slice(start until min(start + size, sorted.size))
+            .map { item ->
+                item.copy(
+                    isFavourite = item.metadata["favourite"] == "true" || item.isFavourite
+                )
+            }
     }
 
     override suspend fun getClothingItem(id: UUID): ClothingItem? {
-        return items.find { it.id == id };
+        return items.find { it.id == id }?.copy(
+            isFavourite = items.find { it.id == id }?.metadata?.get("favourite") == "true"
+                    || items.find { it.id == id }?.isFavourite == true
+        )
     }
 
     override suspend fun createClothingItem(image: Bitmap): UUID {
@@ -118,6 +127,7 @@ class MockClothingItemRepository(private val context: Context) : ClothingItemRep
             imageURL = file.absolutePath,
             primaryColor = null,
             metadata = mapOf(),
+            isFavourite = false
         )
 
         items.add(0, newItem)
@@ -139,6 +149,21 @@ class MockClothingItemRepository(private val context: Context) : ClothingItemRep
         )
 
         items[index] = newItem
+    }
+
+    override suspend fun toggleClothingItemFavourite(id: UUID): Boolean {
+        val index = items.indexOfFirst { it.id == id }
+        if (index == -1) return false
+
+        val current = items[index]
+        val newFavourite = !(current.metadata["favourite"] == "true" || current.isFavourite)
+
+        items[index] = current.copy(
+            metadata = current.metadata + ("favourite" to newFavourite.toString()),
+            isFavourite = newFavourite
+        )
+
+        return true
     }
 
     override suspend fun deleteClothingItem(id: UUID): Boolean {

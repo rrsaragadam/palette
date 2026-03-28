@@ -41,4 +41,6 @@ interface ClothingItemRepository {
         primaryColor: Long? = null,
         metadata: Map<String, String>? = null
     )
+
+    suspend fun toggleClothingItemFavourite(id: UUID): Boolean
 }

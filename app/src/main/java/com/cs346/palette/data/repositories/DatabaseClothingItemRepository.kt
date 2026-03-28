@@ -251,6 +251,42 @@ class DatabaseClothingItemRepository(
             }
     }
 
+    override suspend fun toggleClothingItemFavourite(id: UUID): Boolean {
+        return try {
+            val response = supabase
+                .from("clothing_items")
+                .select {
+                    filter {
+                        eq("profile_id", profileId.toString())
+                    }
+                    filter {
+                        eq("id", id.toString())
+                    }
+                    limit(1)
+                }
+
+            val current = response.decodeSingleOrNull<ClothingItemInsert>() ?: return false
+
+            supabase
+                .from("clothing_items")
+                .update({
+                    set("is_favourite", !current.is_favourite)
+                    set("updated_at", java.time.Instant.now().toString())
+                }) {
+                    filter {
+                        eq("profile_id", profileId.toString())
+                    }
+                    filter {
+                        eq("id", id.toString())
+                    }
+                }
+
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     override suspend fun deleteClothingItem(id: UUID): Boolean {
 
         val item = getClothingItem(id) ?: return false
