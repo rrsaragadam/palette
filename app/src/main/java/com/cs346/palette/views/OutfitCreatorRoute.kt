@@ -146,13 +146,29 @@ fun OutfitCreatorRoute(
 
         val itemIds = outfitRepo.getClothingItems(outfitId)
 
-        if (itemIds.size >= 4) {
-            headSlotItemIdString = itemIds[0].toString()
-            bodySlotItemIdString = itemIds[1].toString()
-            lowerSlotItemIdString = itemIds[2].toString()
-            shoesSlotItemIdString = itemIds[3].toString()
-        } else {
-            resetCreatorSelections()
+        // clear current slot ids first
+        headSlotItemIdString = null
+        bodySlotItemIdString = null
+        lowerSlotItemIdString = null
+        shoesSlotItemIdString = null
+
+        for (itemId in itemIds) {
+            val clothingItem = clothingRepo.getClothingItem(itemId) ?: continue
+
+            when (clothingItem.metadata["category"]?.uppercase()) {
+                ClothingItemCategory.HAT.name -> {
+                    headSlotItemIdString = itemId.toString()
+                }
+                ClothingItemCategory.SHIRT.name -> {
+                    bodySlotItemIdString = itemId.toString()
+                }
+                ClothingItemCategory.PANTS.name -> {
+                    lowerSlotItemIdString = itemId.toString()
+                }
+                ClothingItemCategory.SHOES.name -> {
+                    shoesSlotItemIdString = itemId.toString()
+                }
+            }
         }
     }
 
