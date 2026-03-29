@@ -319,7 +319,7 @@ fun OutfitCreatorRoute(
                         )
                     }.orEmpty()
 
-                if (slotColor != null && colorMatchedItems.isNotEmpty()) {
+                if (slotColor != null) {
                     colorMatchedItems
                 } else {
                     clothingRepo.getRange(offset, size, null, false, category)
