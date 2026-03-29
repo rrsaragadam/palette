@@ -156,6 +156,7 @@ fun WardrobeCreatorScreen(
     shoesSlotColor: Long? = null,
     onSlotColorChange: (OutfitSlot, Long?) -> Unit = { _, _ -> },
     onApplyPaletteDefaults: (Long?, Long?, Long?, Long?) -> Unit = { _, _, _, _ -> },
+    onApplyPaletteDefaultsAndAutoSelect: (Long?, Long?, Long?, Long?) -> Unit = { _, _, _, _ -> },
     enablePaletteAutoFill: Boolean = true,
 ) {
     var selectedTags by rememberSaveable(initialTags) { mutableStateOf(initialTags.toSet()) }
@@ -407,7 +408,7 @@ fun WardrobeCreatorScreen(
                         OutlinedButton(
                             onClick = {
                                 val defaults = resolvePaletteSlotDefaults(selectedPaletteColors)
-                                onApplyPaletteDefaults(
+                                onApplyPaletteDefaultsAndAutoSelect(
                                     defaults.head,
                                     defaults.body,
                                     defaults.lower,
@@ -417,7 +418,7 @@ fun WardrobeCreatorScreen(
                             enabled = selectedPaletteColors != null,
                             modifier = Modifier.align(Alignment.CenterHorizontally)
                         ) {
-                            Text("Apply Palette Defaults")
+                            Text("Randomize Palette Layout")
                         }
 
                         Spacer(Modifier.height(16.dp))

@@ -66,6 +66,8 @@ fun OutfitCreatorRoute(
 
     val scope = rememberCoroutineScope()
 
+    val paletteAutoMatchThreshold = 35000
+
     fun resetCreatorSelections() {
         creatorModalSlot = null
 
@@ -136,6 +138,69 @@ fun OutfitCreatorRoute(
         lowerSlotColor = null
         shoesSlotColor = null
     }
+
+    fun setSlotColor(slot: OutfitSlot, color: Long?) {
+        when (slot) {
+            OutfitSlot.Head -> headSlotColor = color
+            OutfitSlot.Body -> bodySlotColor = color
+            OutfitSlot.LowerBody -> lowerSlotColor = color
+            OutfitSlot.Shoes -> shoesSlotColor = color
+        }
+    }
+
+    fun setSlotSelection(slot: OutfitSlot, selectedItem: com.cs346.palette.domain.ClothingItem?) {
+        when (slot) {
+            OutfitSlot.Head -> {
+                headSlotImage = selectedItem?.toCarouselItem(appContext)
+                headSlotItemIdString = selectedItem?.id?.toString()
+            }
+            OutfitSlot.Body -> {
+                bodySlotImage = selectedItem?.toCarouselItem(appContext)
+                bodySlotItemIdString = selectedItem?.id?.toString()
+            }
+            OutfitSlot.LowerBody -> {
+                lowerSlotImage = selectedItem?.toCarouselItem(appContext)
+                lowerSlotItemIdString = selectedItem?.id?.toString()
+            }
+            OutfitSlot.Shoes -> {
+                shoesSlotImage = selectedItem?.toCarouselItem(appContext)
+                shoesSlotItemIdString = selectedItem?.id?.toString()
+            }
+        }
+    }
+
+    suspend fun autoSelectFirstColorMatchedItem(
+        slot: OutfitSlot,
+        targetColor: Long?,
+        threshold: Int = paletteAutoMatchThreshold
+    ) {
+        if (targetColor == null) {
+            setSlotSelection(slot, null)
+            return
+        }
+
+        val category = when (slot) {
+            OutfitSlot.Head -> ClothingItemCategory.HAT.name
+            OutfitSlot.Body -> ClothingItemCategory.SHIRT.name
+            OutfitSlot.LowerBody -> ClothingItemCategory.PANTS.name
+            OutfitSlot.Shoes -> ClothingItemCategory.SHOES.name
+        }
+
+        val firstMatch = clothingRepo.getRangeByColorTarget(
+            start = 0,
+            size = 1,
+            category = category,
+            targetColor = targetColor,
+            threshold_color_item = threshold
+        ).firstOrNull()
+
+        // if there is no match:
+        // - clear the slot item
+        // - keep the swatch color that was just applied from palette defaults
+        setSlotSelection(slot, firstMatch)
+    }
+
+
     LaunchedEffect(headSlotItemIdString) {
         headSlotImage = parseUuidOrNull(headSlotItemIdString)
             ?.let { clothingRepo.getClothingItem(it) }
@@ -254,7 +319,39 @@ fun OutfitCreatorRoute(
         lowerSlotColor = lowerSlotColor,
         shoesSlotColor = shoesSlotColor,
         onPickSlot = { slot ->
-            creatorModalSlot = slot
+            scope.launch {
+                val (category, slotColor) = when (slot) {
+                    OutfitSlot.Head -> ClothingItemCategory.HAT.name to headSlotColor
+                    OutfitSlot.Body -> ClothingItemCategory.SHIRT.name to bodySlotColor
+                    OutfitSlot.LowerBody -> ClothingItemCategory.PANTS.name to lowerSlotColor
+                    OutfitSlot.Shoes -> ClothingItemCategory.SHOES.name to shoesSlotColor
+                }
+
+                val pulledItems =
+                    if (slotColor != null) {
+                        clothingRepo.getRangeByColorTarget(
+                            start = 0,
+                            size = 1,
+                            category = category,
+                            targetColor = slotColor,
+                            threshold_color_item = 35000
+                        )
+                    } else {
+                        clothingRepo.getRange(
+                            start = 0,
+                            size = 1,
+                            sortBy = null,
+                            ascending = false,
+                            category = category
+                        )
+                    }
+
+                if (pulledItems.isEmpty()) {
+                    navController.navigate(Screen.Camera.route)
+                } else {
+                    creatorModalSlot = slot
+                }
+            }
         },
         onDeselectSlot = { slot ->
             clearSlotSelection(slot)
@@ -263,18 +360,26 @@ fun OutfitCreatorRoute(
             clearAllSlotSelections()
         },
         onSlotColorChange = { slot, color ->
-            when (slot) {
-                OutfitSlot.Head -> headSlotColor = color
-                OutfitSlot.Body -> bodySlotColor = color
-                OutfitSlot.LowerBody -> lowerSlotColor = color
-                OutfitSlot.Shoes -> shoesSlotColor = color
-            }
+            setSlotColor(slot, color)
         },
         onApplyPaletteDefaults = { head, body, lower, shoes ->
             headSlotColor = head
             bodySlotColor = body
             lowerSlotColor = lower
             shoesSlotColor = shoes
+        },
+        onApplyPaletteDefaultsAndAutoSelect = { head, body, lower, shoes ->
+            headSlotColor = head
+            bodySlotColor = body
+            lowerSlotColor = lower
+            shoesSlotColor = shoes
+
+            scope.launch {
+                autoSelectFirstColorMatchedItem(OutfitSlot.Head, head)
+                autoSelectFirstColorMatchedItem(OutfitSlot.Body, body)
+                autoSelectFirstColorMatchedItem(OutfitSlot.LowerBody, lower)
+                autoSelectFirstColorMatchedItem(OutfitSlot.Shoes, shoes)
+            }
         },
         enablePaletteAutoFill = editingOutfitIdString == null,
         onBack = {
@@ -368,7 +473,7 @@ fun OutfitCreatorRoute(
                             category = category,
                             targetColor = targetColor,
                             // color threshold change
-                            threshold = 5000
+                            threshold_color_item = paletteAutoMatchThreshold
                         )
                     }.orEmpty()
 
@@ -391,26 +496,25 @@ fun OutfitCreatorRoute(
                         OutfitSlot.Head -> {
                             headSlotImage = selectedPreview
                             headSlotItemIdString = selectedItem.id.toString()
-                            headSlotColor = selectedItem.primaryColor
                         }
                         OutfitSlot.Body -> {
                             bodySlotImage = selectedPreview
                             bodySlotItemIdString = selectedItem.id.toString()
-                            bodySlotColor = selectedItem.primaryColor
                         }
                         OutfitSlot.LowerBody -> {
                             lowerSlotImage = selectedPreview
                             lowerSlotItemIdString = selectedItem.id.toString()
-                            lowerSlotColor = selectedItem.primaryColor
                         }
                         OutfitSlot.Shoes -> {
                             shoesSlotImage = selectedPreview
                             shoesSlotItemIdString = selectedItem.id.toString()
-                            shoesSlotColor = selectedItem.primaryColor
                         }
                     }
 
                     creatorModalSlot = null
+                },
+                onOpenCamera = {
+                    navController.navigate(Screen.Camera.route)
                 }
             )
         }
