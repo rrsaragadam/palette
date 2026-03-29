@@ -34,8 +34,10 @@ interface ClothingItemRepository {
         start: Int,
         size: Int,
         category: String,
-        targetColor: Long
+        targetColor: Long,
+        threshold: Int = 1000
     ): List<ClothingItem>
+
 
     suspend fun getClothingItem(id: UUID): ClothingItem?
 

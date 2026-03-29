@@ -313,7 +313,9 @@ fun OutfitCreatorRoute(
                             start = offset,
                             size = size,
                             category = category,
-                            targetColor = targetColor
+                            targetColor = targetColor,
+                            // color threshold change
+                            threshold = 1000
                         )
                     }.orEmpty()
 

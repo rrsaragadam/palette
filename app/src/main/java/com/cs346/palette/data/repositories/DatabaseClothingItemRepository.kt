@@ -10,13 +10,16 @@ import com.cs346.palette.domain.ClothingItemInsert
 import com.cs346.palette.domain.ClothingItemRepository
 import com.cs346.palette.domain.toClothingItem
 import io.github.jan.supabase.SupabaseClient
+
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.storage.storage
 import android.graphics.BitmapFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import java.io.ByteArrayOutputStream
 import java.util.UUID
 import id.zelory.compressor.Compressor
@@ -25,6 +28,15 @@ import id.zelory.compressor.constraint.quality
 import id.zelory.compressor.constraint.size
 import java.io.File
 import java.io.FileOutputStream
+import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.storage.storage
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import id.zelory.compressor.constraint.format
+import id.zelory.compressor.constraint.quality
+import id.zelory.compressor.constraint.size
 import kotlin.math.max
 
 class DatabaseClothingItemRepository(
@@ -108,6 +120,13 @@ class DatabaseClothingItemRepository(
 
     private val bucket = "Clothing Articles"
 
+    private fun rgbFromArgbLong(color: Long): Triple<Int, Int, Int> {
+        val value = color.toInt()
+        val r = (value shr 16) and 0xFF
+        val g = (value shr 8) and 0xFF
+        val b = value and 0xFF
+        return Triple(r, g, b)
+    }
     override suspend fun getRange(
         start: Int,
         size: Int,
@@ -158,24 +177,46 @@ class DatabaseClothingItemRepository(
         }
     }
 
+    // sql function call
     override suspend fun getRangeByColorTarget(
         start: Int,
         size: Int,
         category: String,
-        targetColor: Long
+        targetColor: Long,
+        threshold: Int
     ): List<ClothingItem> {
-        val candidatePoolSize = maxOf(start + size, 120)
-        val candidates = getRange(
-            start = 0,
-            size = candidatePoolSize,
-            sortBy = null,
-            ascending = false,
-            category = category
+        val (r, g, b) = rgbFromArgbLong(targetColor)
+
+        val params = buildJsonObject {
+            put("p_profile_id", profileId.toString())
+            put("p_category", category)
+            put("p_target_r", r)
+            put("p_target_g", g)
+            put("p_target_b", b)
+            put("p_threshold", threshold)
+            put("p_limit", size)
+            put("p_offset", start)
+        }
+
+        val response = supabase.postgrest.rpc(
+            function = "search_clothing_items_by_target_color",
+            parameters = params
         )
 
-        return rankClothingItemsByTargetColor(candidates, targetColor)
-            .drop(start)
-            .take(size)
+        val rows = try {
+            response.decodeList<ClothingItemInsert>()
+        } catch (e: Exception) {
+            android.util.Log.e("ClothingRepo", "decodeList failed in getRangeByColorTarget: ${e.message}", e)
+            emptyList()
+        }
+
+        return rows.map {
+            val url = supabase.storage
+                .from(bucket)
+                .publicUrl(it.img_url)
+
+            it.toClothingItem(url)
+        }
     }
 
     override suspend fun getClothingItem(id: UUID): ClothingItem? {

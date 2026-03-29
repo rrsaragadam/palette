@@ -12,9 +12,24 @@ import java.io.FileOutputStream
 import java.util.UUID
 import kotlin.math.min
 
+// distance
+private fun colorDistanceSq(a: Long, b: Long): Int {
+    val ar = (a.toInt() shr 16) and 0xFF
+    val ag = (a.toInt() shr 8) and 0xFF
+    val ab = a.toInt() and 0xFF
+
+    val br = (b.toInt() shr 16) and 0xFF
+    val bg = (b.toInt() shr 8) and 0xFF
+    val bb = b.toInt() and 0xFF
+
+    val dr = ar - br
+    val dg = ag - bg
+    val db = ab - bb
+
+    return (dr * dr) + (dg * dg) + (db * db)
+}
 
 class MockClothingItemRepository(private val context: Context) : ClothingItemRepository {
-
     private val items = mutableListOf<ClothingItem>()
 
     init {
@@ -106,17 +121,26 @@ class MockClothingItemRepository(private val context: Context) : ClothingItemRep
         start: Int,
         size: Int,
         category: String,
-        targetColor: Long
+        targetColor: Long,
+        threshold: Int
     ): List<ClothingItem> {
-        val candidates = items.filter { it.metadata["category"] == category }
-        return rankClothingItemsByTargetColor(candidates, targetColor)
+        val candidates = items
+            .filter { it.metadata["category"] == category }
+            .mapNotNull { item ->
+                val itemColor = item.primaryColor ?: return@mapNotNull null
+                val distance = colorDistanceSq(itemColor, targetColor)
+                if (distance <= threshold) item to distance else null
+            }
+            .sortedBy { it.second }
             .drop(start)
             .take(size)
-            .map { item ->
-                item.copy(
-                    isFavourite = item.metadata["favourite"] == "true" || item.isFavourite
-                )
-            }
+            .map { it.first }
+
+        return candidates.map { item ->
+            item.copy(
+                isFavourite = item.metadata["favourite"] == "true" || item.isFavourite
+            )
+        }
     }
 
     override suspend fun getClothingItem(id: UUID): ClothingItem? {        return items.find { it.id == id }?.copy(
