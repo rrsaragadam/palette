@@ -92,7 +92,6 @@ fun Palettes(navController: NavController, palettesRepo: PaletteRepository) {
         PaletteCarouselSection(
             "Our Palettes",
             ourPalettes.value,
-            createClickableOptions(ourPalettes),
             onLoadMore = loadMoreOurPalettes,
             onTitleClick = {
                 navController.navigate("category/palette/OURS")
