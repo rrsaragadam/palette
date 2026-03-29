@@ -460,7 +460,7 @@ fun MainApp() {
                                 title = if (type == "YOURS") "Your Palettes" else "Our Palettes",
                                 loadPage = { offset, size ->
                                     palettesRepo
-                                        .getRange(offset, size, null, null)
+                                        .getRange(offset, size, null, if (type == "YOURS") "User" else "Palette")
                                         .map { it.toCarouselItem(context) }
                                 },
                                 clickableOptionsFactory = { items ->

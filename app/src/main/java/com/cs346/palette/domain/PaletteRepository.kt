@@ -19,7 +19,7 @@ interface PaletteRepository {
         start: Int,
         size: Int,
         sortBy: String? = null,
-        filterBy: PaletteColors? = null
+        filterBy: String? = null
     ): List<Palette>
 
     /**

@@ -43,17 +43,15 @@ fun Palettes(navController: NavController, palettesRepo: PaletteRepository) {
      // todo : these are the same right now but we will need to add some brains
     val (yourPalettes, loadMoreYourPalettes) = rememberPagedItemsSuspend(4) { offset, size ->
         palettesRepo
-            .getRange(offset, size, null, null)
+            .getRange(offset, size, null, "User")
             .map { it.toCarouselItem(context) }
     }
 
-    /*
     val (ourPalettes, loadMoreOurPalettes) = rememberPagedItemsSuspend(4) { offset, size ->
         palettesRepo
-            .getRange(offset, size, null, null)
+            .getRange(offset, size, null, "Palette")
             .map { it.toCarouselItem(context) }
     }
-    */
 
     val createClickableOptions: (MutableState<List<CarouselItem>>) -> Map<String, (UUID) -> Unit> = { items ->
         mapOf(
@@ -64,6 +62,17 @@ fun Palettes(navController: NavController, palettesRepo: PaletteRepository) {
                 scope.launch {
                     palettesRepo.deletePalette(uuid)
                     items.value = items.value.filter { it.uuid != uuid }
+                }
+            },
+            "Convert To Our" to { uuid ->
+                scope.launch {
+                    palettesRepo.setPaletteMeta(uuid,
+                        mapOf(
+                            "name" to palettesRepo.getPalette(uuid)?.metadata["name"]!!,
+                            "favorite" to palettesRepo.getPalette(uuid)?.metadata["favorite"]!!,
+                            "owner" to "Palette"
+                        )
+                    )
                 }
             }
         )
@@ -79,17 +88,15 @@ fun Palettes(navController: NavController, palettesRepo: PaletteRepository) {
                 navController.navigate("category/palette/YOURS")
             }
         )
-        /*
+
         PaletteCarouselSection(
             "Our Palettes",
             ourPalettes.value,
-            createClickableOptions(ourPalettes),
             onLoadMore = loadMoreOurPalettes,
             onTitleClick = {
                 navController.navigate("category/palette/OURS")
             }
         )
-        */
     }
 
     FloatingTransitionButton(Icons.Filled.Add) {
