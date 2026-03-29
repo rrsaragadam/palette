@@ -131,6 +131,10 @@ class SupabasePaletteRepository(
                     filter {
                         eq("profile_id", profileId.toString())
                     }
+                } else {
+                    filter {
+                        eq("metadata->>owner", "Palette")
+                    }
                 }
 
                 when (sortBy) {
@@ -142,6 +146,7 @@ class SupabasePaletteRepository(
                 range(start.toLong(), (start + size - 1).toLong())
             }
             .decodeList<Palettes>()
+            .distinctBy { it.id }
 
         if (paletteRows.isEmpty()) return emptyList()
 
@@ -155,6 +160,7 @@ class SupabasePaletteRepository(
                 }
             }
             .decodeList<PaletteComponents>()
+            .distinctBy { it.id }
 
         val componentsByPalette = componentRows.groupBy { it.paletteId }
 
@@ -162,11 +168,7 @@ class SupabasePaletteRepository(
             paletteRow.toDomain(componentsByPalette[paletteRow.id].orEmpty())
         }
 
-        return if (filterBy != null) {
-            palettes.filter { it.metadata["owner"] == filterBy }
-        } else {
-            palettes
-        }
+        return palettes
     }
 
     override suspend fun getPalette(uuid: UUID): Palette? {
@@ -283,14 +285,18 @@ class SupabasePaletteRepository(
     // HELPERS
 
     private fun Palettes.toDomain(components: List<PaletteComponents>): Palette {
-        val grouped = components.groupBy { it.colorType }
+        val grouped = components
+            .distinctBy { it.id }
+            .groupBy { it.colorType }
 
         val primary = grouped["primary"]
             .orEmpty()
+            .distinctBy { it.hexCode }
             .map { hexToColorLong(it.hexCode) }
 
         val secondary = grouped["secondary"]
             .orEmpty()
+            .distinctBy { it.hexCode }
             .map { hexToColorLong(it.hexCode) }
 
         val mergedMetadata = metadata.toMutableMap().apply {
