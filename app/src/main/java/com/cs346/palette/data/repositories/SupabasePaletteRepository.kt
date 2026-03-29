@@ -86,7 +86,7 @@ class SupabasePaletteRepository(
             )
         )
 
-        val fillDatabase = true
+        val fillDatabase = false
 
         if (!fillDatabase) return
 

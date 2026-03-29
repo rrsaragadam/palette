@@ -85,6 +85,7 @@ private data class ResolvedPaletteSlotColors(
     val shoes: Long?
 )
 
+// deciding color in mini displayer
 private fun resolvePaletteSlotDefaults(
     paletteColors: PaletteColors?
 ): ResolvedPaletteSlotColors {
