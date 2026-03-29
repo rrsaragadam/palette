@@ -62,4 +62,9 @@ interface UserRepository {
         pfpUrl: String? = null,
         metadata: Map<String, String>? = null
     ): Boolean
+
+    /**
+     * Uploads a profile picture to storage and returns the public URL.
+     */
+    suspend fun uploadProfilePicture(image: android.graphics.Bitmap): String?
 }
