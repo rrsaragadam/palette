@@ -40,4 +40,6 @@ interface OutfitRepository {
     )
 
     suspend fun getPalette(id: UUID): UUID?
+
+    suspend fun getPublicOutfitforUser(profileId: UUID, offset: Int, size: Int): List<Outfit>
 }

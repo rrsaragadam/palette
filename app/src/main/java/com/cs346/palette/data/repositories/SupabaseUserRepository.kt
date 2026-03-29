@@ -1,15 +1,31 @@
 package com.cs346.palette.data.repositories
 
+import android.content.Context
+import android.graphics.Bitmap
 import com.cs346.palette.domain.UserRepository
 import com.cs346.palette.domain.UserProfile
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.storage.storage
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
 import java.util.UUID
+import id.zelory.compressor.Compressor
+import id.zelory.compressor.constraint.format
+import id.zelory.compressor.constraint.size
 
-class SupabaseUserRepository(private val client: SupabaseClient) : UserRepository {
+class SupabaseUserRepository(
+    private val context: Context,
+    private val client: SupabaseClient
+) : UserRepository {
+
+    private val bucket = "User profile pictures"
 
     override fun getRange(
         start: Int,
@@ -122,6 +138,42 @@ class SupabaseUserRepository(private val client: SupabaseClient) : UserRepositor
             println("Error updating profile for ID $id: ${e.message}")
             e.printStackTrace()
             false
+        }
+    }
+
+    override suspend fun uploadProfilePicture(image: Bitmap): String? = withContext(Dispatchers.IO) {
+        try {
+            val userId = getCurrentUserId() ?: return@withContext null
+            val filename = "profile_$userId.jpg"
+
+            val tempFile = File(context.cacheDir, "temp_$filename")
+
+            FileOutputStream(tempFile).use { out ->
+                image.compress(Bitmap.CompressFormat.JPEG, 100, out)
+            }
+
+            val compressedFile = Compressor.compress(context, tempFile) {
+                format(Bitmap.CompressFormat.JPEG)
+                size(50 * 1024)
+            }
+
+            val bytes = compressedFile.readBytes()
+            client.storage
+                .from(bucket)
+                .upload(
+                    path = filename,
+                    data = bytes
+                ) {
+                    upsert = true
+                }
+
+            client.storage
+                .from(bucket)
+                .publicUrl(filename)
+        } catch (e: Exception) {
+            println("Error uploading profile picture: ${e.message}")
+            e.printStackTrace()
+            null
         }
     }
 }

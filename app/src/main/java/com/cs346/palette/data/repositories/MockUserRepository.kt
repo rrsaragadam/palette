@@ -95,4 +95,9 @@ class MockUserRepository : UserRepository {
         )
         return true
     }
+
+    override suspend fun uploadProfilePicture(image: android.graphics.Bitmap): String? {
+        // Just return a mock URL for now
+        return "mock_pfp_url.png"
+    }
 }
