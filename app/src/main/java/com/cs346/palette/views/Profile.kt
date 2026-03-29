@@ -42,19 +42,23 @@ fun ProfileScreen(
     userProfile: UserProfile,
     isOwnProfile: Boolean,
     outfitRepo: OutfitRepository,
-    clothingItemRepo: ClothingItemRepository,
+    clothingItemRepo: ClothingItemRepository?,
     onLogout: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val (outfits, loadMoreOutfits) = rememberPagedItemsSuspend(4) { offset, size ->
-        outfitRepo
-            .getPublicOutfitforUser(
-                profileId = userProfile.id,
-                offset = offset,
-                size = size
-            )
-            .map { it.toCarouselItem(context, clothingItemRepo) }
+        if (outfitRepo != null && clothingItemRepo != null) {
+            outfitRepo
+                .getPublicOutfitforUser(
+                    profileId = userProfile.id,
+                    offset = offset,
+                    size = size
+                )
+                .map { it.toCarouselItem(context, clothingItemRepo) }
+        } else {
+            emptyList()
+        }
     }
 
     // Local profile state to handle UI updates when PFP changes

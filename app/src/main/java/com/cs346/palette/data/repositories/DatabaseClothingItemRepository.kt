@@ -29,7 +29,8 @@ import kotlin.math.max
 
 class DatabaseClothingItemRepository(
     private val context: Context,
-    private val supabase: SupabaseClient
+    private val supabase: SupabaseClient,
+    private val profileId: UUID
 ) : ClothingItemRepository {
     init {
         seedDatabaseIfNeeded()
@@ -134,6 +135,10 @@ class DatabaseClothingItemRepository(
                         eq("category", category)
                     }
                 }
+
+                filter {
+                    eq("profile_id", profileId.toString())
+                }
             }
 
         val rows = response.decodeList<ClothingItemInsert>()
@@ -152,6 +157,9 @@ class DatabaseClothingItemRepository(
         val response = supabase
             .from("clothing_items")
             .select {
+                filter {
+                    eq("profile_id", profileId.toString())
+                }
                 filter {
                     eq("id", id.toString())
                 }
@@ -192,7 +200,8 @@ class DatabaseClothingItemRepository(
 
         val dbItem = ClothingItemInsert(
             id = id.toString(),
-            img_url = filename
+            img_url = filename,
+            profile_id = profileId.toString()
         )
 
         supabase.from("clothing_items").insert(dbItem)
@@ -205,13 +214,12 @@ class DatabaseClothingItemRepository(
         primaryColor: Long?,
         metadata: Map<String, String>?
     ) {
-
         supabase.from("clothing_items")
             .update({
-
                 if (primaryColor != null) {
                     val hex = "#%08X".format(primaryColor)
                     set("prim_colour_hex", hex)
+                    set("color_cube", paletteColorsToColorCube(primaryColor))
                 }
 
                 if (metadata != null) {
@@ -222,6 +230,9 @@ class DatabaseClothingItemRepository(
                     set("category", metadata["category"])
                 }
             }) {
+                filter {
+                    eq("profile_id", profileId.toString())
+                }
                 filter {
                     eq("id", id.toString())
                 }
@@ -241,6 +252,9 @@ class DatabaseClothingItemRepository(
         supabase
             .from("clothing_items")
             .delete {
+                filter {
+                    eq("profile_id", profileId.toString())
+                }
                 filter {
                     eq("id", id.toString())
                 }

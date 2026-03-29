@@ -1,21 +1,20 @@
 package com.cs346.palette.data.repositories
 
+import com.cs346.palette.domain.ClothingItemCategory
 import com.cs346.palette.domain.Outfit
 import com.cs346.palette.domain.OutfitRepository
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.from
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.Instant
 import java.util.UUID
-import com.cs346.palette.domain.ClothingItemCategory
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 
-
-// DB keyword translation to local variables
 @Serializable
 private data class OutfitRow(
     val id: String,
@@ -34,7 +33,6 @@ private data class OutfitRow(
     val metadata: Map<String, String> = emptyMap(),
 )
 
-// DB keyword translation to local variables
 @Serializable
 private data class OutfitItemRow(
     @SerialName("outfit_id")
@@ -42,8 +40,6 @@ private data class OutfitItemRow(
     @SerialName("clothing_item_id")
     val clothingItemId: String,
     val metadata: Map<String, String> = emptyMap(),
-    @SerialName("profile_id")
-    val profileId: String,
 )
 
 @Serializable
@@ -52,18 +48,205 @@ private data class ClothingCategoryRow(
     val category: String
 )
 
+@Serializable
+private data class SeedClothingRow(
+    val id: String,
+    @SerialName("profile_id")
+    val profileId: String,
+    val category: String
+)
+
+@Serializable
+private data class SeedPaletteRow(
+    val id: String,
+    @SerialName("profile_id")
+    val profileId: String
+)
+
 class SupabaseOutfitRepository(
     private val supabase: SupabaseClient,
     private val profileId: UUID
 ) : OutfitRepository {
 
-    override fun getRange(
+    companion object {
+        // developer manually flips this to true when they want startup seeding
+        private const val ENABLE_STARTUP_OUTFIT_SEEDING = false
+
+        // developer manually changes this to control how many outfits get seeded
+        private const val STARTUP_OUTFIT_SEED_COUNT = 8
+    }
+
+    private val startupSeedMutex = Mutex()
+    private var startupSeedFinished = false
+
+    // raw outfit row
+    private suspend fun getOutfitRow(id: UUID): OutfitRow? {
+        return supabase
+            .from("outfits")
+            .select {
+                filter {
+                    eq("id", id.toString())
+                    eq("profile_id", profileId.toString())
+                }
+            }
+            .decodeList<OutfitRow>()
+            .firstOrNull()
+    }
+
+    private suspend fun mapRowToOutfit(row: OutfitRow): Outfit {
+        val outfitId = UUID.fromString(row.id)
+
+        return Outfit(
+            id = outfitId,
+            clothingItemIds = getClothingItems(outfitId),
+            paletteId = row.paletteId?.let(UUID::fromString),
+            tags = row.tags,
+            metadata = row.metadata
+        )
+    }
+
+    private suspend fun hasAnyOutfits(): Boolean {
+        return supabase
+            .from("outfits")
+            .select {
+                filter {
+                    eq("profile_id", profileId.toString())
+                }
+                limit(1)
+            }
+            .decodeList<OutfitRow>()
+            .isNotEmpty()
+    }
+
+    private suspend fun fetchSeedClothingRows(): List<SeedClothingRow> {
+        println("Fetching seed clothing rows")
+        println(profileId.toString())
+        return supabase
+            .from("clothing_items")
+            .select {
+                filter {
+                    eq("profile_id", profileId.toString())
+                }
+            }
+            .decodeList<SeedClothingRow>()
+    }
+
+    private suspend fun fetchSeedPaletteRows(): List<SeedPaletteRow> {
+        return supabase
+            .from("palettes")
+            .select {
+                filter {
+                    eq("profile_id", profileId.toString())
+                }
+            }
+            .decodeList<SeedPaletteRow>()
+    }
+
+    private fun pickRandomOrNull(ids: List<UUID>): UUID? {
+        return if (ids.isEmpty()) null else ids.random()
+    }
+
+    private suspend fun ensureStartupSeedIfNeeded() {
+
+        if (!ENABLE_STARTUP_OUTFIT_SEEDING) {
+            return
+        }
+
+        if (startupSeedFinished) {
+            return
+        }
+
+        startupSeedMutex.withLock {
+
+            if (startupSeedFinished) {
+                return
+            }
+
+            val seededOrAlreadyPresent = seedOutfitsIfNeeded(STARTUP_OUTFIT_SEED_COUNT)
+
+            if (seededOrAlreadyPresent) {
+                startupSeedFinished = true
+            }
+        }
+    }
+
+    suspend fun seedOutfitsIfNeeded(seedCount: Int = STARTUP_OUTFIT_SEED_COUNT): Boolean {
+        return try {
+            println("--------------Seeding outfits if needed!---------------")
+
+            // seed if there is not outfits at all
+            val alreadyHasOutfits = hasAnyOutfits()
+
+            if (alreadyHasOutfits) {
+                println("There are already outfits aborting outfit creation")
+                true
+            } else {
+                val availableTags = listOf("Casual", "Formal", "Work", "Date", "Gym")
+
+                val clothingRows = fetchSeedClothingRows()
+                val paletteRows = fetchSeedPaletteRows()
+
+                if (clothingRows.isEmpty()) {
+                    println("Aborting outfit seeding: Clothing rows was empty")
+                    return false
+                }
+
+                if (paletteRows.isEmpty()) {
+                    println("Aborting outfit seeding: Palette rows were")
+                    return false
+                }
+
+                val clothingByCategory: Map<String, List<UUID>> =
+                    clothingRows
+                        .groupBy { it.category.uppercase() }
+                        .mapValues { (_, rows) -> rows.map { UUID.fromString(it.id) } }
+
+                val hatIds = clothingByCategory[ClothingItemCategory.HAT.name] ?: emptyList()
+                val shirtIds = clothingByCategory[ClothingItemCategory.SHIRT.name] ?: emptyList()
+                val pantsIds = clothingByCategory[ClothingItemCategory.PANTS.name] ?: emptyList()
+                val shoesIds = clothingByCategory[ClothingItemCategory.SHOES.name] ?: emptyList()
+
+                if (hatIds.isEmpty() || shirtIds.isEmpty() || pantsIds.isEmpty() || shoesIds.isEmpty()) {
+                    println("Aborting outfit seeding: Didn't find a given clothing item")
+                    return false
+                }
+
+                val paletteIds = paletteRows.map { UUID.fromString(it.id) }
+
+                repeat(seedCount) { index ->
+                    println("Seeing outfit $index")
+                    val hatId = pickRandomOrNull(hatIds) ?: return@repeat
+                    val shirtId = pickRandomOrNull(shirtIds) ?: return@repeat
+                    val pantsId = pickRandomOrNull(pantsIds) ?: return@repeat
+                    val shoesId = pickRandomOrNull(shoesIds) ?: return@repeat
+                    val paletteId = pickRandomOrNull(paletteIds) ?: return@repeat
+                    val randomTag = availableTags.random()
+
+                    val clothingItems = listOf(hatId, shirtId, pantsId, shoesId)
+
+                    createOutfit(
+                        clothingItems = clothingItems,
+                        paletteId = paletteId,
+                        tags = listOf(randomTag)
+                    )
+                }
+
+                true
+            }
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    override suspend fun getRange(
         start: Int,
         size: Int,
         sortBy: OutfitRepository.SortableAttribute?,
         ascending: Boolean
-    ): List<Outfit> = runBlocking {
-        try {
+    ): List<Outfit> {
+        return try {
+            ensureStartupSeedIfNeeded()
+
             val rows = supabase
                 .from("outfits")
                 .select {
@@ -76,95 +259,45 @@ class SupabaseOutfitRepository(
             val sortedRows = when (sortBy) {
                 OutfitRepository.SortableAttribute.META_NAME -> {
                     rows.sortedBy { it.metadata["name"] ?: "" }
+                        .let { if (ascending) it else it.reversed() }
                 }
                 OutfitRepository.SortableAttribute.META_OCCASION -> {
                     rows.sortedBy { it.metadata["occasion"] ?: "" }
+                        .let { if (ascending) it else it.reversed() }
                 }
-                null -> rows
-            }.let { if (ascending) it else it.reversed() }
+                null -> {
+                    rows.sortedByDescending { row ->
+                        row.updatedAt ?: ""
+                    }
+                }
+            }
 
             val pagedRows = sortedRows.drop(start).take(size)
 
-            pagedRows.mapNotNull { row ->
-                val paletteUuid = row.paletteId?.let(UUID::fromString)
-
-                Outfit(
-                    id = UUID.fromString(row.id),
-                    clothingItemIds = getClothingItems(UUID.fromString(row.id)),
-                    paletteId = paletteUuid,
-                    tags = row.tags,
-                    metadata = row.metadata
-                )
+            val result = mutableListOf<Outfit>()
+            for (row in pagedRows) {
+                result += mapRowToOutfit(row)
             }
+            result
         } catch (e: Exception) {
-            e.printStackTrace()
-            emptyList()
+            throw e
+
         }
     }
 
-    override fun getOutfit(id: UUID): Outfit? = runBlocking {
-        try {
-            val rows = supabase
-                .from("outfits")
-                .select {
-                    filter {
-                        eq("id", id.toString())
-                        eq("profile_id", profileId.toString())
-                    }
-                }
-                .decodeList<OutfitRow>()
+    override suspend fun getOutfit(id: UUID): Outfit? {
+        return try {
+            ensureStartupSeedIfNeeded()
 
-            val row = rows.firstOrNull() ?: return@runBlocking null
-
-            Outfit(
-                id = UUID.fromString(row.id),
-                clothingItemIds = getClothingItems(id),
-                paletteId = row.paletteId?.let(UUID::fromString),
-                tags = row.tags,
-                metadata = row.metadata
-            )
+            val row = getOutfitRow(id) ?: return null
+            mapRowToOutfit(row)
         } catch (e: Exception) {
-            e.printStackTrace()
             null
         }
     }
 
-    override suspend fun getPublicOutfitforUser(profileId: UUID, offset: Int, size: Int): List<Outfit> {
+    override suspend fun getClothingItems(outfitId: UUID): List<UUID> {
         return try {
-            val rows = supabase
-                .from("outfits")
-                .select {
-                    filter {
-                        eq("profile_id", profileId.toString())
-                        eq("is_public", true)
-                    }
-                    range(offset.toLong(), (offset + size - 1).toLong())
-                }
-                .decodeList<OutfitRow>()
-
-            coroutineScope {
-                rows.map { row ->
-                    async {
-                        val outfitId = UUID.fromString(row.id)
-                        Outfit(
-                            id = outfitId,
-                            clothingItemIds = getClothingItems(outfitId),
-                            paletteId = row.paletteId?.let(UUID::fromString),
-                            tags = row.tags,
-                            metadata = row.metadata
-                        )
-                    }
-                }.awaitAll()
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-            emptyList()
-        }
-    }
-
-    // Based on outfit fetch all associated clothing items
-    override fun getClothingItems(outfitId: UUID): List<UUID> = runBlocking {
-        try {
             val clothingIds = supabase
                 .from("outfit_items")
                 .select {
@@ -200,17 +333,45 @@ class SupabaseOutfitRepository(
             }
 
             listOfNotNull(hatId, shirtId, pantsId, shoesId)
+        } catch (e: Exception) {
+            emptyList()
+        }
+    }
+    override suspend fun getPublicOutfitforUser(profileId: UUID, offset: Int, size: Int): List<Outfit> {
+        return try {
+            val rows = supabase
+                .from("outfits")
+                .select {
+                    filter {
+                        eq("profile_id", profileId.toString())
+                        eq("is_public", true)
+                    }
+                    range(offset.toLong(), (offset + size - 1).toLong())
+                }
+                .decodeList<OutfitRow>()
 
+            coroutineScope {
+                rows.map { row ->
+                    async {
+                        val outfitId = UUID.fromString(row.id)
+                        Outfit(
+                            id = outfitId,
+                            clothingItemIds = getClothingItems(outfitId),
+                            paletteId = row.paletteId?.let(UUID::fromString),
+                            tags = row.tags,
+                            metadata = row.metadata
+                        )
+                    }
+                }.awaitAll()
+            }
         } catch (e: Exception) {
             e.printStackTrace()
             emptyList()
         }
     }
 
-
-    override fun deleteOutfit(outfitId: UUID): Boolean = runBlocking {
-        try {
-            // delete the entire row at outfit_items
+    override suspend fun deleteOutfit(outfitId: UUID): Boolean {
+        return try {
             supabase
                 .from("outfit_items")
                 .delete {
@@ -219,7 +380,6 @@ class SupabaseOutfitRepository(
                     }
                 }
 
-            // delete the entire row at outfits
             supabase
                 .from("outfits")
                 .delete {
@@ -235,12 +395,12 @@ class SupabaseOutfitRepository(
         }
     }
 
-    override fun createOutfit(
+    override suspend fun createOutfit(
         clothingItems: List<UUID>,
         paletteId: UUID,
         tags: List<String>
-    ): UUID = runBlocking {
-        try {
+    ): UUID {
+        return try {
             val newOutfitId = UUID.randomUUID()
 
             val outfitRow = OutfitRow(
@@ -254,12 +414,6 @@ class SupabaseOutfitRepository(
                 metadata = emptyMap()
             )
 
-            println("=== createOutfit: inserting into outfits ===")
-            println("profileId=$profileId")
-            println("paletteId=$paletteId")
-            println("clothingItems=$clothingItems")
-            println("outfitRow=$outfitRow")
-
             supabase
                 .from("outfits")
                 .insert(outfitRow)
@@ -269,12 +423,8 @@ class SupabaseOutfitRepository(
                     outfitId = newOutfitId.toString(),
                     clothingItemId = clothingItemId.toString(),
                     metadata = emptyMap(),
-                    profileId = "null",
                 )
             }
-
-            println("=== createOutfit: inserting into outfit_items ===")
-            println("joinRows=$joinRows")
 
             supabase
                 .from("outfit_items")
@@ -282,35 +432,30 @@ class SupabaseOutfitRepository(
 
             newOutfitId
         } catch (e: Exception) {
-            println("=== createOutfit FAILED ===")
-            e.printStackTrace()
             throw e
         }
     }
 
-
-    override fun updateOutfit(
+    override suspend fun updateOutfit(
         id: UUID,
         clothingItems: List<UUID>,
         paletteId: UUID,
         tags: List<String>
-    ) = runBlocking {
+    ) {
         try {
-            val current = getOutfit(id) ?: return@runBlocking
+            val current = getOutfitRow(id) ?: return
 
             val updatedRow = OutfitRow(
-                id = current.id.toString(),
-                profileId = profileId.toString(),
+                id = current.id,
+                profileId = current.profileId,
                 paletteId = paletteId.toString(),
                 tags = tags,
-                isPublic = false,
-                isFavourite = false,
+                isPublic = current.isPublic,
+                isFavourite = current.isFavourite,
                 updatedAt = Instant.now().toString(),
                 metadata = current.metadata
             )
 
-            println("=== updateOutfit: deleting old outfit_items ===")
-            println("outfitId=$id")
 
             supabase
                 .from("outfit_items")
@@ -320,8 +465,6 @@ class SupabaseOutfitRepository(
                     }
                 }
 
-            println("=== updateOutfit: updating outfits row ===")
-            println("updatedRow=$updatedRow")
 
             supabase
                 .from("outfits")
@@ -337,38 +480,32 @@ class SupabaseOutfitRepository(
                     outfitId = id.toString(),
                     clothingItemId = clothingItemId.toString(),
                     metadata = emptyMap(),
-                    profileId = "null",
                 )
             }
-
-            println("=== updateOutfit: reinserting outfit_items ===")
-            println("joinRows=$joinRows")
 
             supabase
                 .from("outfit_items")
                 .insert(joinRows)
         } catch (e: Exception) {
-            println("=== updateOutfit FAILED ===")
-            e.printStackTrace()
             throw e
         }
     }
 
-    override fun setOutfitMeta(
+    override suspend fun setOutfitMeta(
         id: UUID,
         metadata: Map<String, String>?
-    ) = runBlocking {
-        if (metadata == null) return@runBlocking
+    ) {
+        if (metadata == null) return
 
-        val current = getOutfit(id) ?: return@runBlocking
+        val current = getOutfitRow(id) ?: return
 
         val updatedRow = OutfitRow(
-            id = current.id.toString(),
-            profileId = profileId.toString(),
-            paletteId = current.paletteId.toString(),
+            id = current.id,
+            profileId = current.profileId,
+            paletteId = current.paletteId,
             tags = current.tags,
-            isPublic = false,
-            isFavourite = false,
+            isPublic = current.isPublic,
+            isFavourite = current.isFavourite,
             updatedAt = Instant.now().toString(),
             metadata = current.metadata + metadata
         )
@@ -383,7 +520,11 @@ class SupabaseOutfitRepository(
             }
     }
 
-    override fun getPalette(id: UUID): UUID? {
-        return getOutfit(id)?.paletteId
+    override suspend fun getPalette(id: UUID): UUID? {
+        return try {
+            getOutfitRow(id)?.paletteId?.let(UUID::fromString)
+        } catch (e: Exception) {
+            null
+        }
     }
 }

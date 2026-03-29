@@ -16,6 +16,7 @@ import com.cs346.palette.components.rememberPagedItemsSuspend
 import com.cs346.palette.domain.ClothingItemRepository
 import com.cs346.palette.domain.OutfitRepository
 import com.cs346.palette.domain.toCarouselItem
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 @Composable
@@ -32,6 +33,7 @@ fun Outfits(
             .getRange(offset, size, ascending=false)
             .map { it.toCarouselItem(context, clothingItemRepo) }
     }
+    val scope = rememberCoroutineScope()
 
     val createClickableOptions: (MutableState<List<CarouselItem>>) -> Map<String, (UUID) -> Unit> = { items ->
         mapOf(
@@ -39,8 +41,12 @@ fun Outfits(
                 navController.navigate("${Screen.OutfitCreator.route}?uuid=$uuid")
             },
             "Delete" to { uuid ->
-                outfitRepo.deleteOutfit(uuid)
-                items.value = items.value.filter { it.uuid != uuid }
+                scope.launch {
+                    val success = outfitRepo.deleteOutfit(uuid)
+                    if (success) {
+                        items.value = items.value.filter { it.uuid != uuid }
+                    }
+                }
             }
         )
     }
