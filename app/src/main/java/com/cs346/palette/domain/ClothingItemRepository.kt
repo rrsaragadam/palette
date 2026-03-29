@@ -35,7 +35,7 @@ interface ClothingItemRepository {
         size: Int,
         category: String,
         targetColor: Long,
-        threshold: Int = 1000
+        threshold: Int = 5000
     ): List<ClothingItem>
 
 
