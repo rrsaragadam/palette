@@ -89,12 +89,10 @@ private data class ResolvedPaletteSlotColors(
 private fun resolvePaletteSlotDefaults(
     paletteColors: PaletteColors?
 ): ResolvedPaletteSlotColors {
-    val usableColors = buildList {
-        addAll(paletteColors?.primary.orEmpty())
-        addAll(paletteColors?.secondary.orEmpty())
-    }.distinct()
+    val primaryColors = paletteColors?.primary.orEmpty().distinct()
+    val secondaryColors = paletteColors?.secondary.orEmpty().distinct()
 
-    if (usableColors.isEmpty()) {
+    if (primaryColors.isEmpty() && secondaryColors.isEmpty()) {
         return ResolvedPaletteSlotColors(
             head = null,
             body = null,
@@ -103,11 +101,35 @@ private fun resolvePaletteSlotDefaults(
         )
     }
 
+    val chosenColors = mutableListOf<Long>()
+
+    // 1) Primaries have priority
+    chosenColors += primaryColors.shuffled().take(4)
+
+    // 2) Use secondaries only if we still need more colors
+    if (chosenColors.size < 4) {
+        val secondaryFillers = secondaryColors
+            .filterNot { it in chosenColors }
+            .shuffled()
+            .take(4 - chosenColors.size)
+
+        chosenColors += secondaryFillers
+    }
+
+    // 3) If we still have fewer than 4 colors, allow duplicates
+    //    by reusing already chosen colors at random
+    while (chosenColors.size < 4 && chosenColors.isNotEmpty()) {
+        chosenColors += chosenColors.random()
+    }
+
+    // 4) Final slot suggestion order should feel random
+    val randomized = chosenColors.shuffled()
+
     return ResolvedPaletteSlotColors(
-        head = usableColors[0 % usableColors.size],
-        body = usableColors[1 % usableColors.size],
-        lower = usableColors[2 % usableColors.size],
-        shoes = usableColors[3 % usableColors.size]
+        head = randomized[0],
+        body = randomized[1],
+        lower = randomized[2],
+        shoes = randomized[3]
     )
 }
 
@@ -119,6 +141,8 @@ fun WardrobeCreatorScreen(
     allTags: List<String>,
     initialTags: List<String> = emptyList(),
     onPickSlot: (OutfitSlot) -> Unit = {},
+    onDeselectSlot: (OutfitSlot) -> Unit = {},
+    onDeselectAllSlots: () -> Unit = {},
     onOpenPalette: () -> Unit = {},
     onBack: () -> Unit,
     onSave: (OutfitDraft) -> Unit = {},
@@ -153,6 +177,12 @@ fun WardrobeCreatorScreen(
                 headImage != null &&
                 bodyImage != null &&
                 lowerImage != null &&
+                shoesImage != null
+
+    val hasAnySelectedItem =
+        headImage != null ||
+                bodyImage != null ||
+                lowerImage != null ||
                 shoesImage != null
 
     val layoutSpec = CreatorLayoutSpec(
@@ -247,9 +277,16 @@ fun WardrobeCreatorScreen(
                             size = layoutSpec.head,
                             selectedImage = headImage,
                             slotColor = headSlotColor,
+                            hasSelectedItem = headImage != null,
                             isPickerOpen = activeSwatchSlot == OutfitSlot.Head,
                             availableColors = paletteSwatchOptions,
                             onCardClick = { onPickSlot(OutfitSlot.Head) },
+                            onDeselectClick = {
+                                onDeselectSlot(OutfitSlot.Head)
+                                if (activeSwatchSlot == OutfitSlot.Head) {
+                                    activeSwatchSlot = null
+                                }
+                            },
                             onSwatchClick = {
                                 activeSwatchSlot =
                                     if (activeSwatchSlot == OutfitSlot.Head) null else OutfitSlot.Head
@@ -264,14 +301,22 @@ fun WardrobeCreatorScreen(
                             }
                         )
 
+
                         SlotPickerRow(
                             label = "Body",
                             size = layoutSpec.body,
                             selectedImage = bodyImage,
                             slotColor = bodySlotColor,
+                            hasSelectedItem = bodyImage != null,
                             isPickerOpen = activeSwatchSlot == OutfitSlot.Body,
                             availableColors = paletteSwatchOptions,
                             onCardClick = { onPickSlot(OutfitSlot.Body) },
+                            onDeselectClick = {
+                                onDeselectSlot(OutfitSlot.Body)
+                                if (activeSwatchSlot == OutfitSlot.Body) {
+                                    activeSwatchSlot = null
+                                }
+                            },
                             onSwatchClick = {
                                 activeSwatchSlot =
                                     if (activeSwatchSlot == OutfitSlot.Body) null else OutfitSlot.Body
@@ -291,9 +336,16 @@ fun WardrobeCreatorScreen(
                             size = layoutSpec.lower,
                             selectedImage = lowerImage,
                             slotColor = lowerSlotColor,
+                            hasSelectedItem = lowerImage != null,
                             isPickerOpen = activeSwatchSlot == OutfitSlot.LowerBody,
                             availableColors = paletteSwatchOptions,
                             onCardClick = { onPickSlot(OutfitSlot.LowerBody) },
+                            onDeselectClick = {
+                                onDeselectSlot(OutfitSlot.LowerBody)
+                                if (activeSwatchSlot == OutfitSlot.LowerBody) {
+                                    activeSwatchSlot = null
+                                }
+                            },
                             onSwatchClick = {
                                 activeSwatchSlot =
                                     if (activeSwatchSlot == OutfitSlot.LowerBody) null else OutfitSlot.LowerBody
@@ -313,9 +365,16 @@ fun WardrobeCreatorScreen(
                             size = layoutSpec.shoes,
                             selectedImage = shoesImage,
                             slotColor = shoesSlotColor,
+                            hasSelectedItem = shoesImage != null,
                             isPickerOpen = activeSwatchSlot == OutfitSlot.Shoes,
                             availableColors = paletteSwatchOptions,
                             onCardClick = { onPickSlot(OutfitSlot.Shoes) },
+                            onDeselectClick = {
+                                onDeselectSlot(OutfitSlot.Shoes)
+                                if (activeSwatchSlot == OutfitSlot.Shoes) {
+                                    activeSwatchSlot = null
+                                }
+                            },
                             onSwatchClick = {
                                 activeSwatchSlot =
                                     if (activeSwatchSlot == OutfitSlot.Shoes) null else OutfitSlot.Shoes
@@ -329,27 +388,40 @@ fun WardrobeCreatorScreen(
                                 activeSwatchSlot = null
                             }
                         )
+
+                        Spacer(Modifier.height(12.dp))
+
+                        OutlinedButton(
+                            onClick = {
+                                onDeselectAllSlots()
+                                activeSwatchSlot = null
+                            },
+                            enabled = hasAnySelectedItem,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        ) {
+                            Text("Deselect All Clothing Items")
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+
+                        OutlinedButton(
+                            onClick = {
+                                val defaults = resolvePaletteSlotDefaults(selectedPaletteColors)
+                                onApplyPaletteDefaults(
+                                    defaults.head,
+                                    defaults.body,
+                                    defaults.lower,
+                                    defaults.shoes
+                                )
+                            },
+                            enabled = selectedPaletteColors != null,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        ) {
+                            Text("Apply Palette Defaults")
+                        }
+
+                        Spacer(Modifier.height(16.dp))
                     }
-
-                    Spacer(Modifier.height(12.dp))
-
-                    OutlinedButton(
-                        onClick = {
-                            val defaults = resolvePaletteSlotDefaults(selectedPaletteColors)
-                            onApplyPaletteDefaults(
-                                defaults.head,
-                                defaults.body,
-                                defaults.lower,
-                                defaults.shoes
-                            )
-                        },
-                        enabled = selectedPaletteColors != null,
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
-                    ) {
-                        Text("Apply Palette Defaults")
-                    }
-
-                    Spacer(Modifier.height(16.dp))
                 }
 
                 CreatorFloatingActions(
@@ -368,9 +440,11 @@ private fun SlotPickerRow(
     size: SlotSize,
     selectedImage: CarouselItem?,
     slotColor: Long?,
+    hasSelectedItem: Boolean,
     isPickerOpen: Boolean,
     availableColors: List<Long>,
     onCardClick: () -> Unit,
+    onDeselectClick: () -> Unit,
     onSwatchClick: () -> Unit,
     onColorSelected: (Long) -> Unit,
     onClearColor: () -> Unit,
@@ -384,6 +458,20 @@ private fun SlotPickerRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
+            OutlinedButton(
+                onClick = onDeselectClick,
+                enabled = hasSelectedItem,
+                modifier = Modifier.size(42.dp),
+                contentPadding = PaddingValues(0.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Close,
+                    contentDescription = "Deselect $label item"
+                )
+            }
+
+            Spacer(Modifier.width(12.dp))
+
             OutfitSlotCard(
                 label = label,
                 size = size,

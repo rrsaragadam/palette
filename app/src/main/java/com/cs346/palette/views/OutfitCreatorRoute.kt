@@ -89,6 +89,53 @@ fun OutfitCreatorRoute(
         hasInitializedRoute = false
     }
 
+    fun clearSlotSelection(slot: OutfitSlot) {
+        when (slot) {
+            OutfitSlot.Head -> {
+                headSlotImage = null
+                headSlotItemIdString = null
+                headSlotColor = null
+            }
+            OutfitSlot.Body -> {
+                bodySlotImage = null
+                bodySlotItemIdString = null
+                bodySlotColor = null
+            }
+            OutfitSlot.LowerBody -> {
+                lowerSlotImage = null
+                lowerSlotItemIdString = null
+                lowerSlotColor = null
+            }
+            OutfitSlot.Shoes -> {
+                shoesSlotImage = null
+                shoesSlotItemIdString = null
+                shoesSlotColor = null
+            }
+        }
+
+        if (creatorModalSlot == slot) {
+            creatorModalSlot = null
+        }
+    }
+
+    fun clearAllSlotSelections() {
+        creatorModalSlot = null
+
+        headSlotImage = null
+        bodySlotImage = null
+        lowerSlotImage = null
+        shoesSlotImage = null
+
+        headSlotItemIdString = null
+        bodySlotItemIdString = null
+        lowerSlotItemIdString = null
+        shoesSlotItemIdString = null
+
+        headSlotColor = null
+        bodySlotColor = null
+        lowerSlotColor = null
+        shoesSlotColor = null
+    }
     LaunchedEffect(headSlotItemIdString) {
         headSlotImage = parseUuidOrNull(headSlotItemIdString)
             ?.let { clothingRepo.getClothingItem(it) }
@@ -208,6 +255,12 @@ fun OutfitCreatorRoute(
         shoesSlotColor = shoesSlotColor,
         onPickSlot = { slot ->
             creatorModalSlot = slot
+        },
+        onDeselectSlot = { slot ->
+            clearSlotSelection(slot)
+        },
+        onDeselectAllSlots = {
+            clearAllSlotSelections()
         },
         onSlotColorChange = { slot, color ->
             when (slot) {
