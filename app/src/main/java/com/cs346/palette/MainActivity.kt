@@ -485,7 +485,7 @@ fun MainApp() {
                                 loadPage = { offset, size ->
                                     if (outfitRepo != null && clothingRepo != null) {
                                         outfitRepo
-                                            .getRange(offset, size)
+                                            .getRange(offset, size, "updated_at_desc", null)
                                             .map { it.toCarouselItem(context, clothingRepo) }
                                     } else {
                                         emptyList()

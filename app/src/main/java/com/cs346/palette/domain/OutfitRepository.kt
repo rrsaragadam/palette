@@ -8,23 +8,29 @@ import java.util.UUID
  * Handles persistence and retrieval of Palette domain models.
  * LLC -> Lazy Load Capable.
  */
-interface OutfitRepository {
-    enum class SortableAttribute { META_NAME, META_OCCASION }
 
+interface OutfitRepository {
     /**
-     * Retrieves a range of clothing items with optional sorting and filtering.
-     * @param start The starting index for the range.
-     * @param size The number of palettes to retrieve.
-     * @param sortBy Optional Field to sort by
-     * @param ascending Optional sort returns ascending or descending
-     * @param filterBy Optional Boolean function for filter function
+     * Retrieves a range of outfits with optional sorting and filtering.
+     *
+     * sortBy examples:
+     * - "updated_at"
+     * - "updated_at_asc"
+     * - "updated_at_desc"
+     * - "tags"
+     * - "tags_asc"
+     * - "tags_desc"
+     *
+     * filterBy examples:
+     * - null
+     * - "favourite"
+     * - "public"
      */
     suspend fun getRange(
         start: Int,
         size: Int,
-        sortBy: SortableAttribute? = null,
-        ascending: Boolean = true,
-        // filterBy: ,// todo: figure out an implementation
+        sortBy: String? = null,
+        filterBy: String? = null
     ): List<Outfit>
     suspend fun getOutfit(id: UUID): Outfit?
 
