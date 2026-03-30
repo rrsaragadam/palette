@@ -34,7 +34,7 @@ fun PaletteSelectorScreen(
     // todo : these are the same right now but we will need to add some brains
     val (yourPalettes, loadMoreYourPalettes) = rememberPagedItemsSuspend(4) { offset, size ->
         palettesRepo
-            .getRange(offset, size, null, null)
+            .getRange(offset, size, null, "User")
             .map { it.toCarouselItem(context) }
     }
 
