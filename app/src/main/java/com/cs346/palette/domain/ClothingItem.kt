@@ -14,6 +14,7 @@ enum class ClothingItemCategory(val value: String) {
     NULL("null");
 }
 
+
 data class ClothingItem(
     val id: UUID,
     val imageURL: String,

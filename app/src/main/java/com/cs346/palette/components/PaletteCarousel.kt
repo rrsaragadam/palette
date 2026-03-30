@@ -270,7 +270,7 @@ fun PaletteCarouselSection(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "View grid",
+                    text = "Grid view",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.primary
                 )

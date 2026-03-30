@@ -430,7 +430,7 @@ fun MainApp() {
                         "clothing" -> {
                             ScrollableGridPage(
                                 navController = navController,
-                                title = type,
+                                title = type.lowercase().replaceFirstChar { it.uppercase() } + "s",
                                 loadPage = { offset, size ->
                                     clothingRepo
                                         ?.getRange(offset, size, null, false, type)
