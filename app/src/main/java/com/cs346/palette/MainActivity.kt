@@ -137,6 +137,7 @@ fun MainApp() {
                         }
                     }
                 }
+
                 is SessionStatus.NotAuthenticated -> {
                     currentUserProfile = null
                     currentUserProfileId = null
@@ -149,6 +150,7 @@ fun MainApp() {
                         }
                     }
                 }
+
                 else -> {
                     // LoadingFromStorage, NetworkRecovery
                     // Wait until definitely authenticated or not before showing UI
@@ -463,71 +465,103 @@ fun MainApp() {
                                 sortByOptions = listOf("Date Increasing", "Date Decreasing"),
                                 filterByOptions = listOf("All", "Favourite")
                             )
-                        }                        //                        "palette" -> {
+                        }
+
+//                        "outfit" -> {
 //                            ScrollableGridPage(
 //                                navController = navController,
-//                                title = if (type == "YOURS") "Your Palettes" else "Our Palettes",
-//                                loadPage = { offset, size ->
-//                                    palettesRepo
-//                                        .getRange(offset, size, null, if (type == "YOURS") "User" else "Palette")
-//                                        .map { it.toCarouselItem(context) }
+//                                title = "Outfits",
+//                                loadPage = { offset, size, sortBy, filterBy ->
+//
+//                                    val (sortField, descending) = when (sortBy) {
+//                                        "Date Increasing" -> "UPDATED_AT" to false
+//                                        "Date Decreasing" -> "UPDATED_AT" to true
+//                                        "Public" -> "IS_PUBLIC" to true
+//                                        "Private" -> "IS_PUBLIC" to false
+//                                        "Favourite" -> "IS_FAVOURITE" to true
+//                                        else -> "UPDATED_AT" to false
+//                                    }
+//
+//                                    val filterFavourite = (filterBy == "Favourite")
+//
+//                                    outfitRepo
+//                                        ?.getRange(
+//                                            offset,
+//                                            size,
+//                                            sortField,
+//                                            descending,
+//                                            filterFavourite
+//                                        )
+//                                        ?.toCarouselItems(context)
+//                                        ?: emptyList()
 //                                },
 //                                clickableOptionsFactory = { items ->
 //                                    mapOf(
 //                                        "Edit" to { uuid ->
-//                                            navController.navigate("${Screen.PaletteCreator.route}?uuid=$uuid")
+//                                            navController.navigate("${Screen.AddOutfit.route}?uuid=$uuid")
 //                                        },
 //                                        "Delete" to { uuid ->
 //                                            scope.launch {
-//                                                palettesRepo.deletePalette(uuid)
+//                                                outfitRepo?.deleteOutfit(uuid)
 //                                                items.value = items.value.filter { it.uuid != uuid }
 //                                            }
 //                                        }
 //                                    )
-//                                }
-//                            )
-//                        }
-//                        "outfit" -> {
-//                            ScrollableGridPage(
-//                                navController = navController,
-//                                title = "Your Outfits",
-//                                loadPage = { offset, size ->
-//                                    if (outfitRepo != null && clothingRepo != null) {
-//                                        outfitRepo
-//                                            .getRange(offset, size)
-//                                            .map { it.toCarouselItem(context, clothingRepo) }
-//                                    } else {
-//                                        emptyList()
-//                                    }
 //                                },
-//                                clickableOptionsFactory = { items ->
-//                                    mapOf(
-//                                        "Edit" to { uuid ->
-//                                            navController.navigate("${Screen.OutfitCreator.route}?uuid=$uuid")
-//                                        },
-//                                        "Toggle Favourite" to { uuid ->
-//                                            scope.launch {
-//                                                outfitRepo?.toggleOutfitFavourite(uuid)
-//                                            }
-//                                        },
-//                                        "Toggle Public" to { uuid ->
-//                                            scope.launch {
-//                                                outfitRepo?.toggleOutfitPublic(uuid)
-//                                            }
-//                                        },
-//                                        "Delete" to { uuid ->
-//                                            scope.launch {
-//                                                val success = outfitRepo?.deleteOutfit(uuid)
-//                                                if (success == true) {
-//                                                    items.value = items.value.filter { it.uuid != uuid }
-//                                                }
-//                                            }
-//                                        }
-//                                    )
-//                                }
+//                                sortByOptions = listOf(
+//                                    "Date Increasing",
+//                                    "Date Decreasing",
+//                                    "Public",
+//                                    "Private",
+//                                    "Favourite"
+//                                ),
+//                                filterByOptions = listOf("All", "Favourite")
 //                            )
 //                        }
-//
+
+                        "palette" -> {
+                            ScrollableGridPage(
+                                navController = navController,
+                                title = "Palettes",
+                                loadPage = { offset, size, sortBy, filterBy ->
+
+                                    val sortField = when (sortBy) {
+                                        "Date Increasing" -> "updated_at_asc"
+                                        "Date Decreasing" -> "updated_at"
+                                        "Name A-Z" -> "name"
+                                        "Name Z-A" -> "name_desc"
+                                        else -> "updated_at"
+                                    }
+
+                                    val filterField = when (filterBy) {
+                                        "All" -> "Palette"
+                                        "Favourite" -> "favourite"
+                                        "User" -> "User"
+                                        else -> "Palette"
+                                    }
+
+                                    palettesRepo
+                                        ?.getRange(offset, size, sortField, filterField)
+                                        ?.map { it.toCarouselItem(context) } // <- call your Palette -> CarouselItem mapper
+                                        ?: emptyList()
+                                },
+                                clickableOptionsFactory = { items ->
+                                    mapOf(
+                                        "Edit" to { uuid ->
+                                            navController.navigate("${Screen.PaletteCreator.route}?uuid=$uuid")
+                                        },
+                                        "Delete" to { uuid ->
+                                            scope.launch {
+                                                palettesRepo?.deletePalette(uuid)
+                                                items.value = items.value.filter { it.uuid != uuid }
+                                            }
+                                        }
+                                    )
+                                },
+                                sortByOptions = listOf("Name A-Z", "Name Z-A", "Date Increasing", "Date Decreasing"),
+                                filterByOptions = listOf("All", "Favourite")
+                            )
+                        }
                         else -> {
                             Text("Unknown source: $source")
                         }

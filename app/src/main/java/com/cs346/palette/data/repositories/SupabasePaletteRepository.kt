@@ -127,19 +127,29 @@ class SupabasePaletteRepository(
         val paletteRows = supabase
             .from("palettes")
             .select {
-                if (filterBy == "User") {
-                    filter {
-                        eq("profile_id", profileId.toString())
+                when (filterBy) {
+                    "User" -> {
+                        filter {
+                            eq("profile_id", profileId.toString())
+                        }
                     }
-                } else {
-                    filter {
-                        eq("metadata->>owner", "Palette")
+                    "favourite" -> {
+                        filter {
+                            eq("is_favourite", true)
+                        }
+                    }
+                    else -> {
+                        filter {
+                            eq("metadata->>owner", "Palette")
+                        }
                     }
                 }
 
                 when (sortBy) {
                     "name" -> order("name", order = Order.ASCENDING)
+                    "name_desc" -> order("name", order = Order.DESCENDING)
                     "updated_at" -> order("updated_at", order = Order.DESCENDING)
+                    "updated_at_asc" -> order("updated_at", order = Order.ASCENDING)
                     else -> order("updated_at", order = Order.DESCENDING)
                 }
 
