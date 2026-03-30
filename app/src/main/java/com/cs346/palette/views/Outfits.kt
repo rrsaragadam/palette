@@ -35,6 +35,10 @@ fun Outfits(
             .map { it.toCarouselItem(context, clothingItemRepo) }
     }
 
+    val favouriteOutfits = outfits.value.filter { item ->
+        item is CarouselItem.OutfitItem && item.isFavourite
+    }
+
     fun updateOutfitItemState(
         items: MutableState<List<CarouselItem>>,
         uuid: UUID,
@@ -88,6 +92,7 @@ fun Outfits(
         )
     }
 
+
     DisplayPage("Outfits") {
         PaletteCarouselSection(
             title = "Your Outfits",
@@ -96,6 +101,18 @@ fun Outfits(
             onTitleClick = {
                 navController.navigate("category/outfit/YOURS")
             },
+            itemClickableOptionsProvider = { item ->
+                when (item) {
+                    is CarouselItem.OutfitItem -> createClickableOptions(outfits, item)
+                    else -> emptyMap()
+                }
+            }
+        )
+
+        PaletteCarouselSection(
+            title = "Favourite Outfits",
+            items = favouriteOutfits,
+            onLoadMore = loadMoreOutfits,
             itemClickableOptionsProvider = { item ->
                 when (item) {
                     is CarouselItem.OutfitItem -> createClickableOptions(outfits, item)

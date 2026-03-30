@@ -78,7 +78,7 @@ data class CreatorLayoutSpec(
     val shoes: SlotSize
 )
 
-private data class ResolvedPaletteSlotColors(
+ data class ResolvedPaletteSlotColors(
     val head: Long?,
     val body: Long?,
     val lower: Long?,
@@ -86,7 +86,7 @@ private data class ResolvedPaletteSlotColors(
 )
 
 // deciding color in mini displayer
-private fun resolvePaletteSlotDefaults(
+ fun resolvePaletteSlotDefaults(
     paletteColors: PaletteColors?
 ): ResolvedPaletteSlotColors {
     val primaryColors = paletteColors?.primary.orEmpty().distinct()
@@ -154,6 +154,8 @@ fun WardrobeCreatorScreen(
     bodySlotColor: Long? = null,
     lowerSlotColor: Long? = null,
     shoesSlotColor: Long? = null,
+    selectedPaletteColors: PaletteColors? = null,
+    selectedPaletteName: String = "Palette Not Selected",
     onSlotColorChange: (OutfitSlot, Long?) -> Unit = { _, _ -> },
     onApplyPaletteDefaults: (Long?, Long?, Long?, Long?) -> Unit = { _, _, _, _ -> },
     onApplyPaletteDefaultsAndAutoSelect: (Long?, Long?, Long?, Long?) -> Unit = { _, _, _, _ -> },
@@ -193,14 +195,6 @@ fun WardrobeCreatorScreen(
         shoes = SlotSize(120.dp, 70.dp)
     )
 
-    val backStackEntry by navController.currentBackStackEntryAsState()
-    val handle = backStackEntry?.savedStateHandle
-    val selectedUuidFlow = handle?.getStateFlow<UUID?>("selected_palette_uuid", null)
-    val selectedUuid by selectedUuidFlow?.collectAsState(initial = null)
-        ?: remember { mutableStateOf<UUID?>(null) }
-
-    var selectedPaletteColors by remember { mutableStateOf<PaletteColors?>(null) }
-    var selectedPaletteName by remember { mutableStateOf("Palette Not Selected") }
     var activeSwatchSlot by rememberSaveable { mutableStateOf<OutfitSlot?>(null) }
 
     val paletteSwatchOptions = remember(selectedPaletteColors) {
@@ -208,36 +202,6 @@ fun WardrobeCreatorScreen(
             addAll(selectedPaletteColors?.primary.orEmpty())
             addAll(selectedPaletteColors?.secondary.orEmpty())
         }.distinct()
-    }
-
-    LaunchedEffect(selectedUuid, enablePaletteAutoFill) {
-        val currentUuid = selectedUuid
-        if (currentUuid == null) {
-            selectedPaletteColors = null
-            selectedPaletteName = "Palette Not Selected"
-
-            if (enablePaletteAutoFill) {
-                onApplyPaletteDefaults(null, null, null, null)
-            }
-
-            return@LaunchedEffect
-        }
-
-        val palette = palettesRepo.getPalette(currentUuid)
-        val paletteColors = palettesRepo.getColors(currentUuid)
-
-        selectedPaletteColors = paletteColors
-        selectedPaletteName = palette?.metadata?.get("name") ?: "Palette Not Selected"
-
-        if (enablePaletteAutoFill) {
-            val defaults = resolvePaletteSlotDefaults(paletteColors)
-            onApplyPaletteDefaults(
-                defaults.head,
-                defaults.body,
-                defaults.lower,
-                defaults.shoes
-            )
-        }
     }
 
     AddPageTemplate(

@@ -17,6 +17,7 @@ import com.cs346.palette.domain.toCarouselItem
 import java.util.UUID
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.navigation.compose.currentBackStackEntryAsState
 
 
 // We save UUIDs as String, then convert them back only when we need the real UUID object.
@@ -59,12 +60,21 @@ fun OutfitCreatorRoute(
     var editingOutfitIdString by rememberSaveable { mutableStateOf<String?>(null) }
     var initialTags by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
 
+    var selectedPaletteColors by remember { mutableStateOf<com.cs346.palette.domain.PaletteColors?>(null) }
+    var selectedPaletteName by rememberSaveable { mutableStateOf("Palette Not Selected") }
+
     // prevent multiple route init triggering reload
     var hasInitializedRoute by rememberSaveable(uuidString) { mutableStateOf(false) }
 
     val availableTags = listOf("Casual", "Formal", "Work", "Date", "Gym")
 
     val scope = rememberCoroutineScope()
+
+    val backStackEntry by navController.currentBackStackEntryAsState()
+    val handle = backStackEntry?.savedStateHandle
+    val selectedPaletteUuidFlow = handle?.getStateFlow<String?>("selected_palette_uuid", null)
+    val selectedPaletteUuidString by selectedPaletteUuidFlow?.collectAsState(initial = null)
+        ?: remember { mutableStateOf<String?>(null) }
 
     val paletteAutoMatchThreshold = 35000
 
@@ -85,6 +95,10 @@ fun OutfitCreatorRoute(
         bodySlotColor = null
         lowerSlotColor = null
         shoesSlotColor = null
+
+        selectedPaletteColors = null
+        selectedPaletteName = "Palette Not Selected"
+        handle?.remove<String>("selected_palette_uuid")
 
         editingOutfitIdString = null
         initialTags = emptyList()
@@ -225,6 +239,37 @@ fun OutfitCreatorRoute(
             ?.toCarouselItem(appContext)
     }
 
+    LaunchedEffect(selectedPaletteUuidString) {
+        val paletteId = parseUuidOrNull(selectedPaletteUuidString)
+
+        if (paletteId == null) {
+            selectedPaletteColors = null
+            selectedPaletteName = "Palette Not Selected"
+
+            if (editingOutfitIdString == null) {
+                headSlotColor = null
+                bodySlotColor = null
+                lowerSlotColor = null
+                shoesSlotColor = null
+            }
+
+            return@LaunchedEffect
+        }
+
+        val palette = palettesRepo.getPalette(paletteId)
+        val paletteColors = palettesRepo.getColors(paletteId)
+
+        selectedPaletteColors = paletteColors
+        selectedPaletteName = palette?.metadata?.get("name") ?: "Palette Not Selected"
+
+        if (editingOutfitIdString == null) {
+            val defaults = resolvePaletteSlotDefaults(paletteColors)
+            headSlotColor = defaults.head
+            bodySlotColor = defaults.body
+            lowerSlotColor = defaults.lower
+            shoesSlotColor = defaults.shoes
+        }
+    }
     LaunchedEffect(uuidString) {
         if (hasInitializedRoute) return@LaunchedEffect
         hasInitializedRoute = true
@@ -257,12 +302,11 @@ fun OutfitCreatorRoute(
         editingOutfitIdString = outfit.id.toString()
         initialTags = outfit.tags
 
-        val handle = navController.currentBackStackEntry?.savedStateHandle
-        val alreadySelected = handle?.get<UUID>("selected_palette_uuid")
+        val alreadySelected = handle?.get<String>("selected_palette_uuid")
 
         if (alreadySelected == null) {
             outfit.paletteId?.let { existingPaletteId ->
-                handle?.set("selected_palette_uuid", existingPaletteId)
+                handle?.set("selected_palette_uuid", existingPaletteId.toString())
             }
         }
 
@@ -318,6 +362,8 @@ fun OutfitCreatorRoute(
         bodySlotColor = bodySlotColor,
         lowerSlotColor = lowerSlotColor,
         shoesSlotColor = shoesSlotColor,
+        selectedPaletteColors = selectedPaletteColors,
+        selectedPaletteName = selectedPaletteName,
         onPickSlot = { slot ->
             scope.launch {
                 val (category, slotColor) = when (slot) {
@@ -403,10 +449,11 @@ fun OutfitCreatorRoute(
 
                 // todo: can be null as well no need for first palette always
                 val selectedPaletteId =
-                    navController.currentBackStackEntry
-                        ?.savedStateHandle
-                        ?.get<UUID>("selected_palette_uuid")
-                        ?: palettesRepo.getRange(0, 1, null, null).firstOrNull()?.uuid
+                    parseUuidOrNull(
+                        navController.currentBackStackEntry
+                            ?.savedStateHandle
+                            ?.get<String>("selected_palette_uuid")
+                    ) ?: palettesRepo.getRange(0, 1, null, null).firstOrNull()?.uuid
 
                 if (
                     headId != null &&

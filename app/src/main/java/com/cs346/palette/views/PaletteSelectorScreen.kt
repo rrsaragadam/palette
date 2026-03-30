@@ -54,8 +54,7 @@ fun PaletteSelectorScreen(
                     // Return the selected palette's uuid to the previous page, the creator_page
                     navController.previousBackStackEntry
                         ?.savedStateHandle
-                        ?.set("selected_palette_uuid", item.uuid)
-
+                        ?.set("selected_palette_uuid", item.uuid.toString())
                     navController.popBackStack()
                 }
             )
