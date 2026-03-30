@@ -31,7 +31,7 @@ class MockUserRepository : UserRepository {
             id = UUID.randomUUID(),
             name = "Samwise G",
             bio = "If you want comfort, I have it.",
-            pfpUrl = "strawberry.png"
+            pfpUrl = "a.png"
         )
     )
 
@@ -94,5 +94,10 @@ class MockUserRepository : UserRepository {
             metadata = metadata ?: current.metadata
         )
         return true
+    }
+
+    override suspend fun uploadProfilePicture(image: android.graphics.Bitmap): String? {
+        // Just return a mock URL for now
+        return "mock_pfp_url.png"
     }
 }

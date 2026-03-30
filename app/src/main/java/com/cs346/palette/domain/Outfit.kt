@@ -13,6 +13,7 @@ data class Outfit(
     val isPublic: Boolean = false,
     val isFavourite: Boolean = false,
     val metadata: Map<String, String> = emptyMap(),
+    val profileId: UUID? = null
 )
 
 suspend fun Outfit.toCarouselItem(

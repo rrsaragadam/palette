@@ -28,7 +28,7 @@ class MockPaletteRepository : PaletteRepository {
                     primary = listOf(0xFFD0BCFFL, 0xFFCCC2DCL),
                     secondary = listOf(0xFFEFB8C8L)
                 ),
-                metadata = mapOf("name" to "Pastel Dream", "favorite" to "true")
+                metadata = mapOf("name" to "Pastel Dream", "favorite" to "true", "owner" to "Palette")
             )
         )
 
@@ -39,7 +39,7 @@ class MockPaletteRepository : PaletteRepository {
                     primary = listOf(0xFF6650A4L, 0xFF625B71L),
                     secondary = listOf(0xFF7D5260L)
                 ),
-                metadata = mapOf("name" to "Deep Tones", "favorite" to "false")
+                metadata = mapOf("name" to "Deep Tones", "favorite" to "false", "owner" to "Palette")
             )
         )
 
@@ -50,7 +50,7 @@ class MockPaletteRepository : PaletteRepository {
                     primary = listOf(0xFFB3E5FCL, 0xFF81D4FAL),
                     secondary = listOf(0xFF4FC3F7L)
                 ),
-                metadata = mapOf("name" to "Ocean Breeze", "favorite" to "false")
+                metadata = mapOf("name" to "Ocean Breeze", "favorite" to "false", "owner" to "Palette")
             )
         )
 
@@ -61,7 +61,7 @@ class MockPaletteRepository : PaletteRepository {
                     primary = listOf(0xFFC8E6C9L, 0xFFA5D6A7L),
                     secondary = listOf(0xFF66BB6AL)
                 ),
-                metadata = mapOf("name" to "Forest Light", "favorite" to "true")
+                metadata = mapOf("name" to "Forest Light", "favorite" to "true", "owner" to "Palette")
             )
         )
 
@@ -72,7 +72,7 @@ class MockPaletteRepository : PaletteRepository {
                     primary = listOf(0xFFFFF9C4L, 0xFFFFF59DL),
                     secondary = listOf(0xFFFFEE58L)
                 ),
-                metadata = mapOf("name" to "Sunny Glow", "favorite" to "false")
+                metadata = mapOf("name" to "Sunny Glow", "favorite" to "false", "owner" to "Palette")
             )
         )
 
@@ -83,7 +83,7 @@ class MockPaletteRepository : PaletteRepository {
                     primary = listOf(0xFFFFCCBCL, 0xFFFFAB91L),
                     secondary = listOf(0xFFFF8A65L)
                 ),
-                metadata = mapOf("name" to "Coral Sunset", "favorite" to "true")
+                metadata = mapOf("name" to "Coral Sunset", "favorite" to "true", "owner" to "Palette")
             )
         )
 
@@ -94,7 +94,7 @@ class MockPaletteRepository : PaletteRepository {
                     primary = listOf(0xFFD7CCC8L, 0xFFBCAAA4L),
                     secondary = listOf(0xFFA1887FL)
                 ),
-                metadata = mapOf("name" to "Warm Neutrals", "favorite" to "false")
+                metadata = mapOf("name" to "Warm Neutrals", "favorite" to "false", "owner" to "Palette")
             )
         )
     }
@@ -104,10 +104,10 @@ class MockPaletteRepository : PaletteRepository {
         start: Int,
         size: Int,
         sortBy: String?,
-        filterBy: PaletteColors?
+        filterBy: String?
     ): List<Palette> {
         var filteredList = if (filterBy != null) {
-            palettes.filter { it.colors == filterBy }
+            palettes.filter { it.metadata["owner"] == filterBy }
         } else {
             palettes
         }
