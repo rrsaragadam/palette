@@ -177,7 +177,6 @@ class SupabasePaletteRepository(
             .select {
                 filter {
                     eq("id", uuid.toString())
-                    eq("profile_id", profileId.toString())
                 }
             }
             .decodeSingleOrNull<Palettes>()

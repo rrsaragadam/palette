@@ -78,7 +78,6 @@ fun OutfitCreatorRoute(
         creatorHandle.getStateFlow("selected_palette_selection_nonce", 0)
     val selectedPaletteSelectionNonce by selectedPaletteSelectionNonceFlow.collectAsState(initial = 0)
 
-    var lastAppliedPaletteSelectionNonce by rememberSaveable { mutableStateOf(-1) }
 
     val paletteAutoMatchThreshold = 35000
 
@@ -108,7 +107,6 @@ fun OutfitCreatorRoute(
         editingOutfitIdString = null
         initialTags = emptyList()
         hasInitializedRoute = false
-        lastAppliedPaletteSelectionNonce = -1
     }
 
     fun clearSlotSelection(slot: OutfitSlot) {
@@ -249,7 +247,7 @@ fun OutfitCreatorRoute(
             ?.toCarouselItem(appContext)
     }
 
-    LaunchedEffect(selectedPaletteUuidString, selectedPaletteSelectionNonce) {
+    LaunchedEffect(selectedPaletteUuidString) {
         val paletteId = parseUuidOrNull(selectedPaletteUuidString)
 
         if (paletteId == null) {
@@ -271,21 +269,22 @@ fun OutfitCreatorRoute(
 
         selectedPaletteColors = paletteColors
         selectedPaletteName = palette?.metadata?.get("name") ?: "Palette Not Selected"
-
-        val shouldApplyPaletteDefaults =
-            editingOutfitIdString == null ||
-                    selectedPaletteSelectionNonce > lastAppliedPaletteSelectionNonce
-
-        if (shouldApplyPaletteDefaults) {
-            val defaults = resolvePaletteSlotDefaults(paletteColors)
-            headSlotColor = defaults.head
-            bodySlotColor = defaults.body
-            lowerSlotColor = defaults.lower
-            shoesSlotColor = defaults.shoes
-            lastAppliedPaletteSelectionNonce = selectedPaletteSelectionNonce
-        }
     }
 
+    LaunchedEffect(selectedPaletteUuidString, selectedPaletteSelectionNonce, editingOutfitIdString, selectedPaletteColors) {
+        val paletteColors = selectedPaletteColors ?: return@LaunchedEffect
+
+        val shouldApplyDefaults =
+            editingOutfitIdString == null || selectedPaletteSelectionNonce > 0
+
+        if (!shouldApplyDefaults) return@LaunchedEffect
+
+        val defaults = resolvePaletteSlotDefaults(paletteColors)
+        headSlotColor = defaults.head
+        bodySlotColor = defaults.body
+        lowerSlotColor = defaults.lower
+        shoesSlotColor = defaults.shoes
+    }
     LaunchedEffect(uuidString) {
         if (hasInitializedRoute) return@LaunchedEffect
         hasInitializedRoute = true
