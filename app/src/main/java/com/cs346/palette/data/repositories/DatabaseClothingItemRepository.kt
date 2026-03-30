@@ -160,6 +160,9 @@ class DatabaseClothingItemRepository(
             emptyList()
         }
 
+        println("Return from getrange on clothing items with $start $size $sortBy $ascending $category $isFavourite")
+        println(rows)
+
         return rows.map {
             val url = supabase.storage
                 .from(bucket)

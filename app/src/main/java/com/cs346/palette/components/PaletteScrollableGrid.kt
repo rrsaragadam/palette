@@ -72,7 +72,7 @@ fun PaletteScrollableGrid(
         verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        items(items, key = { it.uuid }) { item ->
+        items(items, key = { it.uuid.toString()  }) { item ->
             var expanded by remember { mutableStateOf(false) }
 
             val boxHeight = when (item) {

@@ -326,27 +326,44 @@ fun <T> rememberPagedItems(
 fun <T> rememberPagedItemsSuspend(
     pageSize: Int = 4,
     loadPage: suspend (offset: Int, size: Int) -> List<T>
-): Pair<MutableState<List<T>>, () -> Unit> {
+): Triple<MutableState<List<T>>, () -> Unit, () -> Unit> {
+
     var offset by remember { mutableIntStateOf(0) }
     val items = remember { mutableStateOf<List<T>>(emptyList()) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(Unit) {
-        val newItems = loadPage(offset, pageSize)
+    var requestVersion by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(requestVersion) {
+        val currentVersion = requestVersion
+
+        val newItems = loadPage(0, pageSize)
+
+        if (currentVersion != requestVersion) return@LaunchedEffect
+
         items.value = newItems
-        offset += newItems.size
+        offset = newItems.size
     }
 
     val loadMore: () -> Unit = {
         scope.launch {
+//            val currentVersion = requestVersion
+//            val currentOffset = offset
+
             val newItems = loadPage(offset, pageSize)
+
+//            if (currentVersion != requestVersion) return@launch
+
             if (newItems.isNotEmpty()) {
                 items.value = items.value + newItems
-                offset += newItems.size
+                offset = offset + newItems.size
             }
         }
     }
 
-    return items to loadMore
-}
+    val refresh: () -> Unit = {
+        requestVersion++
+    }
 
+    return Triple(items, loadMore, refresh)
+}
