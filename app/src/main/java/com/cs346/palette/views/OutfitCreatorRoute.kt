@@ -419,6 +419,17 @@ fun OutfitCreatorRoute(
             }
         },
         onOpenPalette = {
+            val paletteFilterColors = listOfNotNull(
+                headSlotColor,
+                bodySlotColor,
+                lowerSlotColor,
+                shoesSlotColor
+            ).distinct()
+
+            navController.currentBackStackEntry
+                ?.savedStateHandle
+                ?.set("palette_filter_colors", paletteFilterColors.toLongArray())
+
             navController.navigate(Screen.PaletteSelector.route)
         },
         onSave = { draft ->

@@ -112,7 +112,6 @@ class MockPaletteRepository : PaletteRepository {
             palettes
         }
 
-        // Basic sorting example (by name in metadata)
         if (sortBy == "name") {
             filteredList = filteredList.sortedBy { it.metadata["name"] ?: "" }
         }
@@ -123,6 +122,62 @@ class MockPaletteRepository : PaletteRepository {
         } else {
             emptyList()
         }
+    }
+
+    override suspend fun getRangeByTargetColors(
+        start: Int,
+        size: Int,
+        targetColors: List<Long>,
+        threshold_palette_component: Int,
+        filterBy: String?
+    ): List<Palette> {
+        val normalizedTargetColors = targetColors.distinct()
+
+        if (normalizedTargetColors.isEmpty()) {
+            return getRange(start, size, null, filterBy)
+        }
+
+        var filteredList = if (filterBy != null) {
+            palettes.filter { it.metadata["owner"] == filterBy }
+        } else {
+            palettes
+        }
+
+        filteredList = filteredList.filter { palette ->
+            val paletteColors = (palette.colors.primary + palette.colors.secondary).distinct()
+
+            normalizedTargetColors.all { targetColor ->
+                paletteColors.any { paletteColor ->
+                    colorDistanceSquared(paletteColor, targetColor) <= threshold_palette_component
+                }
+            }
+        }
+
+        val end = (start + size).coerceAtMost(filteredList.size)
+        return if (start < filteredList.size) {
+            filteredList.subList(start, end)
+        } else {
+            emptyList()
+        }
+    }
+
+    private fun colorDistanceSquared(left: Long, right: Long): Int {
+        val leftInt = left.toInt()
+        val rightInt = right.toInt()
+
+        val lr = (leftInt shr 16) and 0xFF
+        val lg = (leftInt shr 8) and 0xFF
+        val lb = leftInt and 0xFF
+
+        val rr = (rightInt shr 16) and 0xFF
+        val rg = (rightInt shr 8) and 0xFF
+        val rb = rightInt and 0xFF
+
+        val dr = lr - rr
+        val dg = lg - rg
+        val db = lb - rb
+
+        return dr * dr + dg * dg + db * db
     }
 
     override suspend fun getPalette(uuid: UUID): Palette? {

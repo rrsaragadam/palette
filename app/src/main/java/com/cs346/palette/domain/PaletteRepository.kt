@@ -22,6 +22,15 @@ interface PaletteRepository {
         filterBy: String? = null
     ): List<Palette>
 
+
+    suspend fun getRangeByTargetColors(
+        start: Int,
+        size: Int,
+        targetColors: List<Long>,
+        threshold_palette_component: Int = 25000,
+        filterBy: String? = "User"
+    ): List<Palette>
+
     /**
      * Retrieves a specific palette by its UUID.
      */

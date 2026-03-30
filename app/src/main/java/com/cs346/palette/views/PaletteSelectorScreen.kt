@@ -1,41 +1,48 @@
 package com.cs346.palette.views
 
-import androidx.compose.foundation.layout.*
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material3.*
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import com.cs346.palette.R
 import com.cs346.palette.components.AddPageTemplate
-import com.cs346.palette.components.CarouselItem
 import com.cs346.palette.components.PaletteCarouselSection
-import com.cs346.palette.components.Screen
-import androidx.compose.runtime.*
-import androidx.compose.ui.platform.LocalContext
-import com.cs346.palette.components.rememberPagedItems
 import com.cs346.palette.components.rememberPagedItemsSuspend
-import com.cs346.palette.domain.toCarouselItem
-import java.util.UUID
 import com.cs346.palette.domain.PaletteRepository
+import com.cs346.palette.domain.toCarouselItem
 
 @Composable
 fun PaletteSelectorScreen(
     navController: NavHostController,
     palettesRepo: PaletteRepository
 ) {
-    // TODO later: load/filter by current working palette
-
     val context = LocalContext.current
 
-    // todo : these are the same right now but we will need to add some brains
+    val filterColors = navController.previousBackStackEntry
+        ?.savedStateHandle
+        ?.get<LongArray>("palette_filter_colors")
+        ?.toList()
+        ?.distinct()
+        .orEmpty()
+
     val (yourPalettes, loadMoreYourPalettes) = rememberPagedItemsSuspend(4) { offset, size ->
-        palettesRepo
-            .getRange(offset, size, null, "User")
-            .map { it.toCarouselItem(context) }
+        val palettes = if (filterColors.isEmpty()) {
+            palettesRepo.getRange(offset, size, null, "User")
+        } else {
+            palettesRepo.getRangeByTargetColors(
+                start = offset,
+                size = size,
+                targetColors = filterColors,
+                threshold_palette_component = 25000,
+                filterBy = "User"
+            )
+        }
+
+        palettes.map { it.toCarouselItem(context) }
     }
 
     AddPageTemplate(
@@ -44,21 +51,30 @@ fun PaletteSelectorScreen(
         onSave = {},
         saveText = "",
         content = {
-            // Single palette carousel only
-            PaletteCarouselSection(
-                "",
-                yourPalettes.value,
-                onLoadMore = loadMoreYourPalettes,
-                onItemClick = { item ->
+            Column {
+                Text(
+                    text = if (filterColors.isEmpty()) {
+                        "Showing all of your palettes."
+                    } else {
+                        "Showing palettes that match all ${filterColors.size} current swatch color(s)."
+                    }
+                )
 
-                    // Return the selected palette's uuid to the previous page, the creator_page
-                    navController.previousBackStackEntry
-                        ?.savedStateHandle
-                        ?.set("selected_palette_uuid", item.uuid)
+                Spacer(modifier = Modifier.height(12.dp))
 
-                    navController.popBackStack()
-                }
-            )
+                PaletteCarouselSection(
+                    "",
+                    yourPalettes.value,
+                    onLoadMore = loadMoreYourPalettes,
+                    onItemClick = { item ->
+                        navController.previousBackStackEntry
+                            ?.savedStateHandle
+                            ?.set("selected_palette_uuid", item.uuid)
+
+                        navController.popBackStack()
+                    }
+                )
+            }
         }
     )
 }
