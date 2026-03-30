@@ -107,7 +107,7 @@ fun PaletteScrollableGrid(
                     modifier = Modifier.fillMaxSize()
                 )
 
-                (item as? CarouselItem.Palette)?.name?.let { name -> // only if item is a Palette
+                (item as? CarouselItem.Palette)?.name?.let { name ->
                     Surface(
                         shape = RoundedCornerShape(999.dp),
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),

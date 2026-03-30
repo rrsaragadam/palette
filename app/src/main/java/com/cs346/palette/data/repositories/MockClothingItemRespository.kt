@@ -84,6 +84,7 @@ class MockClothingItemRepository(private val context: Context) : ClothingItemRep
         sortBy: String?,
         ascending: Boolean,
         category: String?,
+        isFavourite: Boolean,
     ): List<ClothingItem> {
         val filtered = if (category != null) {
             items.filter { it.metadata["category"] == category }

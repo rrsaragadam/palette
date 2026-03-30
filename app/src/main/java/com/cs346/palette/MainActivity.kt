@@ -430,10 +430,11 @@ fun MainApp() {
                         "clothing" -> {
                             ScrollableGridPage(
                                 navController = navController,
-                                title = type.lowercase().replaceFirstChar { it.uppercase() } + "s",
-                                loadPage = { offset, size ->
+                                title = type.replaceFirstChar { it.uppercase() } + "s",
+                                loadPage = { offset, size, sortBy, filterBy ->
+                                    val filterFavourite = (filterBy == "Favourite")
                                     clothingRepo
-                                        ?.getRange(offset, size, null, false, type)
+                                        ?.getRange(offset, size, sortBy, false, type, filterFavourite)
                                         ?.toCarouselItems(context)
                                         ?: emptyList()
                                 },
@@ -444,81 +445,81 @@ fun MainApp() {
                                         },
                                         "Delete" to { uuid ->
                                             scope.launch {
-                                                if (clothingRepo != null) {
-                                                    clothingRepo.deleteClothingItem(uuid)
-                                                    items.value = items.value.filter { it.uuid != uuid }
-                                                }
-                                            }
-                                        }
-                                    )
-                                }
-                            )
-                        }
-                        "palette" -> {
-                            ScrollableGridPage(
-                                navController = navController,
-                                title = if (type == "YOURS") "Your Palettes" else "Our Palettes",
-                                loadPage = { offset, size ->
-                                    palettesRepo
-                                        .getRange(offset, size, null, if (type == "YOURS") "User" else "Palette")
-                                        .map { it.toCarouselItem(context) }
-                                },
-                                clickableOptionsFactory = { items ->
-                                    mapOf(
-                                        "Edit" to { uuid ->
-                                            navController.navigate("${Screen.PaletteCreator.route}?uuid=$uuid")
-                                        },
-                                        "Delete" to { uuid ->
-                                            scope.launch {
-                                                palettesRepo.deletePalette(uuid)
+                                                clothingRepo?.deleteClothingItem(uuid)
                                                 items.value = items.value.filter { it.uuid != uuid }
                                             }
                                         }
                                     )
-                                }
-                            )
-                        }
-                        "outfit" -> {
-                            ScrollableGridPage(
-                                navController = navController,
-                                title = "Your Outfits",
-                                loadPage = { offset, size ->
-                                    if (outfitRepo != null && clothingRepo != null) {
-                                        outfitRepo
-                                            .getRange(offset, size)
-                                            .map { it.toCarouselItem(context, clothingRepo) }
-                                    } else {
-                                        emptyList()
-                                    }
                                 },
-                                clickableOptionsFactory = { items ->
-                                    mapOf(
-                                        "Edit" to { uuid ->
-                                            navController.navigate("${Screen.OutfitCreator.route}?uuid=$uuid")
-                                        },
-                                        "Toggle Favourite" to { uuid ->
-                                            scope.launch {
-                                                outfitRepo?.toggleOutfitFavourite(uuid)
-                                            }
-                                        },
-                                        "Toggle Public" to { uuid ->
-                                            scope.launch {
-                                                outfitRepo?.toggleOutfitPublic(uuid)
-                                            }
-                                        },
-                                        "Delete" to { uuid ->
-                                            scope.launch {
-                                                val success = outfitRepo?.deleteOutfit(uuid)
-                                                if (success == true) {
-                                                    items.value = items.value.filter { it.uuid != uuid }
-                                                }
-                                            }
-                                        }
-                                    )
-                                }
+                                sortByOptions = listOf("Name", "Price", "Date"),
+                                filterByOptions = listOf("All", "Favourite")
                             )
                         }
-
+                        //                        "palette" -> {
+//                            ScrollableGridPage(
+//                                navController = navController,
+//                                title = if (type == "YOURS") "Your Palettes" else "Our Palettes",
+//                                loadPage = { offset, size ->
+//                                    palettesRepo
+//                                        .getRange(offset, size, null, if (type == "YOURS") "User" else "Palette")
+//                                        .map { it.toCarouselItem(context) }
+//                                },
+//                                clickableOptionsFactory = { items ->
+//                                    mapOf(
+//                                        "Edit" to { uuid ->
+//                                            navController.navigate("${Screen.PaletteCreator.route}?uuid=$uuid")
+//                                        },
+//                                        "Delete" to { uuid ->
+//                                            scope.launch {
+//                                                palettesRepo.deletePalette(uuid)
+//                                                items.value = items.value.filter { it.uuid != uuid }
+//                                            }
+//                                        }
+//                                    )
+//                                }
+//                            )
+//                        }
+//                        "outfit" -> {
+//                            ScrollableGridPage(
+//                                navController = navController,
+//                                title = "Your Outfits",
+//                                loadPage = { offset, size ->
+//                                    if (outfitRepo != null && clothingRepo != null) {
+//                                        outfitRepo
+//                                            .getRange(offset, size)
+//                                            .map { it.toCarouselItem(context, clothingRepo) }
+//                                    } else {
+//                                        emptyList()
+//                                    }
+//                                },
+//                                clickableOptionsFactory = { items ->
+//                                    mapOf(
+//                                        "Edit" to { uuid ->
+//                                            navController.navigate("${Screen.OutfitCreator.route}?uuid=$uuid")
+//                                        },
+//                                        "Toggle Favourite" to { uuid ->
+//                                            scope.launch {
+//                                                outfitRepo?.toggleOutfitFavourite(uuid)
+//                                            }
+//                                        },
+//                                        "Toggle Public" to { uuid ->
+//                                            scope.launch {
+//                                                outfitRepo?.toggleOutfitPublic(uuid)
+//                                            }
+//                                        },
+//                                        "Delete" to { uuid ->
+//                                            scope.launch {
+//                                                val success = outfitRepo?.deleteOutfit(uuid)
+//                                                if (success == true) {
+//                                                    items.value = items.value.filter { it.uuid != uuid }
+//                                                }
+//                                            }
+//                                        }
+//                                    )
+//                                }
+//                            )
+//                        }
+//
                         else -> {
                             Text("Unknown source: $source")
                         }
