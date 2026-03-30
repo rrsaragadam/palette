@@ -153,18 +153,22 @@ fun OutfitCreatorRoute(
             OutfitSlot.Head -> {
                 headSlotImage = selectedItem?.toCarouselItem(appContext)
                 headSlotItemIdString = selectedItem?.id?.toString()
+                headSlotColor = selectedItem?.primaryColor
             }
             OutfitSlot.Body -> {
                 bodySlotImage = selectedItem?.toCarouselItem(appContext)
                 bodySlotItemIdString = selectedItem?.id?.toString()
+                bodySlotColor = selectedItem?.primaryColor
             }
             OutfitSlot.LowerBody -> {
                 lowerSlotImage = selectedItem?.toCarouselItem(appContext)
                 lowerSlotItemIdString = selectedItem?.id?.toString()
+                lowerSlotColor = selectedItem?.primaryColor
             }
             OutfitSlot.Shoes -> {
                 shoesSlotImage = selectedItem?.toCarouselItem(appContext)
                 shoesSlotItemIdString = selectedItem?.id?.toString()
+                shoesSlotColor = selectedItem?.primaryColor
             }
         }
     }
@@ -490,27 +494,7 @@ fun OutfitCreatorRoute(
                 loadMore = loadMore,
                 onClose = { creatorModalSlot = null },
                 onSelectItem = { selectedItem ->
-                    val selectedPreview = selectedItem.toCarouselItem(appContext)
-
-                    when (slot) {
-                        OutfitSlot.Head -> {
-                            headSlotImage = selectedPreview
-                            headSlotItemIdString = selectedItem.id.toString()
-                        }
-                        OutfitSlot.Body -> {
-                            bodySlotImage = selectedPreview
-                            bodySlotItemIdString = selectedItem.id.toString()
-                        }
-                        OutfitSlot.LowerBody -> {
-                            lowerSlotImage = selectedPreview
-                            lowerSlotItemIdString = selectedItem.id.toString()
-                        }
-                        OutfitSlot.Shoes -> {
-                            shoesSlotImage = selectedPreview
-                            shoesSlotItemIdString = selectedItem.id.toString()
-                        }
-                    }
-
+                    setSlotSelection(slot, selectedItem)
                     creatorModalSlot = null
                 },
                 onOpenCamera = {
