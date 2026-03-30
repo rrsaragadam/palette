@@ -51,10 +51,13 @@ fun PaletteSelectorScreen(
                 onLoadMore = loadMoreYourPalettes,
                 onItemClick = { item ->
 
-                    // Return the selected palette's uuid to the previous page, the creator_page
                     navController.previousBackStackEntry
                         ?.savedStateHandle
-                        ?.set("selected_palette_uuid", item.uuid.toString())
+                        ?.apply {
+                            set("selected_palette_uuid", item.uuid.toString())
+                            val currentNonce = get<Int>("selected_palette_selection_nonce") ?: 0
+                            set("selected_palette_selection_nonce", currentNonce + 1)
+                        }
                     navController.popBackStack()
                 }
             )
