@@ -26,11 +26,14 @@ interface OutfitRepository {
         ascending: Boolean = true,
         // filterBy: ,// todo: figure out an implementation
     ): List<Outfit>
-
     suspend fun getOutfit(id: UUID): Outfit?
 
     suspend fun getClothingItems(outfitId: UUID): List<UUID>
     suspend fun deleteOutfit(outfitId: UUID): Boolean
+
+    suspend fun toggleOutfitFavourite(outfitId: UUID): Boolean
+
+    suspend fun toggleOutfitPublic(outfitId: UUID): Boolean
 
     suspend fun createOutfit(clothingItems: List<UUID>, paletteId: UUID, tags: List<String> = emptyList()): UUID
     suspend fun updateOutfit(id: UUID, clothingItems: List<UUID>, paletteId: UUID, tags: List<String> = emptyList())

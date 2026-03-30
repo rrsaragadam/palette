@@ -10,13 +10,16 @@ import com.cs346.palette.domain.ClothingItemInsert
 import com.cs346.palette.domain.ClothingItemRepository
 import com.cs346.palette.domain.toClothingItem
 import io.github.jan.supabase.SupabaseClient
+
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
 import io.github.jan.supabase.storage.storage
 import android.graphics.BitmapFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 import java.io.ByteArrayOutputStream
 import java.util.UUID
 import id.zelory.compressor.Compressor
@@ -25,6 +28,15 @@ import id.zelory.compressor.constraint.quality
 import id.zelory.compressor.constraint.size
 import java.io.File
 import java.io.FileOutputStream
+import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
+import io.github.jan.supabase.storage.storage
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import id.zelory.compressor.constraint.format
+import id.zelory.compressor.constraint.quality
+import id.zelory.compressor.constraint.size
 import kotlin.math.max
 
 class DatabaseClothingItemRepository(
@@ -108,17 +120,25 @@ class DatabaseClothingItemRepository(
 
     private val bucket = "Clothing Articles"
 
+    private fun rgbFromArgbLong(color: Long): Triple<Int, Int, Int> {
+        val value = color.toInt()
+        val r = (value shr 16) and 0xFF
+        val g = (value shr 8) and 0xFF
+        val b = value and 0xFF
+        return Triple(r, g, b)
+    }
     override suspend fun getRange(
         start: Int,
         size: Int,
-        sortBy: ClothingItemRepository.SortableAttribute?,
+        sortBy: String?,
         ascending: Boolean,
         category: String?
     ): List<ClothingItem> {
 
-        val orderColumn = when (sortBy) {
-            ClothingItemRepository.SortableAttribute.UPDATEDAT -> "updated_at"
-            ClothingItemRepository.SortableAttribute.PRIMARYCOLOR -> "prim_colour_hex"
+        val orderColumn = when (sortBy?.uppercase()) {
+            "UPDATEDAT", "UPDATED_AT" -> "updated_at"
+            "PRIMARYCOLOR", "PRIMARY_COLOR" -> "prim_colour_hex"
+            "META_CATEGORY", "CATEGORY" -> "category"
             else -> "updated_at"
         }
 
@@ -141,7 +161,54 @@ class DatabaseClothingItemRepository(
                 }
             }
 
-        val rows = response.decodeList<ClothingItemInsert>()
+        val rows = try {
+            response.decodeList<ClothingItemInsert>()
+        } catch (e: Exception) {
+            android.util.Log.e("ClothingRepo", "decodeList failed in getRange: ${e.message}", e)
+            emptyList()
+        }
+
+        return rows.map {
+            val url = supabase.storage
+                .from(bucket)
+                .publicUrl(it.img_url)
+
+            it.toClothingItem(url)
+        }
+    }
+
+    // sql function call
+    override suspend fun getRangeByColorTarget(
+        start: Int,
+        size: Int,
+        category: String,
+        targetColor: Long,
+        threshold: Int
+    ): List<ClothingItem> {
+        val (r, g, b) = rgbFromArgbLong(targetColor)
+
+        val params = buildJsonObject {
+            put("p_profile_id", profileId.toString())
+            put("p_category", category)
+            put("p_target_r", r)
+            put("p_target_g", g)
+            put("p_target_b", b)
+            put("p_threshold", threshold)
+            put("p_limit", size)
+            put("p_offset", start)
+        }
+
+        val response = supabase.postgrest.rpc(
+            function = "search_clothing_items_by_target_color",
+            parameters = params
+        )
+
+        val rows = try {
+            response.decodeList<ClothingItemInsert>()
+        } catch (e: Exception) {
+            android.util.Log.e("ClothingRepo", "decodeList failed in getRangeByColorTarget: ${e.message}", e)
+            emptyList()
+        }
 
         return rows.map {
             val url = supabase.storage
@@ -153,7 +220,6 @@ class DatabaseClothingItemRepository(
     }
 
     override suspend fun getClothingItem(id: UUID): ClothingItem? {
-
         val response = supabase
             .from("clothing_items")
             .select {
@@ -166,7 +232,13 @@ class DatabaseClothingItemRepository(
                 limit(1)
             }
 
-        val row = response.decodeSingleOrNull<ClothingItemInsert>() ?: return null
+        // log for debug xx
+        val row = try {
+            response.decodeSingleOrNull<ClothingItemInsert>()
+        } catch (e: Exception) {
+            android.util.Log.e("ClothingRepo", "decodeSingleOrNull failed in getClothingItem: ${e.message}", e)
+            null
+        } ?: return null
 
         val url = supabase.storage
             .from(bucket)
@@ -237,6 +309,42 @@ class DatabaseClothingItemRepository(
                     eq("id", id.toString())
                 }
             }
+    }
+
+    override suspend fun toggleClothingItemFavourite(id: UUID): Boolean {
+        return try {
+            val response = supabase
+                .from("clothing_items")
+                .select {
+                    filter {
+                        eq("profile_id", profileId.toString())
+                    }
+                    filter {
+                        eq("id", id.toString())
+                    }
+                    limit(1)
+                }
+
+            val current = response.decodeSingleOrNull<ClothingItemInsert>() ?: return false
+
+            supabase
+                .from("clothing_items")
+                .update({
+                    set("is_favourite", !current.is_favourite)
+                    set("updated_at", java.time.Instant.now().toString())
+                }) {
+                    filter {
+                        eq("profile_id", profileId.toString())
+                    }
+                    filter {
+                        eq("id", id.toString())
+                    }
+                }
+
+            true
+        } catch (e: Exception) {
+            false
+        }
     }
 
     override suspend fun deleteClothingItem(id: UUID): Boolean {

@@ -45,6 +45,7 @@ fun CreatorModal(
     loadMore: () -> Unit,
     onClose: () -> Unit,
     onSelectItem: (ClothingItem) -> Unit,
+    onOpenCamera: () -> Unit,
 ) {
     val modalState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val context = LocalContext.current
@@ -60,28 +61,63 @@ fun CreatorModal(
         Column(
             modifier = Modifier.fillMaxHeight(0.4f)
         ) {
-            PaletteCarouselSection(
-                title = clothingItemName,
-                items = carouselItems,
-                onItemClick = { item: CarouselItem ->
-                    when (item) {
-                        is CarouselItem.UrlItem,
-                        is CarouselItem.ImageItem,
-                        is CarouselItem.FileItem -> {
-                            val selectedIndex = carouselItems.indexOfFirst { it === item }
-                            if (selectedIndex != -1) {
-                                onSelectItem(items[selectedIndex])
-                                onClose()
+            if (items.isEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "No clothing items found for this slot.",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = "Try adding a new item with the camera.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Button(
+                        onClick = {
+                            onClose()
+                            onOpenCamera()
+                        }
+                    ) {
+                        Text("Open Camera")
+                    }
+                }
+            } else {
+                PaletteCarouselSection(
+                    title = clothingItemName,
+                    items = carouselItems,
+                    onItemClick = { item: CarouselItem ->
+                        when (item) {
+                            is CarouselItem.UrlItem,
+                            is CarouselItem.ImageItem,
+                            is CarouselItem.FileItem -> {
+                                val selectedIndex = carouselItems.indexOfFirst { it === item }
+                                if (selectedIndex != -1) {
+                                    onSelectItem(items[selectedIndex])
+                                    onClose()
+                                }
+                            }
+                            is CarouselItem.OutfitItem,
+                            is CarouselItem.Palette -> {
+                                // ignore in clothing picker modal
                             }
                         }
-                        is CarouselItem.OutfitItem,
-                        is CarouselItem.Palette -> {
-                            // ignore in clothing picker modal
-                        }
-                    }
-                },
-                onLoadMore = loadMore,
-            )
+                    },
+                    onLoadMore = loadMore,
+                )
+            }
         }
     }
 }
