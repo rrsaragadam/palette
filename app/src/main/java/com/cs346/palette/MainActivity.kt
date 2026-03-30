@@ -390,6 +390,7 @@ fun MainApp() {
                     if (outfitRepo != null && clothingRepo != null) {
                         OutfitCreatorRoute(
                             navController = navController,
+                            backStackEntry = backStackEntry,
                             clothingRepo = clothingRepo,
                             outfitRepo = outfitRepo,
                             palettesRepo = palettesRepo,

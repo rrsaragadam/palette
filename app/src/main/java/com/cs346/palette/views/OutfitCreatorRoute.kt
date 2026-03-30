@@ -17,7 +17,6 @@ import com.cs346.palette.domain.toCarouselItem
 import java.util.UUID
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.NavBackStackEntry
 
 
@@ -34,6 +33,7 @@ fun parseUuidOrNull(value: String?): UUID? =
 @Composable
 fun OutfitCreatorRoute(
     navController: NavHostController,
+    backStackEntry: NavBackStackEntry,
     clothingRepo: ClothingItemRepository,
     outfitRepo: OutfitRepository,
     palettesRepo: PaletteRepository,
@@ -71,10 +71,7 @@ fun OutfitCreatorRoute(
 
     val scope = rememberCoroutineScope()
 
-    val creatorBackStackEntry = remember(navController) {
-        navController.getBackStackEntry("${Screen.OutfitCreator.route}?uuid={uuid}")
-    }
-    val creatorHandle = creatorBackStackEntry.savedStateHandle
+    val creatorHandle = backStackEntry.savedStateHandle
     val selectedPaletteUuidFlow = creatorHandle.getStateFlow<String?>("selected_palette_uuid", null)
     val selectedPaletteUuidString by selectedPaletteUuidFlow.collectAsState(initial = null)
     val selectedPaletteSelectionNonceFlow =
