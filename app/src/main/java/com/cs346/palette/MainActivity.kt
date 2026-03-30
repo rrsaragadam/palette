@@ -432,9 +432,18 @@ fun MainApp() {
                                 navController = navController,
                                 title = type.replaceFirstChar { it.uppercase() } + "s",
                                 loadPage = { offset, size, sortBy, filterBy ->
+
+                                    val sortField = "UPDATED_AT"
+                                    val descending = when (sortBy) {
+                                        "Date Increasing" -> false
+                                        "Date Decreasing" -> true
+                                        else -> false
+                                    }
+
                                     val filterFavourite = (filterBy == "Favourite")
+
                                     clothingRepo
-                                        ?.getRange(offset, size, sortBy, false, type, filterFavourite)
+                                        ?.getRange(offset, size, sortField, descending, type, filterFavourite)
                                         ?.toCarouselItems(context)
                                         ?: emptyList()
                                 },
@@ -451,11 +460,10 @@ fun MainApp() {
                                         }
                                     )
                                 },
-                                sortByOptions = listOf("Name", "Price", "Date"),
+                                sortByOptions = listOf("Date Increasing", "Date Decreasing"),
                                 filterByOptions = listOf("All", "Favourite")
                             )
-                        }
-                        //                        "palette" -> {
+                        }                        //                        "palette" -> {
 //                            ScrollableGridPage(
 //                                navController = navController,
 //                                title = if (type == "YOURS") "Your Palettes" else "Our Palettes",
