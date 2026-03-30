@@ -32,8 +32,11 @@ fun Outfits(
     val (outfits, loadMoreOutfits) = rememberPagedItemsSuspend(pageSize) { offset, size ->
         outfitRepo
             .getRange(offset, size, ascending = false)
-            .map { it.toCarouselItem(context, clothingItemRepo) }
+            .map { outfit -> outfit.toCarouselItem(context, clothingItemRepo) }
     }
+
+    val favouriteOutfits = outfits.value.filterIsInstance<CarouselItem.OutfitItem>()
+        .filter { it.isFavourite }
 
     fun updateOutfitItemState(
         items: MutableState<List<CarouselItem>>,
@@ -41,7 +44,7 @@ fun Outfits(
         transform: (CarouselItem.OutfitItem) -> CarouselItem.OutfitItem
     ) {
         items.value = items.value.map { item ->
-            if (item.uuid == uuid && item is CarouselItem.OutfitItem) {
+            if (item is CarouselItem.OutfitItem && item.uuid == uuid) {
                 transform(item)
             } else {
                 item
@@ -97,9 +100,23 @@ fun Outfits(
                 navController.navigate("category/outfit/YOURS")
             },
             itemClickableOptionsProvider = { item ->
-                when (item) {
-                    is CarouselItem.OutfitItem -> createClickableOptions(outfits, item)
-                    else -> emptyMap()
+                if (item is CarouselItem.OutfitItem) {
+                    createClickableOptions(outfits, item)
+                } else {
+                    emptyMap<String, (UUID) -> Unit>()
+                }
+            }
+        )
+
+        PaletteCarouselSection(
+            title = "Favourite Outfits",
+            items = favouriteOutfits,
+            onLoadMore = loadMoreOutfits,
+            itemClickableOptionsProvider = { item ->
+                if (item is CarouselItem.OutfitItem) {
+                    createClickableOptions(outfits, item)
+                } else {
+                    emptyMap<String, (UUID) -> Unit>()
                 }
             }
         )
