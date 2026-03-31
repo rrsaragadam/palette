@@ -3,6 +3,7 @@ package com.cs346.palette.views
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Palette
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -36,6 +38,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
@@ -48,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -63,6 +67,10 @@ import com.cs346.palette.domain.PaletteColors
 import com.cs346.palette.domain.PaletteRepository
 import java.util.UUID
 import androidx.compose.material.icons.outlined.Refresh
+import com.github.skydoves.colorpicker.compose.AlphaSlider
+import com.github.skydoves.colorpicker.compose.BrightnessSlider
+import com.github.skydoves.colorpicker.compose.HsvColorPicker
+import com.github.skydoves.colorpicker.compose.rememberColorPickerController
 
 enum class OutfitSlot { Head, Body, LowerBody, Shoes }
 
@@ -493,9 +501,11 @@ private fun SlotPickerRow(
 
         if (isPickerOpen) {
             SlotSwatchPicker(
+                currentColor = slotColor,
                 availableColors = availableColors,
                 onColorSelected = onColorSelected,
-                onClear = onClearColor
+                onClear = onClearColor,
+                onDismiss = onSwatchClick
             )
         }
     }
@@ -538,56 +548,148 @@ private fun SlotSwatchButton(
 
 @Composable
 private fun SlotSwatchPicker(
+    currentColor: Long?,
     availableColors: List<Long>,
     onColorSelected: (Long) -> Unit,
     onClear: () -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.secondary,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onBackground)
-    ) {
-        Column(
-            modifier = Modifier.padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(
-                text = "Choose slot color",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold
+    val controller = rememberColorPickerController()
+    var showCustomPicker by remember { mutableStateOf(false) }
+
+    LaunchedEffect(showCustomPicker, currentColor) {
+        if (showCustomPicker) {
+            controller.selectByColor(
+                color = currentColor?.let { Color(it) } ?: Color.White,
+                fromUser = false
             )
-
-            if (availableColors.isEmpty()) {
-                Text(
-                    text = "Select a palette first to choose slot colors.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.background
-                )
-            } else {
-                Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    availableColors.forEach { colorValue ->
-                        Surface(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .clickable { onColorSelected(colorValue) },
-                            shape = CircleShape,
-                            color = Color(colorValue),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                        ) {}
-                    }
-                }
-            }
-
-            OutlinedButton(onClick = onClear) {
-                Text("Clear Swatch")
-            }
         }
     }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = if (showCustomPicker) "Pick custom color" else "Choose slot color"
+            )
+        },
+        text = {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (!showCustomPicker) {
+                    if (availableColors.isEmpty()) {
+                        Text(
+                            text = "No palette colors available yet. You can still use the custom color picker.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    } else {
+                        Text(
+                            text = "Palette colors",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+
+                        Row(
+                            modifier = Modifier.horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            availableColors.forEach { colorValue ->
+                                Surface(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .clickable { onColorSelected(colorValue) },
+                                    shape = CircleShape,
+                                    color = Color(colorValue),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        MaterialTheme.colorScheme.outlineVariant
+                                    )
+                                ) {}
+                            }
+                        }
+                    }
+
+                    OutlinedButton(
+                        onClick = { showCustomPicker = true },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Open Color Roulette")
+                    }
+
+                    OutlinedButton(
+                        onClick = onClear,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Clear Swatch")
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp)
+                            .background(
+                                controller.selectedColor.value,
+                                RoundedCornerShape(10.dp)
+                            )
+                            .border(
+                                1.dp,
+                                Color.Black.copy(alpha = 0.2f),
+                                RoundedCornerShape(10.dp)
+                            )
+                    )
+
+                    HsvColorPicker(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(240.dp),
+                        controller = controller
+                    )
+
+                    BrightnessSlider(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(28.dp),
+                        controller = controller
+                    )
+
+                    AlphaSlider(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(28.dp),
+                        controller = controller
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            if (showCustomPicker) {
+                TextButton(
+                    onClick = {
+                        onColorSelected(controller.selectedColor.value.toArgb().toLong())
+                    }
+                ) {
+                    Text("Apply")
+                }
+            }
+        },
+        dismissButton = {
+            if (showCustomPicker) {
+                TextButton(
+                    onClick = { showCustomPicker = false }
+                ) {
+                    Text("Back")
+                }
+            } else {
+                TextButton(
+                    onClick = onDismiss
+                ) {
+                    Text("Cancel")
+                }
+            }
+        }
+    )
 }
 
 @Composable
