@@ -432,7 +432,7 @@ fun MainApp() {
                         "clothing" -> {
                             ScrollableGridPage(
                                 navController = navController,
-                                title = type.replaceFirstChar { it.uppercase() } + "s",
+                                title = type.lowercase().replaceFirstChar { it.uppercase() } + "s",
                                 loadPage = { offset, size, sortBy, filterBy ->
 
                                     val sortField = "UPDATED_AT"
