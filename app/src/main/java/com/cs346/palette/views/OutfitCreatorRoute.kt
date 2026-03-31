@@ -12,12 +12,17 @@ import com.cs346.palette.domain.OutfitRepository
 import com.cs346.palette.domain.ClothingItemRepository
 import com.cs346.palette.domain.PaletteRepository
 import com.cs346.palette.components.rememberPagedItemsSuspend
+import com.cs346.palette.domain.ClothingItem
 import com.cs346.palette.domain.ClothingItemCategory
+import com.cs346.palette.domain.PaletteColors
 import com.cs346.palette.domain.toCarouselItem
 import java.util.UUID
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 
 
 
@@ -39,6 +44,57 @@ fun parseOutfitSlotOrNull(value: String?): OutfitSlot? =
             null
         }
     }
+
+private data class PendingPaletteMismatchSelection(
+    val slot: OutfitSlot,
+    val item: ClothingItem
+)
+
+private fun colorDistanceSquared(colorA: Long, colorB: Long): Int {
+    val aR = ((colorA shr 16) and 0xFF).toInt()
+    val aG = ((colorA shr 8) and 0xFF).toInt()
+    val aB = (colorA and 0xFF).toInt()
+
+    val bR = ((colorB shr 16) and 0xFF).toInt()
+    val bG = ((colorB shr 8) and 0xFF).toInt()
+    val bB = (colorB and 0xFF).toInt()
+
+    val dR = aR - bR
+    val dG = aG - bG
+    val dB = aB - bB
+
+    return dR * dR + dG * dG + dB * dB
+}
+
+private fun paletteContainsColorWithinThreshold(
+    paletteColors: PaletteColors?,
+    slotColor: Long,
+    threshold: Int
+): Boolean {
+    val allPaletteColors = buildList {
+        addAll(paletteColors?.primary.orEmpty())
+        addAll(paletteColors?.secondary.orEmpty())
+    }.distinct()
+
+    if (allPaletteColors.isEmpty()) return false
+
+    return allPaletteColors.any { paletteColor ->
+        colorDistanceSquared(paletteColor, slotColor) <= threshold
+    }
+}
+
+private fun expectedCategoryForSlot(slot: OutfitSlot): String =
+    when (slot) {
+        OutfitSlot.Head -> ClothingItemCategory.HAT.name
+        OutfitSlot.Body -> ClothingItemCategory.SHIRT.name
+        OutfitSlot.LowerBody -> ClothingItemCategory.PANTS.name
+        OutfitSlot.Shoes -> ClothingItemCategory.SHOES.name
+    }
+
+private fun itemMatchesSlotCategory(slot: OutfitSlot, item: ClothingItem): Boolean {
+    val itemCategory = item.metadata["category"]?.uppercase() ?: return false
+    return itemCategory == expectedCategoryForSlot(slot)
+}
 
 @Composable
 fun OutfitCreatorRoute(
@@ -89,10 +145,28 @@ fun OutfitCreatorRoute(
     val createdClothingSlotString by createdClothingSlotFlow?.collectAsState(initial = null)
         ?: remember { mutableStateOf<String?>(null) }
 
+    // Controls the threshold for swatch matching with palette (both way)
+    // Color based clothing filtering
     val paletteAutoMatchThreshold = 35000
+
+    val selectedPaletteUuidFlow =
+        creatorHandle?.getStateFlow<UUID?>("selected_palette_uuid", null)
+    val selectedPaletteUuid by selectedPaletteUuidFlow?.collectAsState(initial = null)
+        ?: remember { mutableStateOf<UUID?>(null) }
+
+    var selectedPaletteColors by remember { mutableStateOf<PaletteColors?>(null) }
+    var pendingPaletteMismatchSelection by remember {
+        mutableStateOf<PendingPaletteMismatchSelection?>(null)
+    }
+
+    LaunchedEffect(selectedPaletteUuid) {
+        selectedPaletteColors =
+            selectedPaletteUuid?.let { palettesRepo.getColors(it) }
+    }
 
     fun resetCreatorSelections() {
         creatorModalSlot = null
+        pendingPaletteMismatchSelection = null
 
         headSlotImage = null
         bodySlotImage = null
@@ -171,7 +245,7 @@ fun OutfitCreatorRoute(
         }
     }
 
-    fun setSlotSelection(slot: OutfitSlot, selectedItem: com.cs346.palette.domain.ClothingItem?) {
+    fun setSlotSelection(slot: OutfitSlot, selectedItem: ClothingItem?) {
         when (slot) {
             OutfitSlot.Head -> {
                 headSlotImage = selectedItem?.toCarouselItem(appContext)
@@ -193,6 +267,54 @@ fun OutfitCreatorRoute(
                 shoesSlotItemIdString = selectedItem?.id?.toString()
                 shoesSlotColor = selectedItem?.primaryColor
             }
+        }
+    }
+
+    fun applySlotSelection(
+        slot: OutfitSlot,
+        item: ClothingItem,
+        deselectPaletteAfterApply: Boolean
+    ) {
+        setSlotSelection(slot, item)
+
+        if (deselectPaletteAfterApply) {
+            creatorHandle?.set<UUID?>("selected_palette_uuid", null)
+        }
+
+        creatorModalSlot = null
+    }
+
+    fun itemWouldContradictSelectedPalette(item: ClothingItem): Boolean {
+        val currentPaletteColors = selectedPaletteColors ?: return false
+        val itemColor = item.primaryColor ?: return false
+
+        return !paletteContainsColorWithinThreshold(
+            paletteColors = currentPaletteColors,
+            slotColor = itemColor,
+            threshold = paletteAutoMatchThreshold
+        )
+    }
+
+    fun requestSlotSelection(slot: OutfitSlot, item: ClothingItem) {
+        if (!itemMatchesSlotCategory(slot, item)) {
+            println(
+                "=== OutfitCreatorRoute blocked mismatched slot selection === " +
+                        "slot=$slot itemId=${item.id} itemCategory=${item.metadata["category"]}"
+            )
+            return
+        }
+
+        if (itemWouldContradictSelectedPalette(item)) {
+            pendingPaletteMismatchSelection = PendingPaletteMismatchSelection(
+                slot = slot,
+                item = item
+            )
+        } else {
+            applySlotSelection(
+                slot = slot,
+                item = item,
+                deselectPaletteAfterApply = false
+            )
         }
     }
 
@@ -270,37 +392,57 @@ fun OutfitCreatorRoute(
         val slot = parseOutfitSlotOrNull(createdClothingSlotString) ?: return@LaunchedEffect
         val createdItem = clothingRepo.getClothingItem(itemId) ?: return@LaunchedEffect
 
-        setSlotSelection(slot, createdItem)
-        creatorModalSlot = null
+        requestSlotSelection(slot, createdItem)
 
         creatorHandle?.remove<String>("created_clothing_item_uuid")
         creatorHandle?.remove<String>("created_clothing_item_slot")
         creatorHandle?.remove<String>("camera_return_mode")
         creatorHandle?.remove<String>("camera_outfit_slot")
+        creatorHandle?.remove<String>("pending_outfit_creator_slot")
     }
 
     LaunchedEffect(headSlotItemIdString) {
-        headSlotImage = parseUuidOrNull(headSlotItemIdString)
+        val item = parseUuidOrNull(headSlotItemIdString)
             ?.let { clothingRepo.getClothingItem(it) }
-            ?.toCarouselItem(appContext)
+
+        headSlotImage = item?.toCarouselItem(appContext)
+
+        if (item != null) {
+            headSlotColor = item.primaryColor
+        }
     }
 
     LaunchedEffect(bodySlotItemIdString) {
-        bodySlotImage = parseUuidOrNull(bodySlotItemIdString)
+        val item = parseUuidOrNull(bodySlotItemIdString)
             ?.let { clothingRepo.getClothingItem(it) }
-            ?.toCarouselItem(appContext)
+
+        bodySlotImage = item?.toCarouselItem(appContext)
+
+        if (item != null) {
+            bodySlotColor = item.primaryColor
+        }
     }
 
     LaunchedEffect(lowerSlotItemIdString) {
-        lowerSlotImage = parseUuidOrNull(lowerSlotItemIdString)
+        val item = parseUuidOrNull(lowerSlotItemIdString)
             ?.let { clothingRepo.getClothingItem(it) }
-            ?.toCarouselItem(appContext)
+
+        lowerSlotImage = item?.toCarouselItem(appContext)
+
+        if (item != null) {
+            lowerSlotColor = item.primaryColor
+        }
     }
 
     LaunchedEffect(shoesSlotItemIdString) {
-        shoesSlotImage = parseUuidOrNull(shoesSlotItemIdString)
+        val item = parseUuidOrNull(shoesSlotItemIdString)
             ?.let { clothingRepo.getClothingItem(it) }
-            ?.toCarouselItem(appContext)
+
+        shoesSlotImage = item?.toCarouselItem(appContext)
+
+        if (item != null) {
+            shoesSlotColor = item.primaryColor
+        }
     }
 
     LaunchedEffect(uuidString) {
@@ -422,7 +564,6 @@ fun OutfitCreatorRoute(
                 autoSelectRandomColorMatchedItem(OutfitSlot.Shoes, shoes)
             }
         },
-        enablePaletteAutoFill = editingOutfitIdString == null,
         onBack = {
             resetCreatorSelections()
             navController.navigate(Screen.Outfits.route) {
@@ -453,12 +594,10 @@ fun OutfitCreatorRoute(
                 val lowerId = parseUuidOrNull(lowerSlotItemIdString)
                 val shoesId = parseUuidOrNull(shoesSlotItemIdString)
 
-                // todo: can be null as well no need for first palette always
                 val selectedPaletteId =
                     navController.currentBackStackEntry
                         ?.savedStateHandle
                         ?.get<UUID>("selected_palette_uuid")
-                        ?: palettesRepo.getRange(0, 1, null, null).firstOrNull()?.uuid
 
                 if (
                     headId != null &&
@@ -480,7 +619,7 @@ fun OutfitCreatorRoute(
                             )
                         } else {
                             outfitRepo.updateOutfit(
-                                id = editingOutfitId!!,
+                                id = editingOutfitId,
                                 clothingItems = clothingIds,
                                 paletteId = selectedPaletteId,
                                 tags = draft.tags
@@ -500,8 +639,10 @@ fun OutfitCreatorRoute(
                         e.printStackTrace()
                     }
                 } else {
-                    println("=== OutfitCreatorRoute save blocked: missing slot item or palette ===")
-                    println("headId=$headId bodyId=$bodyId lowerId=$lowerId shoesId=$shoesId selectedPaletteId=$selectedPaletteId")
+                    println("=== OutfitCreatorRoute save blocked: missing slot item or selected palette ===")
+                    println(
+                        "headId=$headId bodyId=$bodyId lowerId=$lowerId shoesId=$shoesId selectedPaletteId=$selectedPaletteId"
+                    )
                 }
             }
         }
@@ -542,13 +683,52 @@ fun OutfitCreatorRoute(
                 loadMore = loadMore,
                 onClose = { creatorModalSlot = null },
                 onSelectItem = { selectedItem ->
-                    setSlotSelection(slot, selectedItem)
-                    creatorModalSlot = null
+                    requestSlotSelection(slot, selectedItem)
                 },
                 onOpenCamera = {
                     openCameraForSlot(slot)
                 }
             )
         }
+    }
+
+    pendingPaletteMismatchSelection?.let { pending ->
+        AlertDialog(
+            onDismissRequest = {
+                pendingPaletteMismatchSelection = null
+            },
+            title = {
+                Text("Palette will be deselected")
+            },
+            text = {
+                Text(
+                    "Adding this item does not match the selected palette within the current threshold. " +
+                            "If you continue, the current palette will be deselected. Continue?"
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        applySlotSelection(
+                            slot = pending.slot,
+                            item = pending.item,
+                            deselectPaletteAfterApply = true
+                        )
+                        pendingPaletteMismatchSelection = null
+                    }
+                ) {
+                    Text("Yes")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        pendingPaletteMismatchSelection = null
+                    }
+                ) {
+                    Text("No")
+                }
+            }
+        )
     }
 }

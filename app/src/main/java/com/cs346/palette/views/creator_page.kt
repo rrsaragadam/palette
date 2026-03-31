@@ -157,7 +157,6 @@ fun WardrobeCreatorScreen(
     onSlotColorChange: (OutfitSlot, Long?) -> Unit = { _, _ -> },
     onApplyPaletteDefaults: (Long?, Long?, Long?, Long?) -> Unit = { _, _, _, _ -> },
     onApplyPaletteDefaultsAndAutoSelect: (Long?, Long?, Long?, Long?) -> Unit = { _, _, _, _ -> },
-    enablePaletteAutoFill: Boolean = true,
 ) {
     var selectedTags by rememberSaveable(initialTags) { mutableStateOf(initialTags.toSet()) }
     val pageScroll = rememberScrollState()
@@ -210,12 +209,12 @@ fun WardrobeCreatorScreen(
         }.distinct()
     }
 
-    LaunchedEffect(selectedUuid, enablePaletteAutoFill) {
+    LaunchedEffect(selectedUuid) {
         val currentUuid = selectedUuid
 
         if (currentUuid == null) {
-            // Do NOT clear slot swatches when temporarily switching views.
-            // Just stop applying new palette defaults.
+            // Do NOT clear current slot swatches or selections when switching away.
+            // Just stop here if no palette is currently selected.
             return@LaunchedEffect
         }
 
@@ -224,16 +223,6 @@ fun WardrobeCreatorScreen(
 
         selectedPaletteColors = paletteColors
         selectedPaletteName = palette?.metadata?.get("name") ?: "Palette Not Selected"
-
-        if (enablePaletteAutoFill) {
-            val defaults = resolvePaletteSlotDefaults(paletteColors)
-            onApplyPaletteDefaults(
-                defaults.head,
-                defaults.body,
-                defaults.lower,
-                defaults.shoes
-            )
-        }
     }
 
     AddPageTemplate(
