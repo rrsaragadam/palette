@@ -62,6 +62,7 @@ import com.cs346.palette.components.CarouselItem
 import com.cs346.palette.domain.PaletteColors
 import com.cs346.palette.domain.PaletteRepository
 import java.util.UUID
+import androidx.compose.material.icons.outlined.Refresh
 
 enum class OutfitSlot { Head, Body, LowerBody, Shoes }
 
@@ -142,7 +143,7 @@ fun WardrobeCreatorScreen(
     initialTags: List<String> = emptyList(),
     onPickSlot: (OutfitSlot) -> Unit = {},
     onDeselectSlot: (OutfitSlot) -> Unit = {},
-    onDeselectAllSlots: () -> Unit = {},
+    onDeselectAllClothingItems: () -> Unit = {},
     onOpenPalette: () -> Unit = {},
     onBack: () -> Unit,
     onSave: (OutfitDraft) -> Unit = {},
@@ -178,6 +179,12 @@ fun WardrobeCreatorScreen(
                 lowerImage != null ||
                 shoesImage != null
 
+    val hasAnySelectedSwatch =
+        headSlotColor != null ||
+                bodySlotColor != null ||
+                lowerSlotColor != null ||
+                shoesSlotColor != null
+
     val layoutSpec = CreatorLayoutSpec(
         head = SlotSize(150.dp, 120.dp),
         body = SlotSize(210.dp, 210.dp),
@@ -204,9 +211,9 @@ fun WardrobeCreatorScreen(
 
     val canSave =
         selectedTags.isNotEmpty() &&
-                headImage != null &&
-                bodyImage != null &&
-                lowerImage != null &&
+                headImage != null ||
+                bodyImage != null ||
+                lowerImage != null ||
                 shoesImage != null &&
                 selectedPaletteName != "Palette Not Selected"
 
@@ -382,7 +389,7 @@ fun WardrobeCreatorScreen(
 
                         OutlinedButton(
                             onClick = {
-                                onDeselectAllSlots()
+                                onDeselectAllClothingItems()
                                 activeSwatchSlot = null
                             },
                             enabled = hasAnySelectedItem,
@@ -395,18 +402,16 @@ fun WardrobeCreatorScreen(
 
                         OutlinedButton(
                             onClick = {
-                                val defaults = resolvePaletteSlotDefaults(selectedPaletteColors)
-                                onApplyPaletteDefaultsAndAutoSelect(
-                                    defaults.head,
-                                    defaults.body,
-                                    defaults.lower,
-                                    defaults.shoes
-                                )
+                                onSlotColorChange(OutfitSlot.Head, null)
+                                onSlotColorChange(OutfitSlot.Body, null)
+                                onSlotColorChange(OutfitSlot.LowerBody, null)
+                                onSlotColorChange(OutfitSlot.Shoes, null)
+                                activeSwatchSlot = null
                             },
-                            enabled = selectedPaletteColors != null,
+                            enabled = hasAnySelectedSwatch,
                             modifier = Modifier.align(Alignment.CenterHorizontally)
                         ) {
-                            Text("Randomize Palette Layout")
+                            Text("Deselect All Swatches")
                         }
 
                         Spacer(Modifier.height(16.dp))
@@ -416,6 +421,16 @@ fun WardrobeCreatorScreen(
                 CreatorFloatingActions(
                     saveEnabled = canSave,
                     onSaveClick = handleSave,
+                    randomizeEnabled = selectedPaletteColors != null,
+                    onRandomizeClick = {
+                        val defaults = resolvePaletteSlotDefaults(selectedPaletteColors)
+                        onApplyPaletteDefaultsAndAutoSelect(
+                            defaults.head,
+                            defaults.body,
+                            defaults.lower,
+                            defaults.shoes
+                        )
+                    },
                     onPaletteClick = onOpenPalette
                 )
             }
@@ -850,9 +865,12 @@ private fun OutfitSlotCard(
 private fun CreatorFloatingActions(
     saveEnabled: Boolean,
     onSaveClick: () -> Unit,
+    randomizeEnabled: Boolean,
+    onRandomizeClick: () -> Unit,
     onPaletteClick: () -> Unit
 ) {
     val bottomPad = 22.dp
+    val fabSize = 52.dp
 
     Box(
         modifier = Modifier
@@ -868,19 +886,53 @@ private fun CreatorFloatingActions(
             Text("Save")
         }
 
-        Surface(
-            modifier = Modifier
-                .size(52.dp)
-                .align(Alignment.BottomEnd)
-                .clip(CircleShape)
-                .clickable(onClick = onPaletteClick),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 3.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        Column(
+            modifier = Modifier.align(Alignment.BottomEnd),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.Palette, contentDescription = "Select Palette")
+            Surface(
+                modifier = Modifier
+                    .size(fabSize)
+                    .clip(CircleShape)
+                    .clickable(
+                        enabled = randomizeEnabled,
+                        onClick = onRandomizeClick
+                    ),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 3.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.Outlined.Refresh,
+                        contentDescription = "Randomize Palette Layout",
+                        tint = if (randomizeEnabled) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.outline
+                        }
+                    )
+                }
+            }
+
+            Surface(
+                modifier = Modifier
+                    .size(fabSize)
+                    .clip(CircleShape)
+                    .clickable(onClick = onPaletteClick),
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 3.dp,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.Outlined.Palette,
+                        contentDescription = "Select Palette"
+                    )
+                }
             }
         }
     }

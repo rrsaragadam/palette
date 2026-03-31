@@ -217,6 +217,20 @@ fun OutfitCreatorRoute(
         }
     }
 
+    fun clearAllClothingSelections() {
+        creatorModalSlot = null
+
+        headSlotImage = null
+        bodySlotImage = null
+        lowerSlotImage = null
+        shoesSlotImage = null
+
+        headSlotItemIdString = null
+        bodySlotItemIdString = null
+        lowerSlotItemIdString = null
+        shoesSlotItemIdString = null
+    }
+
     fun clearAllSlotSelections() {
         creatorModalSlot = null
 
@@ -544,8 +558,8 @@ fun OutfitCreatorRoute(
         onDeselectSlot = { slot ->
             clearSlotSelection(slot)
         },
-        onDeselectAllSlots = {
-            clearAllSlotSelections()
+        onDeselectAllClothingItems = {
+            clearAllClothingSelections()
         },
         onSlotColorChange = { slot, color ->
             setSlotColor(slot, color)
