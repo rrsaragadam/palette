@@ -187,7 +187,7 @@ class DatabaseClothingItemRepository(
 
         val compressedFile = Compressor.compress(context, tempFile) {
             format(Bitmap.CompressFormat.JPEG)
-            size(50 * 1024)
+            size(250 * 1024)
         }
 
         val bytes = compressedFile.readBytes()
