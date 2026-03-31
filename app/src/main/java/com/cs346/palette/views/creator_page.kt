@@ -172,13 +172,6 @@ fun WardrobeCreatorScreen(
         onSave(draft)
     }
 
-    val canSave =
-        selectedTags.isNotEmpty() &&
-                headImage != null &&
-                bodyImage != null &&
-                lowerImage != null &&
-                shoesImage != null
-
     val hasAnySelectedItem =
         headImage != null ||
                 bodyImage != null ||
@@ -209,12 +202,22 @@ fun WardrobeCreatorScreen(
         }.distinct()
     }
 
+    val canSave =
+        selectedTags.isNotEmpty() &&
+                headImage != null &&
+                bodyImage != null &&
+                lowerImage != null &&
+                shoesImage != null &&
+                selectedPaletteName != "Palette Not Selected"
+
     LaunchedEffect(selectedUuid) {
         val currentUuid = selectedUuid
 
         if (currentUuid == null) {
             // Do NOT clear current slot swatches or selections when switching away.
             // Just stop here if no palette is currently selected.
+            selectedPaletteColors = null
+            selectedPaletteName = "Palette Not Selected"
             return@LaunchedEffect
         }
 
