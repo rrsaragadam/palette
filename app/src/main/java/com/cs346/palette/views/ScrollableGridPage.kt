@@ -38,7 +38,7 @@ fun ScrollableGridPage(
     var selectedSortBy by remember { mutableStateOf(sortByOptions.firstOrNull() ?: "") }
     var selectedFilterBy by remember { mutableStateOf(filterByOptions.firstOrNull() ?: "") }
 
-    val (items, loadMore, refresh) = rememberPagedItemsSuspend(12) { offset, size ->
+    val (items, loadMore, refresh) = rememberPagedItemsSuspend(4) { offset, size ->
         loadPage(offset, size, selectedSortBy, selectedFilterBy)
     }
 
