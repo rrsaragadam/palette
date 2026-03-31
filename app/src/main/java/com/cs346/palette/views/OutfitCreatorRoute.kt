@@ -153,31 +153,38 @@ fun OutfitCreatorRoute(
             OutfitSlot.Head -> {
                 headSlotImage = selectedItem?.toCarouselItem(appContext)
                 headSlotItemIdString = selectedItem?.id?.toString()
+                headSlotColor = selectedItem?.primaryColor
             }
             OutfitSlot.Body -> {
                 bodySlotImage = selectedItem?.toCarouselItem(appContext)
                 bodySlotItemIdString = selectedItem?.id?.toString()
+                bodySlotColor = selectedItem?.primaryColor
             }
             OutfitSlot.LowerBody -> {
                 lowerSlotImage = selectedItem?.toCarouselItem(appContext)
                 lowerSlotItemIdString = selectedItem?.id?.toString()
+                lowerSlotColor = selectedItem?.primaryColor
             }
             OutfitSlot.Shoes -> {
                 shoesSlotImage = selectedItem?.toCarouselItem(appContext)
                 shoesSlotItemIdString = selectedItem?.id?.toString()
+                shoesSlotColor = selectedItem?.primaryColor
             }
         }
     }
 
-    suspend fun autoSelectFirstColorMatchedItem(
+    suspend fun autoSelectRandomColorMatchedItem(
         slot: OutfitSlot,
         targetColor: Long?,
         threshold: Int = paletteAutoMatchThreshold
     ) {
         if (targetColor == null) {
-            setSlotSelection(slot, null)
             return
         }
+
+        // first: show the intended fallback/default color for this slot
+        // so even if no clothing item is found, the swatch is not empty
+        setSlotColor(slot, targetColor)
 
         val category = when (slot) {
             OutfitSlot.Head -> ClothingItemCategory.HAT.name
@@ -186,18 +193,43 @@ fun OutfitCreatorRoute(
             OutfitSlot.Shoes -> ClothingItemCategory.SHOES.name
         }
 
-        val firstMatch = clothingRepo.getRangeByColorTarget(
+        val matchedItems = clothingRepo.getRangeByColorTarget(
             start = 0,
-            size = 1,
+            size = 10,
             category = category,
             targetColor = targetColor,
             threshold_color_item = threshold
-        ).firstOrNull()
+        )
 
-        // if there is no match:
-        // - clear the slot item
-        // - keep the swatch color that was just applied from palette defaults
-        setSlotSelection(slot, firstMatch)
+        val randomMatch = matchedItems.randomOrNull()
+
+        if (randomMatch != null) {
+            // if found, the real clothing item becomes source of truth
+            // this overwrites swatch color with selectedItem.primaryColor
+            setSlotSelection(slot, randomMatch)
+        } else {
+            // no match:
+            // keep fallback swatch color
+            // clear slot image + slot item id only
+            when (slot) {
+                OutfitSlot.Head -> {
+                    headSlotImage = null
+                    headSlotItemIdString = null
+                }
+                OutfitSlot.Body -> {
+                    bodySlotImage = null
+                    bodySlotItemIdString = null
+                }
+                OutfitSlot.LowerBody -> {
+                    lowerSlotImage = null
+                    lowerSlotItemIdString = null
+                }
+                OutfitSlot.Shoes -> {
+                    shoesSlotImage = null
+                    shoesSlotItemIdString = null
+                }
+            }
+        }
     }
 
 
@@ -369,16 +401,11 @@ fun OutfitCreatorRoute(
             shoesSlotColor = shoes
         },
         onApplyPaletteDefaultsAndAutoSelect = { head, body, lower, shoes ->
-            headSlotColor = head
-            bodySlotColor = body
-            lowerSlotColor = lower
-            shoesSlotColor = shoes
-
             scope.launch {
-                autoSelectFirstColorMatchedItem(OutfitSlot.Head, head)
-                autoSelectFirstColorMatchedItem(OutfitSlot.Body, body)
-                autoSelectFirstColorMatchedItem(OutfitSlot.LowerBody, lower)
-                autoSelectFirstColorMatchedItem(OutfitSlot.Shoes, shoes)
+                autoSelectRandomColorMatchedItem(OutfitSlot.Head, head)
+                autoSelectRandomColorMatchedItem(OutfitSlot.Body, body)
+                autoSelectRandomColorMatchedItem(OutfitSlot.LowerBody, lower)
+                autoSelectRandomColorMatchedItem(OutfitSlot.Shoes, shoes)
             }
         },
         enablePaletteAutoFill = editingOutfitIdString == null,
@@ -392,6 +419,17 @@ fun OutfitCreatorRoute(
             }
         },
         onOpenPalette = {
+            val paletteFilterColors = listOfNotNull(
+                headSlotColor,
+                bodySlotColor,
+                lowerSlotColor,
+                shoesSlotColor
+            ).distinct()
+
+            navController.currentBackStackEntry
+                ?.savedStateHandle
+                ?.set("palette_filter_colors", paletteFilterColors.toLongArray())
+
             navController.navigate(Screen.PaletteSelector.route)
         },
         onSave = { draft ->
@@ -490,27 +528,7 @@ fun OutfitCreatorRoute(
                 loadMore = loadMore,
                 onClose = { creatorModalSlot = null },
                 onSelectItem = { selectedItem ->
-                    val selectedPreview = selectedItem.toCarouselItem(appContext)
-
-                    when (slot) {
-                        OutfitSlot.Head -> {
-                            headSlotImage = selectedPreview
-                            headSlotItemIdString = selectedItem.id.toString()
-                        }
-                        OutfitSlot.Body -> {
-                            bodySlotImage = selectedPreview
-                            bodySlotItemIdString = selectedItem.id.toString()
-                        }
-                        OutfitSlot.LowerBody -> {
-                            lowerSlotImage = selectedPreview
-                            lowerSlotItemIdString = selectedItem.id.toString()
-                        }
-                        OutfitSlot.Shoes -> {
-                            shoesSlotImage = selectedPreview
-                            shoesSlotItemIdString = selectedItem.id.toString()
-                        }
-                    }
-
+                    setSlotSelection(slot, selectedItem)
                     creatorModalSlot = null
                 },
                 onOpenCamera = {

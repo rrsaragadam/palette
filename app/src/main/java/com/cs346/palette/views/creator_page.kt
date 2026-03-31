@@ -390,7 +390,7 @@ fun WardrobeCreatorScreen(
                             }
                         )
 
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(5.dp))
 
                         OutlinedButton(
                             onClick = {
@@ -403,7 +403,7 @@ fun WardrobeCreatorScreen(
                             Text("Deselect All Clothing Items")
                         }
 
-                        Spacer(Modifier.height(12.dp))
+                        Spacer(Modifier.height(5.dp))
 
                         OutlinedButton(
                             onClick = {

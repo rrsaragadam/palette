@@ -61,24 +61,27 @@ class MockOutfitRepository(
     override suspend fun getRange(
         start: Int,
         size: Int,
-        sortBy: OutfitRepository.SortableAttribute?,
-        ascending: Boolean
+        sortBy: String?,
+        filterBy: String?
     ): List<Outfit> {
 
-        val sorted = if (sortBy != null) {
-            val sortedList = outfits.sortedWith(compareBy { outfit ->
-                when (sortBy) {
-                    OutfitRepository.SortableAttribute.META_NAME ->
-                        outfit.metadata["name"] ?: ""
+        val normalizedSort = sortBy?.trim()?.lowercase()
+        val normalizedFilter = filterBy?.trim()?.lowercase()
 
-                    OutfitRepository.SortableAttribute.META_OCCASION ->
-                        outfit.metadata["occasion"] ?: ""
-                }
-            })
+        val filtered = outfits.filter { outfit ->
+            when (normalizedFilter) {
+                "favourite", "favorite" -> outfit.isFavourite
+                "public" -> outfit.isPublic
+                else -> true
+            }
+        }
 
-            if (ascending) sortedList else sortedList.reversed()
-        } else {
-            outfits
+        val sorted = when (normalizedSort) {
+            "tags", "tags_asc" -> filtered.sortedBy { it.tags.joinToString(",") }
+            "tags_desc" -> filtered.sortedByDescending { it.tags.joinToString(",") }
+            "updated_at_asc" -> filtered
+            "updated_at", "updated_at_desc", null -> filtered
+            else -> filtered
         }
 
         if (start >= sorted.size) return emptyList()
