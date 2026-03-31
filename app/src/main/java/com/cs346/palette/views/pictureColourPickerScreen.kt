@@ -138,8 +138,8 @@ fun pictureColourPickerScreen(
     suspend fun saveNewItem() {
         val repo = clothingItemRepository ?: return
         val sampledArgb = selectedColor.toArgb().toLong() and 0xFFFFFFFFL
+        var createdItemId: UUID? = null
 
-        // If edit mode
         if (isEditIntent) {
             val item = existingItem ?: return
 
@@ -147,24 +147,20 @@ fun pictureColourPickerScreen(
                 id = item.id,
                 primaryColor = sampledArgb,
                 metadata = item.metadata.toMutableMap().apply {
-                    // Keep favourite if already present; default only if missing
                     this["favourite"] = this["favourite"] ?: "false"
-
-                    // Update category and sampled color from current UI selection
                     this["category"] = selectedCategory
                     this["sampledColorHex"] = colorToHex(selectedColor)
 
-                    // Only overwrite captureTempPath if a new temp path actually exists
                     if (tempImagePath.isNotBlank()) {
                         this["captureTempPath"] = tempImagePath
                     }
                 }
             )
         } else {
-            // create mode
             val bitmap = decodedBitmap ?: return
 
             val itemId = repo.createClothingItem(bitmap)
+            createdItemId = itemId
 
             repo.setClothingItemMeta(
                 id = itemId,
@@ -178,7 +174,17 @@ fun pictureColourPickerScreen(
             )
         }
 
-        navController.navigate(Screen.Wardrobe.route)
+        val previousHandle = navController.previousBackStackEntry?.savedStateHandle
+        val returnMode = previousHandle?.get<String>("camera_return_mode")
+        val targetSlot = previousHandle?.get<String>("camera_outfit_slot")
+
+        if (!isEditIntent && createdItemId != null && returnMode == "outfit_creator" && !targetSlot.isNullOrBlank()) {
+            previousHandle?.set("created_clothing_item_uuid", createdItemId.toString())
+            previousHandle?.set("created_clothing_item_slot", targetSlot)
+            navController.popBackStack()
+        } else {
+            navController.navigate(Screen.Wardrobe.route)
+        }
     }
 
     AddPageTemplate(

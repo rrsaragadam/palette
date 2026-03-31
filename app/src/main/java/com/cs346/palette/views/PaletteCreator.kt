@@ -25,18 +25,31 @@ import com.cs346.palette.domain.PaletteRepository
 import java.util.UUID
 import kotlinx.coroutines.launch
 
+private fun buildPrefilledColourCards(
+    prefillColors: List<Long>,
+    cardCount: Int
+): List<Color?> {
+    val seededCards = MutableList<Color?>(cardCount) { null }
+
+    prefillColors
+        .take(cardCount)
+        .forEachIndexed { index, colorValue ->
+            seededCards[index] = Color(colorValue)
+        }
+
+    return seededCards
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PaletteCreatorPage(
     navController: NavHostController,
     palettesRepo: PaletteRepository,
     uuid: String?
-    ) {
+) {
 
-    // In order to run suspend functions...
     val scope = rememberCoroutineScope()
 
-    // EDITING?
     val editingPalette = !uuid.isNullOrBlank()
     val paletteUUID = remember(uuid) {
         if (!uuid.isNullOrBlank()) {
@@ -50,26 +63,38 @@ fun PaletteCreatorPage(
         }
     }
 
+    val prefillColors = remember {
+        navController.previousBackStackEntry
+            ?.savedStateHandle
+            ?.get<LongArray>("palette_creator_prefill_colors")
+            ?.toList()
+            ?.distinct()
+            .orEmpty()
+    }
+
+    LaunchedEffect(Unit) {
+        navController.previousBackStackEntry
+            ?.savedStateHandle
+            ?.remove<LongArray>("palette_creator_prefill_colors")
+    }
+
     var paletteName by remember { mutableStateOf("") }
     var paletteFavorite by remember { mutableStateOf("false") }
 
-    // CARD SETUP
-    val cardCount = 5 // to set the number of cards
+    val cardCount = 5
     val labels = listOf(
         "Primary Colour",
         "Primary Colour",
         "Secondary Colour",
         "Secondary Colour",
         "Secondary Colour"
-    ) // to set the labels for each card, must match the # of boxes in boxCount
+    )
 
-    // so we can recompose the colour of the card
     var colourCards = remember {
         List(cardCount) { null as Color? }.toMutableStateList()
     }
 
-    // running our suspend functions
-    LaunchedEffect(uuid) {
+    LaunchedEffect(uuid, prefillColors) {
         if (editingPalette && paletteUUID != null) {
             val palette = palettesRepo.getPalette(paletteUUID)
             val colors = palettesRepo.getColors(paletteUUID)
@@ -87,12 +112,17 @@ fun PaletteCreatorPage(
                     colors?.secondary?.getOrNull(2)?.toInt()?.let { Color(it) }
                 )
             )
-
         } else {
             paletteName = ""
             paletteFavorite = "false"
+
             colourCards.clear()
-            colourCards.addAll(listOf<Color?>(null,null,null,null,null))
+            colourCards.addAll(
+                buildPrefilledColourCards(
+                    prefillColors = prefillColors,
+                    cardCount = cardCount
+                )
+            )
         }
     }
 
@@ -134,7 +164,7 @@ fun PaletteCreatorPage(
             )
 
             scope.launch {
-                if (editingPalette && paletteUUID != null) { // if currently editing an EXISTING palette...
+                if (editingPalette && paletteUUID != null) {
                     palettesRepo.setColors(paletteUUID, paletteColors)
                     palettesRepo.setPaletteMeta(
                         paletteUUID,
@@ -144,6 +174,8 @@ fun PaletteCreatorPage(
                             "owner" to "User"
                         )
                     )
+
+                    navController.navigate(Screen.Palettes.route)
                 } else {
                     val newPaletteUUID = palettesRepo.createPalette(paletteColors)
                     palettesRepo.setPaletteMeta(
@@ -154,10 +186,21 @@ fun PaletteCreatorPage(
                             "owner" to "User"
                         )
                     )
+
+                    val shouldReturnToOutfitCreator = navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.get<Boolean>("return_to_outfit_creator_after_palette_create") == true
+
+                    if (shouldReturnToOutfitCreator) {
+                        navController.previousBackStackEntry
+                            ?.savedStateHandle
+                            ?.set("created_palette_uuid", newPaletteUUID.toString())
+
+                        navController.popBackStack()
+                    } else {
+                        navController.navigate(Screen.Palettes.route)
+                    }
                 }
-
-                navController.navigate(Screen.Palettes.route)
-
             }
 
                  },

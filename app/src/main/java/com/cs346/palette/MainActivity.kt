@@ -17,6 +17,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.compose.runtime.collectAsState
+
 
 // All the views
 import com.cs346.palette.views.*
@@ -363,14 +365,30 @@ fun MainApp() {
                 }
 
                 composable(Screen.Camera.route) {
+                    val pendingOutfitSlot = navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.get<String>("pending_outfit_creator_slot")
+
                     WardrobeCameraScreen(
                         onTakePhoto = { tempImagePath ->
                             val encodedPath = Uri.encode(tempImagePath)
-                            navController.navigate("${Screen.AddItem.route}?tempImagePath=$encodedPath")
+
+                            if (!pendingOutfitSlot.isNullOrBlank()) {
+                                val encodedReturnTo = Uri.encode("outfit_creator")
+                                val encodedSlot = Uri.encode(pendingOutfitSlot)
+
+                                navController.navigate(
+                                    "${Screen.AddItem.route}?tempImagePath=$encodedPath&returnTo=$encodedReturnTo&slot=$encodedSlot"
+                                )
+                            } else {
+                                navController.navigate(
+                                    "${Screen.AddItem.route}?tempImagePath=$encodedPath&returnTo=wardrobe"
+                                )
+                            }
                         },
                         onOpenGallery = {},
                         onClose = {
-                            navController.navigate(Screen.Wardrobe.route)
+                            navController.popBackStack()
                         }
                     )
                 }

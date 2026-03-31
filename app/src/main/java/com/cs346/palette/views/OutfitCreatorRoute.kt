@@ -17,6 +17,8 @@ import com.cs346.palette.domain.toCarouselItem
 import java.util.UUID
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.collectAsState
+
 
 
 // We save UUIDs as String, then convert them back only when we need the real UUID object.
@@ -24,6 +26,15 @@ fun parseUuidOrNull(value: String?): UUID? =
     value?.let {
         try {
             UUID.fromString(it)
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+    }
+
+fun parseOutfitSlotOrNull(value: String?): OutfitSlot? =
+    value?.let {
+        try {
+            OutfitSlot.valueOf(it)
         } catch (e: IllegalArgumentException) {
             null
         }
@@ -65,6 +76,18 @@ fun OutfitCreatorRoute(
     val availableTags = listOf("Casual", "Formal", "Work", "Date", "Gym")
 
     val scope = rememberCoroutineScope()
+
+    val creatorHandle = navController.currentBackStackEntry?.savedStateHandle
+
+    val createdClothingItemUuidFlow =
+        creatorHandle?.getStateFlow<String?>("created_clothing_item_uuid", null)
+    val createdClothingItemUuidString by createdClothingItemUuidFlow?.collectAsState(initial = null)
+        ?: remember { mutableStateOf<String?>(null) }
+
+    val createdClothingSlotFlow =
+        creatorHandle?.getStateFlow<String?>("created_clothing_item_slot", null)
+    val createdClothingSlotString by createdClothingSlotFlow?.collectAsState(initial = null)
+        ?: remember { mutableStateOf<String?>(null) }
 
     val paletteAutoMatchThreshold = 35000
 
@@ -173,6 +196,13 @@ fun OutfitCreatorRoute(
         }
     }
 
+    fun openCameraForSlot(slot: OutfitSlot) {
+        creatorHandle?.set("camera_return_mode", "outfit_creator")
+        creatorHandle?.set("camera_outfit_slot", slot.name)
+        creatorModalSlot = null
+        navController.navigate(Screen.Camera.route)
+    }
+
     suspend fun autoSelectRandomColorMatchedItem(
         slot: OutfitSlot,
         targetColor: Long?,
@@ -232,6 +262,40 @@ fun OutfitCreatorRoute(
         }
     }
 
+
+    LaunchedEffect(createdClothingItemUuidString, createdClothingSlotString) {
+        val newItemId = parseUuidOrNull(createdClothingItemUuidString) ?: return@LaunchedEffect
+        val targetSlot = parseOutfitSlotOrNull(createdClothingSlotString) ?: return@LaunchedEffect
+
+        val newItem = clothingRepo.getClothingItem(newItemId) ?: return@LaunchedEffect
+
+        setSlotSelection(targetSlot, newItem)
+        creatorModalSlot = null
+
+        creatorHandle?.remove<String>("created_clothing_item_uuid")
+        creatorHandle?.remove<String>("created_clothing_item_slot")
+        creatorHandle?.remove<String>("camera_return_mode")
+        creatorHandle?.remove<String>("camera_outfit_slot")
+    }
+
+    LaunchedEffect(createdClothingItemUuidString, createdClothingSlotString) {
+        val itemId = parseUuidOrNull(createdClothingItemUuidString) ?: return@LaunchedEffect
+        val slot = createdClothingSlotString?.let {
+            try {
+                OutfitSlot.valueOf(it)
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        } ?: return@LaunchedEffect
+
+        val createdItem = clothingRepo.getClothingItem(itemId) ?: return@LaunchedEffect
+
+        setSlotSelection(slot, createdItem)
+
+        creatorHandle?.remove<String>("created_clothing_item_uuid")
+        creatorHandle?.remove<String>("created_clothing_item_slot")
+        creatorHandle?.remove<String>("pending_outfit_creator_slot")
+    }
 
     LaunchedEffect(headSlotItemIdString) {
         headSlotImage = parseUuidOrNull(headSlotItemIdString)
@@ -351,39 +415,7 @@ fun OutfitCreatorRoute(
         lowerSlotColor = lowerSlotColor,
         shoesSlotColor = shoesSlotColor,
         onPickSlot = { slot ->
-            scope.launch {
-                val (category, slotColor) = when (slot) {
-                    OutfitSlot.Head -> ClothingItemCategory.HAT.name to headSlotColor
-                    OutfitSlot.Body -> ClothingItemCategory.SHIRT.name to bodySlotColor
-                    OutfitSlot.LowerBody -> ClothingItemCategory.PANTS.name to lowerSlotColor
-                    OutfitSlot.Shoes -> ClothingItemCategory.SHOES.name to shoesSlotColor
-                }
-
-                val pulledItems =
-                    if (slotColor != null) {
-                        clothingRepo.getRangeByColorTarget(
-                            start = 0,
-                            size = 1,
-                            category = category,
-                            targetColor = slotColor,
-                            threshold_color_item = 35000
-                        )
-                    } else {
-                        clothingRepo.getRange(
-                            start = 0,
-                            size = 1,
-                            sortBy = null,
-                            ascending = false,
-                            category = category
-                        )
-                    }
-
-                if (pulledItems.isEmpty()) {
-                    navController.navigate(Screen.Camera.route)
-                } else {
-                    creatorModalSlot = slot
-                }
-            }
+            creatorModalSlot = slot
         },
         onDeselectSlot = { slot ->
             clearSlotSelection(slot)
@@ -532,6 +564,10 @@ fun OutfitCreatorRoute(
                     creatorModalSlot = null
                 },
                 onOpenCamera = {
+                    navController.currentBackStackEntry
+                        ?.savedStateHandle
+                        ?.set("pending_outfit_creator_slot", slot.name)
+
                     navController.navigate(Screen.Camera.route)
                 }
             )

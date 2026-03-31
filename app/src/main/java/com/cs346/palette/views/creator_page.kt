@@ -212,14 +212,10 @@ fun WardrobeCreatorScreen(
 
     LaunchedEffect(selectedUuid, enablePaletteAutoFill) {
         val currentUuid = selectedUuid
+
         if (currentUuid == null) {
-            selectedPaletteColors = null
-            selectedPaletteName = "Palette Not Selected"
-
-            if (enablePaletteAutoFill) {
-                onApplyPaletteDefaults(null, null, null, null)
-            }
-
+            // Do NOT clear slot swatches when temporarily switching views.
+            // Just stop applying new palette defaults.
             return@LaunchedEffect
         }
 
