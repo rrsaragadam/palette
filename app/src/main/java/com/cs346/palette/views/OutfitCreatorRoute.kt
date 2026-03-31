@@ -197,6 +197,8 @@ fun OutfitCreatorRoute(
     }
 
     fun openCameraForSlot(slot: OutfitSlot) {
+        creatorHandle?.remove<String>("created_clothing_item_uuid")
+        creatorHandle?.remove<String>("created_clothing_item_slot")
         creatorHandle?.set("camera_return_mode", "outfit_creator")
         creatorHandle?.set("camera_outfit_slot", slot.name)
         creatorModalSlot = null
@@ -264,37 +266,17 @@ fun OutfitCreatorRoute(
 
 
     LaunchedEffect(createdClothingItemUuidString, createdClothingSlotString) {
-        val newItemId = parseUuidOrNull(createdClothingItemUuidString) ?: return@LaunchedEffect
-        val targetSlot = parseOutfitSlotOrNull(createdClothingSlotString) ?: return@LaunchedEffect
+        val itemId = parseUuidOrNull(createdClothingItemUuidString) ?: return@LaunchedEffect
+        val slot = parseOutfitSlotOrNull(createdClothingSlotString) ?: return@LaunchedEffect
+        val createdItem = clothingRepo.getClothingItem(itemId) ?: return@LaunchedEffect
 
-        val newItem = clothingRepo.getClothingItem(newItemId) ?: return@LaunchedEffect
-
-        setSlotSelection(targetSlot, newItem)
+        setSlotSelection(slot, createdItem)
         creatorModalSlot = null
 
         creatorHandle?.remove<String>("created_clothing_item_uuid")
         creatorHandle?.remove<String>("created_clothing_item_slot")
         creatorHandle?.remove<String>("camera_return_mode")
         creatorHandle?.remove<String>("camera_outfit_slot")
-    }
-
-    LaunchedEffect(createdClothingItemUuidString, createdClothingSlotString) {
-        val itemId = parseUuidOrNull(createdClothingItemUuidString) ?: return@LaunchedEffect
-        val slot = createdClothingSlotString?.let {
-            try {
-                OutfitSlot.valueOf(it)
-            } catch (_: IllegalArgumentException) {
-                null
-            }
-        } ?: return@LaunchedEffect
-
-        val createdItem = clothingRepo.getClothingItem(itemId) ?: return@LaunchedEffect
-
-        setSlotSelection(slot, createdItem)
-
-        creatorHandle?.remove<String>("created_clothing_item_uuid")
-        creatorHandle?.remove<String>("created_clothing_item_slot")
-        creatorHandle?.remove<String>("pending_outfit_creator_slot")
     }
 
     LaunchedEffect(headSlotItemIdString) {
@@ -564,11 +546,7 @@ fun OutfitCreatorRoute(
                     creatorModalSlot = null
                 },
                 onOpenCamera = {
-                    navController.currentBackStackEntry
-                        ?.savedStateHandle
-                        ?.set("pending_outfit_creator_slot", slot.name)
-
-                    navController.navigate(Screen.Camera.route)
+                    openCameraForSlot(slot)
                 }
             )
         }

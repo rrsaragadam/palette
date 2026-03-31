@@ -52,7 +52,9 @@ fun pictureColourPickerScreen(
     navController: NavController,
     clothingItemRepository: ClothingItemRepository?,
     tempImagePath: String = "",
-    uuidString: String = ""
+    uuidString: String = "",
+    returnTo: String = "wardrobe",
+    targetSlot: String = ""
 ) {
     val context = LocalContext.current
     val controller = rememberColorPickerController()
@@ -174,16 +176,23 @@ fun pictureColourPickerScreen(
             )
         }
 
-        val previousHandle = navController.previousBackStackEntry?.savedStateHandle
-        val returnMode = previousHandle?.get<String>("camera_return_mode")
-        val targetSlot = previousHandle?.get<String>("camera_outfit_slot")
+        if (!isEditIntent && createdItemId != null && returnTo == "outfit_creator" && targetSlot.isNotBlank()) {
+            navController.previousBackStackEntry
+                ?.savedStateHandle
+                ?.set("created_clothing_item_uuid", createdItemId.toString())
 
-        if (!isEditIntent && createdItemId != null && returnMode == "outfit_creator" && !targetSlot.isNullOrBlank()) {
-            previousHandle?.set("created_clothing_item_uuid", createdItemId.toString())
-            previousHandle?.set("created_clothing_item_slot", targetSlot)
+            navController.previousBackStackEntry
+                ?.savedStateHandle
+                ?.set("created_clothing_item_slot", targetSlot)
+
             navController.popBackStack()
         } else {
-            navController.navigate(Screen.Wardrobe.route)
+            navController.navigate(Screen.Wardrobe.route) {
+                popUpTo(Screen.Wardrobe.route) {
+                    inclusive = false
+                }
+                launchSingleTop = true
+            }
         }
     }
 

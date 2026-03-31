@@ -336,8 +336,9 @@ fun MainApp() {
                         }
                     )
                 }
+
                 composable(
-                    route = "${Screen.AddItem.route}?tempImagePath={tempImagePath}&uuid={uuid}",
+                    route = "${Screen.AddItem.route}?tempImagePath={tempImagePath}&uuid={uuid}&returnTo={returnTo}&slot={slot}",
                     arguments = listOf(
                         navArgument("tempImagePath") {
                             type = NavType.StringType
@@ -348,46 +349,90 @@ fun MainApp() {
                             type = NavType.StringType
                             nullable = true
                             defaultValue = ""
+                        },
+                        navArgument("returnTo") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = "wardrobe"
+                        },
+                        navArgument("slot") {
+                            type = NavType.StringType
+                            nullable = true
+                            defaultValue = ""
                         }
                     )
                 ) { backStackEntry ->
                     val tempImagePath = backStackEntry.arguments?.getString("tempImagePath") ?: ""
                     val uuidString = backStackEntry.arguments?.getString("uuid") ?: ""
+                    val returnTo = backStackEntry.arguments?.getString("returnTo") ?: "wardrobe"
+                    val targetSlot = backStackEntry.arguments?.getString("slot").orEmpty()
 
                     if (clothingRepo != null) {
                         pictureColourPickerScreen(
                             navController = navController,
                             clothingItemRepository = clothingRepo,
                             tempImagePath = tempImagePath,
-                            uuidString = uuidString
+                            uuidString = uuidString,
+                            returnTo = returnTo,
+                            targetSlot = targetSlot
                         )
                     }
                 }
 
                 composable(Screen.Camera.route) {
-                    val pendingOutfitSlot = navController.previousBackStackEntry
-                        ?.savedStateHandle
-                        ?.get<String>("pending_outfit_creator_slot")
+                    val sourceHandle = navController.previousBackStackEntry?.savedStateHandle
+                    val cameraHandle = navController.currentBackStackEntry?.savedStateHandle
+
+                    val returnMode = sourceHandle?.get<String>("camera_return_mode") ?: "wardrobe"
+                    val targetSlot = sourceHandle?.get<String>("camera_outfit_slot")
+
+                    val createdItemUuidFlow =
+                        cameraHandle?.getStateFlow<String?>("created_clothing_item_uuid", null)
+                    val createdItemUuid by createdItemUuidFlow?.collectAsState(initial = null)
+                        ?: remember { mutableStateOf<String?>(null) }
+
+                    val createdItemSlotFlow =
+                        cameraHandle?.getStateFlow<String?>("created_clothing_item_slot", null)
+                    val createdItemSlot by createdItemSlotFlow?.collectAsState(initial = null)
+                        ?: remember { mutableStateOf<String?>(null) }
+
+                    LaunchedEffect(createdItemUuid, createdItemSlot, returnMode) {
+                        if (returnMode != "outfit_creator") return@LaunchedEffect
+
+                        val itemUuid = createdItemUuid ?: return@LaunchedEffect
+                        val slot = createdItemSlot ?: return@LaunchedEffect
+
+                        sourceHandle?.set("created_clothing_item_uuid", itemUuid)
+                        sourceHandle?.set("created_clothing_item_slot", slot)
+
+                        cameraHandle?.remove<String>("created_clothing_item_uuid")
+                        cameraHandle?.remove<String>("created_clothing_item_slot")
+                        sourceHandle?.remove<String>("camera_return_mode")
+                        sourceHandle?.remove<String>("camera_outfit_slot")
+
+                        navController.popBackStack()
+                    }
 
                     WardrobeCameraScreen(
                         onTakePhoto = { tempImagePath ->
                             val encodedPath = Uri.encode(tempImagePath)
+                            val encodedReturnTo = Uri.encode(returnMode)
 
-                            if (!pendingOutfitSlot.isNullOrBlank()) {
-                                val encodedReturnTo = Uri.encode("outfit_creator")
-                                val encodedSlot = Uri.encode(pendingOutfitSlot)
+                            val slotQuery =
+                                if (returnMode == "outfit_creator" && !targetSlot.isNullOrBlank()) {
+                                    "&slot=${Uri.encode(targetSlot)}"
+                                } else {
+                                    ""
+                                }
 
-                                navController.navigate(
-                                    "${Screen.AddItem.route}?tempImagePath=$encodedPath&returnTo=$encodedReturnTo&slot=$encodedSlot"
-                                )
-                            } else {
-                                navController.navigate(
-                                    "${Screen.AddItem.route}?tempImagePath=$encodedPath&returnTo=wardrobe"
-                                )
-                            }
+                            navController.navigate(
+                                "${Screen.AddItem.route}?tempImagePath=$encodedPath&returnTo=$encodedReturnTo$slotQuery"
+                            )
                         },
                         onOpenGallery = {},
                         onClose = {
+                            sourceHandle?.remove<String>("camera_return_mode")
+                            sourceHandle?.remove<String>("camera_outfit_slot")
                             navController.popBackStack()
                         }
                     )
