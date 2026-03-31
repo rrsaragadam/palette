@@ -101,6 +101,8 @@ class SupabaseOutfitRepository(
             clothingItemIds = getClothingItems(outfitId),
             paletteId = row.paletteId?.let(UUID::fromString),
             tags = row.tags,
+            isPublic = row.isPublic,
+            isFavourite = row.isFavourite,
             metadata = row.metadata
         )
     }
@@ -383,6 +385,50 @@ class SupabaseOutfitRepository(
             supabase
                 .from("outfits")
                 .delete {
+                    filter {
+                        eq("id", outfitId.toString())
+                        eq("profile_id", profileId.toString())
+                    }
+                }
+
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    override suspend fun toggleOutfitFavourite(outfitId: UUID): Boolean {
+        return try {
+            val current = getOutfitRow(outfitId) ?: return false
+
+            supabase
+                .from("outfits")
+                .update({
+                    set("is_favourite", !current.isFavourite)
+                    set("updated_at", Instant.now().toString())
+                }) {
+                    filter {
+                        eq("id", outfitId.toString())
+                        eq("profile_id", profileId.toString())
+                    }
+                }
+
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    override suspend fun toggleOutfitPublic(outfitId: UUID): Boolean {
+        return try {
+            val current = getOutfitRow(outfitId) ?: return false
+
+            supabase
+                .from("outfits")
+                .update({
+                    set("is_public", !current.isPublic)
+                    set("updated_at", Instant.now().toString())
+                }) {
                     filter {
                         eq("id", outfitId.toString())
                         eq("profile_id", profileId.toString())

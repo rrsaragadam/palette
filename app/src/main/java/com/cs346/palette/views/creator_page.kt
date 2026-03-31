@@ -5,7 +5,20 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -14,9 +27,23 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.InputChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,22 +51,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
-import com.cs346.palette.R
-import com.cs346.palette.components.AddPageTemplate
-import com.cs346.palette.components.Screen
-import kotlinx.coroutines.flow.StateFlow
-import coil.compose.rememberAsyncImagePainter
-import com.cs346.palette.components.CarouselItem
-import com.cs346.palette.components.CarouselItemView
-import java.util.UUID
-import com.cs346.palette.domain.PaletteRepository
-import androidx.compose.ui.text.style.TextAlign
-import com.cs346.palette.domain.PaletteColors
 import androidx.navigation.compose.currentBackStackEntryAsState
+import coil.compose.rememberAsyncImagePainter
+import com.cs346.palette.components.AddPageTemplate
+import com.cs346.palette.components.CarouselItem
+import com.cs346.palette.domain.PaletteColors
+import com.cs346.palette.domain.PaletteRepository
+import java.util.UUID
 
 enum class OutfitSlot { Head, Body, LowerBody, Shoes }
 
@@ -56,8 +78,62 @@ data class CreatorLayoutSpec(
     val shoes: SlotSize
 )
 
+private data class ResolvedPaletteSlotColors(
+    val head: Long?,
+    val body: Long?,
+    val lower: Long?,
+    val shoes: Long?
+)
+
+// deciding color in mini displayer
+private fun resolvePaletteSlotDefaults(
+    paletteColors: PaletteColors?
+): ResolvedPaletteSlotColors {
+    val primaryColors = paletteColors?.primary.orEmpty().distinct()
+    val secondaryColors = paletteColors?.secondary.orEmpty().distinct()
+
+    if (primaryColors.isEmpty() && secondaryColors.isEmpty()) {
+        return ResolvedPaletteSlotColors(
+            head = null,
+            body = null,
+            lower = null,
+            shoes = null
+        )
+    }
+
+    val chosenColors = mutableListOf<Long>()
+
+    // 1) Primaries have priority
+    chosenColors += primaryColors.shuffled().take(4)
+
+    // 2) Use secondaries only if we still need more colors
+    if (chosenColors.size < 4) {
+        val secondaryFillers = secondaryColors
+            .filterNot { it in chosenColors }
+            .shuffled()
+            .take(4 - chosenColors.size)
+
+        chosenColors += secondaryFillers
+    }
+
+    // 3) If we still have fewer than 4 colors, allow duplicates
+    //    by reusing already chosen colors at random
+    while (chosenColors.size < 4 && chosenColors.isNotEmpty()) {
+        chosenColors += chosenColors.random()
+    }
+
+    // 4) Final slot suggestion order should feel random
+    val randomized = chosenColors.shuffled()
+
+    return ResolvedPaletteSlotColors(
+        head = randomized[0],
+        body = randomized[1],
+        lower = randomized[2],
+        shoes = randomized[3]
+    )
+}
+
 @Composable
-// main controller for each comp
 fun WardrobeCreatorScreen(
     palettesRepo: PaletteRepository,
     navController: NavHostController,
@@ -65,16 +141,27 @@ fun WardrobeCreatorScreen(
     allTags: List<String>,
     initialTags: List<String> = emptyList(),
     onPickSlot: (OutfitSlot) -> Unit = {},
-    onOpenPalette: () -> Unit = {}, // xxx This is the palette function currently does nothing
+    onDeselectSlot: (OutfitSlot) -> Unit = {},
+    onDeselectAllSlots: () -> Unit = {},
+    onOpenPalette: () -> Unit = {},
     onBack: () -> Unit,
     onSave: (OutfitDraft) -> Unit = {},
     headImage: CarouselItem? = null,
     bodyImage: CarouselItem? = null,
     lowerImage: CarouselItem? = null,
     shoesImage: CarouselItem? = null,
+    headSlotColor: Long? = null,
+    bodySlotColor: Long? = null,
+    lowerSlotColor: Long? = null,
+    shoesSlotColor: Long? = null,
+    onSlotColorChange: (OutfitSlot, Long?) -> Unit = { _, _ -> },
+    onApplyPaletteDefaults: (Long?, Long?, Long?, Long?) -> Unit = { _, _, _, _ -> },
+    onApplyPaletteDefaultsAndAutoSelect: (Long?, Long?, Long?, Long?) -> Unit = { _, _, _, _ -> },
+    enablePaletteAutoFill: Boolean = true,
 ) {
     var selectedTags by rememberSaveable(initialTags) { mutableStateOf(initialTags.toSet()) }
-    // Handle back button
+    val pageScroll = rememberScrollState()
+
     val handleBack = {
         selectedTags = emptySet()
         onBack()
@@ -93,8 +180,12 @@ fun WardrobeCreatorScreen(
                 lowerImage != null &&
                 shoesImage != null
 
+    val hasAnySelectedItem =
+        headImage != null ||
+                bodyImage != null ||
+                lowerImage != null ||
+                shoesImage != null
 
-    // Proportion control lives here
     val layoutSpec = CreatorLayoutSpec(
         head = SlotSize(150.dp, 120.dp),
         body = SlotSize(210.dp, 210.dp),
@@ -102,29 +193,50 @@ fun WardrobeCreatorScreen(
         shoes = SlotSize(120.dp, 70.dp)
     )
 
-    val pageScroll = rememberScrollState()
-
-    // To get the selected palette from PaletteSelector Screen...
     val backStackEntry by navController.currentBackStackEntryAsState()
     val handle = backStackEntry?.savedStateHandle
-
-    val selectedUuidFlow =
-        handle?.getStateFlow<UUID?>("selected_palette_uuid", null)
-
+    val selectedUuidFlow = handle?.getStateFlow<UUID?>("selected_palette_uuid", null)
     val selectedUuid by selectedUuidFlow?.collectAsState(initial = null)
         ?: remember { mutableStateOf<UUID?>(null) }
 
     var selectedPaletteColors by remember { mutableStateOf<PaletteColors?>(null) }
     var selectedPaletteName by remember { mutableStateOf("Palette Not Selected") }
+    var activeSwatchSlot by rememberSaveable { mutableStateOf<OutfitSlot?>(null) }
 
-    LaunchedEffect(selectedUuid) {
-        if (selectedUuid == null) {
+    val paletteSwatchOptions = remember(selectedPaletteColors) {
+        buildList {
+            addAll(selectedPaletteColors?.primary.orEmpty())
+            addAll(selectedPaletteColors?.secondary.orEmpty())
+        }.distinct()
+    }
+
+    LaunchedEffect(selectedUuid, enablePaletteAutoFill) {
+        val currentUuid = selectedUuid
+        if (currentUuid == null) {
             selectedPaletteColors = null
             selectedPaletteName = "Palette Not Selected"
-        } else {
-            val palette = palettesRepo.getPalette(selectedUuid!!)
-            selectedPaletteColors = palettesRepo.getColors(selectedUuid!!)
-            selectedPaletteName = palette?.metadata?.get("name") ?: "Palette Not Selected"
+
+            if (enablePaletteAutoFill) {
+                onApplyPaletteDefaults(null, null, null, null)
+            }
+
+            return@LaunchedEffect
+        }
+
+        val palette = palettesRepo.getPalette(currentUuid)
+        val paletteColors = palettesRepo.getColors(currentUuid)
+
+        selectedPaletteColors = paletteColors
+        selectedPaletteName = palette?.metadata?.get("name") ?: "Palette Not Selected"
+
+        if (enablePaletteAutoFill) {
+            val defaults = resolvePaletteSlotDefaults(paletteColors)
+            onApplyPaletteDefaults(
+                defaults.head,
+                defaults.body,
+                defaults.lower,
+                defaults.shoes
+            )
         }
     }
 
@@ -134,21 +246,17 @@ fun WardrobeCreatorScreen(
         onSave = handleSave,
         saveText = "Save",
         content = {
-            // Overlay container: content scrolls, floating buttons "levitate"
             Box(
                 modifier = modifier
                     .fillMaxSize()
             ) {
-                // ===== Scrollable content =====
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = 16.dp)
                         .verticalScroll(pageScroll)
-                        // leave space so floating buttons don't cover last content
                         .padding(bottom = 120.dp)
-                )	trigger@{
-
+                ) {
                     TagsDropdownSection(
                         paletteColors = selectedPaletteColors,
                         paletteName = selectedPaletteName,
@@ -160,33 +268,163 @@ fun WardrobeCreatorScreen(
 
                     Spacer(Modifier.height(16.dp))
 
-                    // Slots (compact: no labels below each box, tighter spacing)
                     Column(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        OutfitSlotCard("Head", layoutSpec.head, headImage) { onPickSlot(OutfitSlot.Head) }
-                        OutfitSlotCard("Body", layoutSpec.body, bodyImage) { onPickSlot(OutfitSlot.Body) }
-                        OutfitSlotCard("Lower", layoutSpec.lower, lowerImage) { onPickSlot(OutfitSlot.LowerBody) }
-                        OutfitSlotCard("Shoes", layoutSpec.shoes, shoesImage) { onPickSlot(OutfitSlot.Shoes) }
+                        SlotPickerRow(
+                            label = "Head",
+                            size = layoutSpec.head,
+                            selectedImage = headImage,
+                            slotColor = headSlotColor,
+                            hasSelectedItem = headImage != null,
+                            isPickerOpen = activeSwatchSlot == OutfitSlot.Head,
+                            availableColors = paletteSwatchOptions,
+                            onCardClick = { onPickSlot(OutfitSlot.Head) },
+                            onDeselectClick = {
+                                onDeselectSlot(OutfitSlot.Head)
+                                if (activeSwatchSlot == OutfitSlot.Head) {
+                                    activeSwatchSlot = null
+                                }
+                            },
+                            onSwatchClick = {
+                                activeSwatchSlot =
+                                    if (activeSwatchSlot == OutfitSlot.Head) null else OutfitSlot.Head
+                            },
+                            onColorSelected = { color ->
+                                onSlotColorChange(OutfitSlot.Head, color)
+                                activeSwatchSlot = null
+                            },
+                            onClearColor = {
+                                onSlotColorChange(OutfitSlot.Head, null)
+                                activeSwatchSlot = null
+                            }
+                        )
+
+
+                        SlotPickerRow(
+                            label = "Body",
+                            size = layoutSpec.body,
+                            selectedImage = bodyImage,
+                            slotColor = bodySlotColor,
+                            hasSelectedItem = bodyImage != null,
+                            isPickerOpen = activeSwatchSlot == OutfitSlot.Body,
+                            availableColors = paletteSwatchOptions,
+                            onCardClick = { onPickSlot(OutfitSlot.Body) },
+                            onDeselectClick = {
+                                onDeselectSlot(OutfitSlot.Body)
+                                if (activeSwatchSlot == OutfitSlot.Body) {
+                                    activeSwatchSlot = null
+                                }
+                            },
+                            onSwatchClick = {
+                                activeSwatchSlot =
+                                    if (activeSwatchSlot == OutfitSlot.Body) null else OutfitSlot.Body
+                            },
+                            onColorSelected = { color ->
+                                onSlotColorChange(OutfitSlot.Body, color)
+                                activeSwatchSlot = null
+                            },
+                            onClearColor = {
+                                onSlotColorChange(OutfitSlot.Body, null)
+                                activeSwatchSlot = null
+                            }
+                        )
+
+                        SlotPickerRow(
+                            label = "Lower",
+                            size = layoutSpec.lower,
+                            selectedImage = lowerImage,
+                            slotColor = lowerSlotColor,
+                            hasSelectedItem = lowerImage != null,
+                            isPickerOpen = activeSwatchSlot == OutfitSlot.LowerBody,
+                            availableColors = paletteSwatchOptions,
+                            onCardClick = { onPickSlot(OutfitSlot.LowerBody) },
+                            onDeselectClick = {
+                                onDeselectSlot(OutfitSlot.LowerBody)
+                                if (activeSwatchSlot == OutfitSlot.LowerBody) {
+                                    activeSwatchSlot = null
+                                }
+                            },
+                            onSwatchClick = {
+                                activeSwatchSlot =
+                                    if (activeSwatchSlot == OutfitSlot.LowerBody) null else OutfitSlot.LowerBody
+                            },
+                            onColorSelected = { color ->
+                                onSlotColorChange(OutfitSlot.LowerBody, color)
+                                activeSwatchSlot = null
+                            },
+                            onClearColor = {
+                                onSlotColorChange(OutfitSlot.LowerBody, null)
+                                activeSwatchSlot = null
+                            }
+                        )
+
+                        SlotPickerRow(
+                            label = "Shoes",
+                            size = layoutSpec.shoes,
+                            selectedImage = shoesImage,
+                            slotColor = shoesSlotColor,
+                            hasSelectedItem = shoesImage != null,
+                            isPickerOpen = activeSwatchSlot == OutfitSlot.Shoes,
+                            availableColors = paletteSwatchOptions,
+                            onCardClick = { onPickSlot(OutfitSlot.Shoes) },
+                            onDeselectClick = {
+                                onDeselectSlot(OutfitSlot.Shoes)
+                                if (activeSwatchSlot == OutfitSlot.Shoes) {
+                                    activeSwatchSlot = null
+                                }
+                            },
+                            onSwatchClick = {
+                                activeSwatchSlot =
+                                    if (activeSwatchSlot == OutfitSlot.Shoes) null else OutfitSlot.Shoes
+                            },
+                            onColorSelected = { color ->
+                                onSlotColorChange(OutfitSlot.Shoes, color)
+                                activeSwatchSlot = null
+                            },
+                            onClearColor = {
+                                onSlotColorChange(OutfitSlot.Shoes, null)
+                                activeSwatchSlot = null
+                            }
+                        )
+
+                        Spacer(Modifier.height(12.dp))
+
+                        OutlinedButton(
+                            onClick = {
+                                onDeselectAllSlots()
+                                activeSwatchSlot = null
+                            },
+                            enabled = hasAnySelectedItem,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        ) {
+                            Text("Deselect All Clothing Items")
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+
+                        OutlinedButton(
+                            onClick = {
+                                val defaults = resolvePaletteSlotDefaults(selectedPaletteColors)
+                                onApplyPaletteDefaultsAndAutoSelect(
+                                    defaults.head,
+                                    defaults.body,
+                                    defaults.lower,
+                                    defaults.shoes
+                                )
+                            },
+                            enabled = selectedPaletteColors != null,
+                            modifier = Modifier.align(Alignment.CenterHorizontally)
+                        ) {
+                            Text("Randomize Palette Layout")
+                        }
+
+                        Spacer(Modifier.height(16.dp))
                     }
-
-                    Spacer(Modifier.height(16.dp))
                 }
 
-                val handleBack = {
-                    selectedTags = emptySet()
-                    onBack()
-                }
-
-                val handleSave = {
-                    val draft = OutfitDraft(tags = selectedTags.toList())
-                    selectedTags = emptySet()
-                    onSave(draft)
-                }
-
-                // Floating buttons
                 CreatorFloatingActions(
                     saveEnabled = canSave,
                     onSaveClick = handleSave,
@@ -198,7 +436,158 @@ fun WardrobeCreatorScreen(
 }
 
 @Composable
-// dropdown menu ui
+private fun SlotPickerRow(
+    label: String,
+    size: SlotSize,
+    selectedImage: CarouselItem?,
+    slotColor: Long?,
+    hasSelectedItem: Boolean,
+    isPickerOpen: Boolean,
+    availableColors: List<Long>,
+    onCardClick: () -> Unit,
+    onDeselectClick: () -> Unit,
+    onSwatchClick: () -> Unit,
+    onColorSelected: (Long) -> Unit,
+    onClearColor: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            OutlinedButton(
+                onClick = onDeselectClick,
+                enabled = hasSelectedItem,
+                modifier = Modifier.size(42.dp),
+                contentPadding = PaddingValues(0.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Close,
+                    contentDescription = "Deselect $label item"
+                )
+            }
+
+            Spacer(Modifier.width(12.dp))
+
+            OutfitSlotCard(
+                label = label,
+                size = size,
+                selectedImageResId = selectedImage,
+                onClick = onCardClick
+            )
+
+            Spacer(Modifier.width(12.dp))
+
+            SlotSwatchButton(
+                slotColor = slotColor,
+                onClick = onSwatchClick
+            )
+        }
+
+        if (isPickerOpen) {
+            SlotSwatchPicker(
+                availableColors = availableColors,
+                onColorSelected = onColorSelected,
+                onClear = onClearColor
+            )
+        }
+    }
+}
+
+@Composable
+private fun SlotSwatchButton(
+    slotColor: Long?,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .size(42.dp)
+            .clip(CircleShape)
+            .clickable(onClick = onClick),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        tonalElevation = 2.dp
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            if (slotColor == null) {
+                Text(
+                    text = "+",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.outline,
+                    textAlign = TextAlign.Center
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(Color(slotColor))
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SlotSwatchPicker(
+    availableColors: List<Long>,
+    onColorSelected: (Long) -> Unit,
+    onClear: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.secondary,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.onBackground)
+    ) {
+        Column(
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Text(
+                text = "Choose slot color",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            if (availableColors.isEmpty()) {
+                Text(
+                    text = "Select a palette first to choose slot colors.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.background
+                )
+            } else {
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    availableColors.forEach { colorValue ->
+                        Surface(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .clickable { onColorSelected(colorValue) },
+                            shape = CircleShape,
+                            color = Color(colorValue),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        ) {}
+                    }
+                }
+            }
+
+            OutlinedButton(onClick = onClear) {
+                Text("Clear Swatch")
+            }
+        }
+    }
+}
+
+@Composable
 private fun TagsDropdownSection(
     paletteColors: PaletteColors?,
     paletteName: String,
@@ -218,20 +607,26 @@ private fun TagsDropdownSection(
         color = MaterialTheme.colorScheme.secondary
     ) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.Top
         ) {
             Column(
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Tags", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = "Tags",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+
                 Spacer(Modifier.height(8.dp))
 
-                // Selected tags row (scrollable if long)
                 if (selectedTags.isEmpty()) {
                     Text(
-                        "No tags selected.",
+                        "No tags selected",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.background
                     )
@@ -246,7 +641,7 @@ private fun TagsDropdownSection(
                         selectedTags.forEach { tag ->
                             InputChip(
                                 selected = true,
-                                onClick = { /* no-op */ },
+                                onClick = { },
                                 label = { Text(tag) },
                                 trailingIcon = {
                                     Icon(
@@ -264,15 +659,22 @@ private fun TagsDropdownSection(
 
                 Spacer(Modifier.height(10.dp))
 
-                // Custom dropdown “Add tag”
                 Box {
                     OutlinedButton(
                         onClick = { expanded = true },
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)
                     ) {
-                        Text("Add tag", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.background)
+                        Text(
+                            "Add tag",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.background
+                        )
                         Spacer(Modifier.width(6.dp))
-                        Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = "Open tag menu", tint = MaterialTheme.colorScheme.background)
+                        Icon(
+                            Icons.Outlined.KeyboardArrowDown,
+                            contentDescription = "Open tag menu",
+                            tint = MaterialTheme.colorScheme.background
+                        )
                     }
 
                     DropdownMenu(
@@ -306,8 +708,6 @@ private fun TagsDropdownSection(
                     color = MaterialTheme.colorScheme.background
                 )
             }
-
-            // Palette section
 
             Column(
                 modifier = Modifier.width(96.dp),
@@ -380,7 +780,6 @@ private fun TagsDropdownSection(
 }
 
 @Composable
-// each of the [+] slot for clothes
 private fun OutfitSlotCard(
     label: String,
     size: SlotSize,
@@ -402,7 +801,6 @@ private fun OutfitSlotCard(
         shadowElevation = 2.dp
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-
             when (selectedImageResId) {
                 is CarouselItem.ImageItem -> {
                     Image(
@@ -438,7 +836,6 @@ private fun OutfitSlotCard(
                 }
             }
 
-            // Label pill inside the box (bottom-left)
             Surface(
                 shape = RoundedCornerShape(999.dp),
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.92f),
@@ -462,7 +859,6 @@ private fun OutfitSlotCard(
 }
 
 @Composable
-// the floating save button and the palette button
 private fun CreatorFloatingActions(
     saveEnabled: Boolean,
     onSaveClick: () -> Unit,
@@ -484,7 +880,6 @@ private fun CreatorFloatingActions(
             Text("Save")
         }
 
-        // palette button
         Surface(
             modifier = Modifier
                 .size(52.dp)
@@ -502,13 +897,3 @@ private fun CreatorFloatingActions(
         }
     }
 }
-
-/*
-@Preview(showBackground = true, widthDp = 380, heightDp = 820)
-@Composable
-private fun WardrobeCreatorPreview() {
-    MaterialTheme {
-        WardrobeCreatorScreen()
-    }
-}
-*/

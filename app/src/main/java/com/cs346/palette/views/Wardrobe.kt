@@ -37,36 +37,59 @@ fun Wardrobe(
     clothingItemRepo: ClothingItemRepository
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val favouriteState = remember { mutableStateMapOf<UUID, Boolean>() }
 
     fun loadPageForCategoryFactory(
         category: String
     ): suspend (Int, Int) -> List<CarouselItem> {
 
         return { offset: Int, size: Int ->
-            clothingItemRepo
-                .getRange(offset, size, null, false, category)
-                .toCarouselItems(context)
+            val clothingItems = clothingItemRepo.getRange(offset, size, null, false, category)
+
+            clothingItems.forEach { clothingItem ->
+                favouriteState[clothingItem.id] = clothingItem.isFavourite
+            }
+
+            clothingItems.toCarouselItems(context)
         }
     }
 
-    val pageSize = 4;
-    val (hats, loadMoreHats) = rememberPagedItemsSuspend(pageSize, loadPageForCategoryFactory(ClothingItemCategory.HAT.name))
-    val (shirts, loadMoreShirts) = rememberPagedItemsSuspend(pageSize, loadPageForCategoryFactory(ClothingItemCategory.SHIRT.name))
-    val (pants, loadMorePants) = rememberPagedItemsSuspend(pageSize, loadPageForCategoryFactory(ClothingItemCategory.PANTS.name))
-    val (shoes, loadMoreShoes) = rememberPagedItemsSuspend(pageSize, loadPageForCategoryFactory(ClothingItemCategory.SHOES.name))
-    val scope = rememberCoroutineScope()
+    val pageSize = 4
+    val (hats, loadMoreHats) =
+        rememberPagedItemsSuspend(pageSize, loadPageForCategoryFactory(ClothingItemCategory.HAT.name))
+    val (shirts, loadMoreShirts) =
+        rememberPagedItemsSuspend(pageSize, loadPageForCategoryFactory(ClothingItemCategory.SHIRT.name))
+    val (pants, loadMorePants) =
+        rememberPagedItemsSuspend(pageSize, loadPageForCategoryFactory(ClothingItemCategory.PANTS.name))
+    val (shoes, loadMoreShoes) =
+        rememberPagedItemsSuspend(pageSize, loadPageForCategoryFactory(ClothingItemCategory.SHOES.name))
 
+    fun createItemClickableOptions(
+        items: MutableState<List<CarouselItem>>,
+        item: CarouselItem
+    ): Map<String, (UUID) -> Unit> {
+        val isFavourite = favouriteState[item.uuid] ?: false
 
-    val createClickableOptions: (MutableState<List<CarouselItem>>) -> Map<String, (UUID) -> Unit> = { items ->
-        mapOf(
+        return mapOf(
             "Edit" to { uuid ->
-                // Route to open the picturecolorpicker
                 navController.navigate("${Screen.AddItem.route}?&uuid=${uuid}")
+            },
+            (if (isFavourite) "Set Unfavourite" else "Set Favourite") to { uuid ->
+                scope.launch {
+                    val success = clothingItemRepo.toggleClothingItemFavourite(uuid)
+                    if (success) {
+                        favouriteState[uuid] = !(favouriteState[uuid] ?: false)
+                    }
+                }
             },
             "Delete" to { uuid ->
                 scope.launch {
-                    clothingItemRepo.deleteClothingItem(uuid)
-                    items.value = items.value.filter { it.uuid != uuid }
+                    val success = clothingItemRepo.deleteClothingItem(uuid)
+                    if (success) {
+                        items.value = items.value.filter { it.uuid != uuid }
+                        favouriteState.remove(uuid)
+                    }
                 }
             }
         )
@@ -76,33 +99,41 @@ fun Wardrobe(
         PaletteCarouselSection(
             "Hats",
             hats.value,
-            clickableOptions = createClickableOptions(hats),
             onLoadMore = loadMoreHats,
-            onTitleClick = { navController.navigate("category/clothing/HAT") }
+            onTitleClick = { navController.navigate("category/clothing/HAT") },
+            itemClickableOptionsProvider = { item ->
+                createItemClickableOptions(hats, item)
+            }
         )
 
         PaletteCarouselSection(
             "Shirts",
             shirts.value,
-            clickableOptions = createClickableOptions(shirts),
             onLoadMore = loadMoreShirts,
-            onTitleClick = { navController.navigate("category/clothing/SHIRT") }
+            onTitleClick = { navController.navigate("category/clothing/SHIRT") },
+            itemClickableOptionsProvider = { item ->
+                createItemClickableOptions(shirts, item)
+            }
         )
 
         PaletteCarouselSection(
             "Pants",
             pants.value,
-            clickableOptions = createClickableOptions(pants),
             onLoadMore = loadMorePants,
-            onTitleClick = { navController.navigate("category/clothing/PANTS") }
+            onTitleClick = { navController.navigate("category/clothing/PANTS") },
+            itemClickableOptionsProvider = { item ->
+                createItemClickableOptions(pants, item)
+            }
         )
 
         PaletteCarouselSection(
             "Shoes",
             shoes.value,
-            clickableOptions = createClickableOptions(shoes),
             onLoadMore = loadMoreShoes,
-            onTitleClick = { navController.navigate("category/clothing/SHOES") }
+            onTitleClick = { navController.navigate("category/clothing/SHOES") },
+            itemClickableOptionsProvider = { item ->
+                createItemClickableOptions(shoes, item)
+            }
         )
     }
 

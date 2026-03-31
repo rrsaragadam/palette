@@ -25,10 +25,19 @@ interface ClothingItemRepository {
     suspend fun getRange(
         start: Int,
         size: Int,
-        sortBy: SortableAttribute? = null,
+        sortBy: String? = null,
         ascending: Boolean = false,
         category: String? = null,
     ): List<ClothingItem>
+
+    suspend fun getRangeByColorTarget(
+        start: Int,
+        size: Int,
+        category: String,
+        targetColor: Long,
+        threshold_color_item: Int = 9000
+    ): List<ClothingItem>
+
 
     suspend fun getClothingItem(id: UUID): ClothingItem?
 
@@ -41,4 +50,6 @@ interface ClothingItemRepository {
         primaryColor: Long? = null,
         metadata: Map<String, String>? = null
     )
+
+    suspend fun toggleClothingItemFavourite(id: UUID): Boolean
 }

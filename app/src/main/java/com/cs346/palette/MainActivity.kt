@@ -460,7 +460,7 @@ fun MainApp() {
                                 title = if (type == "YOURS") "Your Palettes" else "Our Palettes",
                                 loadPage = { offset, size ->
                                     palettesRepo
-                                        .getRange(offset, size, null, null)
+                                        .getRange(offset, size, null, if (type == "YOURS") "User" else "Palette")
                                         .map { it.toCarouselItem(context) }
                                 },
                                 clickableOptionsFactory = { items ->
@@ -496,6 +496,16 @@ fun MainApp() {
                                         "Edit" to { uuid ->
                                             navController.navigate("${Screen.OutfitCreator.route}?uuid=$uuid")
                                         },
+                                        "Toggle Favourite" to { uuid ->
+                                            scope.launch {
+                                                outfitRepo?.toggleOutfitFavourite(uuid)
+                                            }
+                                        },
+                                        "Toggle Public" to { uuid ->
+                                            scope.launch {
+                                                outfitRepo?.toggleOutfitPublic(uuid)
+                                            }
+                                        },
                                         "Delete" to { uuid ->
                                             scope.launch {
                                                 val success = outfitRepo?.deleteOutfit(uuid)
@@ -508,6 +518,7 @@ fun MainApp() {
                                 }
                             )
                         }
+
                         else -> {
                             Text("Unknown source: $source")
                         }

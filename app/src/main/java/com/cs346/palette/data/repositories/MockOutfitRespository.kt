@@ -46,6 +46,8 @@ class MockOutfitRepository(
                         tags = listOf(
                             listOf("Casual", "Formal", "Work", "Date", "Gym").random()
                         ),
+                        isPublic = false,
+                        isFavourite = false,
                         metadata = mapOf(
                             "name" to "Outfit ${i + 1}",
                             "occasion" to listOf("Everyday", "Outdoor", "Street", "Formal").random()
@@ -108,6 +110,8 @@ class MockOutfitRepository(
                 clothingItemIds = clothingItems,
                 paletteId = paletteId,
                 tags = tags,
+                isPublic = false,
+                isFavourite = false,
                 metadata = emptyMap()
             )
         )
@@ -151,6 +155,28 @@ class MockOutfitRepository(
 
     override suspend fun getPalette(id: UUID): UUID? {
         return getOutfit(id)?.paletteId
+    }
+
+    override suspend fun toggleOutfitFavourite(outfitId: UUID): Boolean {
+        val index = outfits.indexOfFirst { it.id == outfitId }
+        if (index == -1) return false
+
+        val current = outfits[index]
+        outfits[index] = current.copy(
+            isFavourite = !current.isFavourite
+        )
+        return true
+    }
+
+    override suspend fun toggleOutfitPublic(outfitId: UUID): Boolean {
+        val index = outfits.indexOfFirst { it.id == outfitId }
+        if (index == -1) return false
+
+        val current = outfits[index]
+        outfits[index] = current.copy(
+            isPublic = !current.isPublic
+        )
+        return true
     }
 
     fun setPalette(id: UUID, paletteId: UUID) {

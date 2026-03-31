@@ -5,6 +5,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -62,7 +64,9 @@ fun PaletteCreatorPage(
     ) // to set the labels for each card, must match the # of boxes in boxCount
 
     // so we can recompose the colour of the card
-    var colourCards by remember { mutableStateOf(List<Color?>(cardCount) { null }) }
+    var colourCards = remember {
+        List(cardCount) { null as Color? }.toMutableStateList()
+    }
 
     // running our suspend functions
     LaunchedEffect(uuid) {
@@ -73,17 +77,22 @@ fun PaletteCreatorPage(
             paletteName = palette?.metadata?.get("name") ?: ""
             paletteFavorite = palette?.metadata?.get("favorite") ?: "false"
 
-            colourCards = listOf(
-                colors?.primary?.getOrNull(0)?.toInt()?.let { Color(it) },
-                colors?.primary?.getOrNull(1)?.toInt()?.let { Color(it) },
-                colors?.secondary?.getOrNull(0)?.toInt()?.let { Color(it) },
-                colors?.secondary?.getOrNull(1)?.toInt()?.let { Color(it) },
-                colors?.secondary?.getOrNull(2)?.toInt()?.let { Color(it) }
+            colourCards.clear()
+            colourCards.addAll(
+                listOf<Color?>(
+                    colors?.primary?.getOrNull(0)?.toInt()?.let { Color(it) },
+                    colors?.primary?.getOrNull(1)?.toInt()?.let { Color(it) },
+                    colors?.secondary?.getOrNull(0)?.toInt()?.let { Color(it) },
+                    colors?.secondary?.getOrNull(1)?.toInt()?.let { Color(it) },
+                    colors?.secondary?.getOrNull(2)?.toInt()?.let { Color(it) }
+                )
             )
+
         } else {
             paletteName = ""
             paletteFavorite = "false"
-            colourCards = List(cardCount) { null }
+            colourCards.clear()
+            colourCards.addAll(listOf<Color?>(null,null,null,null,null))
         }
     }
 
@@ -131,7 +140,8 @@ fun PaletteCreatorPage(
                         paletteUUID,
                         mapOf(
                             "name" to paletteName,
-                            "favorite" to paletteFavorite
+                            "favorite" to paletteFavorite,
+                            "owner" to "User"
                         )
                     )
                 } else {
@@ -140,7 +150,8 @@ fun PaletteCreatorPage(
                         newPaletteUUID,
                         mapOf(
                             "name" to paletteName,
-                            "favorite" to "false"
+                            "favorite" to "false",
+                            "owner" to "User"
                         )
                     )
                 }
@@ -181,6 +192,7 @@ fun PaletteCreatorPage(
                         label = label,
                         color = colourCards[i],
                         onClick = { openColourPicker(i) },
+                        onClear = { colourCards[i] = null },
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
@@ -198,7 +210,7 @@ fun PaletteCreatorPage(
                 TextButton(
                     onClick = { // applying the colour change
                         val selected = controller.selectedColor.value
-                        colourCards = colourCards.toMutableList().also { it[activeCard] = selected }
+                        colourCards = colourCards.also { it[activeCard] = selected }
                         showColourPicker = false
                     }
                 ) { Text("Apply") }
@@ -255,6 +267,7 @@ fun ColourCard( // for storing the colour picker's selected values
     label: String, // primary or secondary?
     color: Color?, // what colour fills this box
     onClick: () -> Unit, // passing a lambda... what will happen on a box click?
+    onClear: () -> Unit, // what happens if we clear a colour?
     modifier: Modifier = Modifier
 ) {
 
@@ -269,26 +282,43 @@ fun ColourCard( // for storing the colour picker's selected values
     val shape = RoundedCornerShape(16.dp)
     val textColor = getTextColour(displayColor)
 
-    Box(
-        modifier = modifier
-            .background(displayColor, shape)
-            .border(1.5.dp, Color.Black.copy(alpha = 0.15f), shape)
-            .clickable { onClick() } // insert the ability to transition to the modal
-            .padding(12.dp)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text( // primary + secondary colour label
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = textColor, // changes with luminance
-            modifier = Modifier.align(Alignment.TopStart)
-        )
+        Box(
+            modifier = modifier
+                .background(displayColor, shape)
+                .border(1.5.dp, Color.Black.copy(alpha = 0.15f), shape)
+                .clickable { onClick() } // insert the ability to transition to the modal
+                .padding(12.dp)
+        ) {
+            Text( // primary + secondary colour label
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = textColor, // changes with luminance
+                modifier = Modifier.align(Alignment.TopStart)
+            )
 
-        Text( // hex code label
-            text = hex,
-            style = MaterialTheme.typography.labelLarge,
-            color = textColor, // changes with luminance
-            textAlign = TextAlign.End,
-            modifier = Modifier.align(Alignment.BottomEnd)
-        )
+            Text( // hex code label
+                text = hex,
+                style = MaterialTheme.typography.labelLarge,
+                color = textColor, // changes with luminance
+                textAlign = TextAlign.End,
+                modifier = Modifier.align(Alignment.BottomEnd)
+            )
+        }
+
+        if (color != null) { // if populated, add a button to reset colour
+            IconButton(
+                onClick = { onClear() },
+                modifier = Modifier.padding(start = 8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "Clear color"
+                )
+            }
+        }
     }
 }

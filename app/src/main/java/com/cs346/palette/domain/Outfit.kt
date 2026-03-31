@@ -10,8 +10,9 @@ data class Outfit(
     val clothingItemIds: List<UUID>,
     val paletteId: UUID?,
     val tags: List<String> = emptyList(),
-    val metadata: Map<String, String> = emptyMap(),
     val isPublic: Boolean = false,
+    val isFavourite: Boolean = false,
+    val metadata: Map<String, String> = emptyMap(),
     val profileId: UUID? = null
 )
 
@@ -24,9 +25,11 @@ suspend fun Outfit.toCarouselItem(
         .map { it.toCarouselItem(context) }
 
     return CarouselItem.OutfitItem(
-        {
+        content = {
             OutfitComponent(clothingItems)
         },
-        id
+        uuid = id,
+        isPublic = isPublic,
+        isFavourite = isFavourite
     )
 }
