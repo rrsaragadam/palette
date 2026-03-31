@@ -15,6 +15,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.postgrest.query.filter.FilterOperator
 
 @Serializable
 private data class OutfitRow(
@@ -252,8 +253,9 @@ class SupabaseOutfitRepository(
         return try {
             ensureStartupSeedIfNeeded()
 
+            val rawFilter = filterBy?.trim()
             val normalizedSort = sortBy?.trim()?.lowercase()
-            val normalizedFilter = filterBy?.trim()?.lowercase()
+            val normalizedFilter = rawFilter?.lowercase()
 
             val orderColumn = when (normalizedSort) {
                 "tags", "tags_asc", "tags_desc" -> "tags"
@@ -267,6 +269,10 @@ class SupabaseOutfitRepository(
                 else -> Order.DESCENDING
             }
 
+            println("=== FILTER DEBUG START ===")
+            println("rawFilter: $rawFilter")
+            println("normalizedFilter: $normalizedFilter")
+
             val rows = supabase
                 .from("outfits")
                 .select {
@@ -276,19 +282,49 @@ class SupabaseOutfitRepository(
                     filter {
                         eq("profile_id", profileId.toString())
 
-                        when (normalizedFilter) {
-                            "favourite", "favorite" -> eq("is_favourite", true)
-                            "public" -> eq("is_public", true)
+                        when {
+                            normalizedFilter == "favourite" || normalizedFilter == "favorite" -> {
+                                println("Applying filter: is_favourite = true")
+                                eq("is_favourite", true)
+                            }
+
+                            normalizedFilter == "public" -> {
+                                println("Applying filter: is_public = true")
+                                eq("is_public", true)
+                            }
+
+                            normalizedFilter == "private" -> {
+                                println("Applying filter: is_public = false")
+                                eq("is_public", false)
+                            }
+
+                            !normalizedFilter.isNullOrEmpty() && normalizedFilter.startsWith("tag-") -> {
+                                val tagNameRaw = rawFilter!!.removePrefix("tag-")
+
+                                println("Applying TAG filter (text[])")
+                                println("Checking if '$tagNameRaw' is in tags[]")
+                                println("Postgres literal: {${tagNameRaw}}")
+
+                                filter("tags", FilterOperator.CS, "{${tagNameRaw}}")
+                            }
+
+                            else -> {
+                                println("No additional filter applied")
+                            }
                         }
                     }
                 }
                 .decodeList<OutfitRow>()
+
+            println("Returned rows count: ${rows.size}")
+            println("=== FILTER DEBUG END ===")
 
             coroutineScope {
                 rows.map { row ->
                     async { mapRowToOutfit(row) }
                 }.awaitAll()
             }
+
         } catch (e: Exception) {
             throw e
         }

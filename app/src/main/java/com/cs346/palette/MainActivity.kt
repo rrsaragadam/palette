@@ -468,25 +468,27 @@ fun MainApp() {
                         }
 
                         "outfit" -> {
+                            val availableTags = listOf("Casual", "Formal", "Work", "Date", "Gym")
                             ScrollableGridPage(
                                 navController = navController,
                                 title = "Outfits",
                                 loadPage = { offset, size, sortBy, filterBy ->
 
-                                    // Map UI-friendly sort/filter to repository format
                                     val sortParam = when (sortBy) {
                                         "Date Increasing" -> "updated_at_asc"
                                         "Date Decreasing" -> "updated_at_desc"
-                                        "Public" -> "updated_at_desc" // or whatever default, your repo filters by 'is_public'
-                                        "Private" -> "updated_at_desc"
-                                        "Favourite" -> "updated_at_desc"
                                         else -> null
                                     }
 
                                     val filterParam = when (filterBy) {
                                         "Favourite" -> "favourite"
                                         "Public" -> "public"
-                                        else -> null
+                                        "Private" -> "private"
+                                        else -> {
+                                            if (availableTags.any { it.equals(filterBy, ignoreCase = false) }) {
+                                                "tag-" + filterBy
+                                            } else null
+                                        }
                                     }
 
                                     outfitRepo
@@ -510,13 +512,11 @@ fun MainApp() {
                                 sortByOptions = listOf(
                                     "Date Increasing",
                                     "Date Decreasing",
-                                    "Public",
-                                    "Private",
-                                    "Favourite"
                                 ),
-                                filterByOptions = listOf("All", "Favourite")
+                                filterByOptions = listOf("All", "Favourite", "Public") + availableTags
                             )
                         }
+
                         "palette" -> {
                             ScrollableGridPage(
                                 navController = navController,

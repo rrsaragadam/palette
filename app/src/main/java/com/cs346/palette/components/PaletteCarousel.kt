@@ -346,23 +346,25 @@ fun <T> rememberPagedItemsSuspend(
     }
 
     val loadMore: () -> Unit = {
-        scope.launch {
-//            val currentVersion = requestVersion
-//            val currentOffset = offset
+        val currentVersion = requestVersion
+        val currentOffset = offset
 
+        scope.launch {
             val newItems = loadPage(offset, pageSize)
 
-//            if (currentVersion != requestVersion) return@launch
+            if (currentVersion != requestVersion) return@launch
 
             if (newItems.isNotEmpty()) {
                 items.value = items.value + newItems
-                offset = offset + newItems.size
+                offset = currentOffset + newItems.size
             }
         }
     }
 
     val refresh: () -> Unit = {
         requestVersion++
+        offset = 0
+        items.value = emptyList()
     }
 
     return Triple(items, loadMore, refresh)
