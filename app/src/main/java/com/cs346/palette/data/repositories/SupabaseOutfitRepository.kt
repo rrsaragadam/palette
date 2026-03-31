@@ -301,12 +301,12 @@ class SupabaseOutfitRepository(
                 }
                 .decodeList<OutfitRow>()
 
-            val outfitIds = rows.map { UUID.fromString(it.id) }
+            val outfitIds = rows.map { it.id }
             val outfitItems = supabase
                 .from("outfit_items")
                 .select {
                     filter {
-                        filter("outfit_id", FilterOperator.IN, "(${outfitIds.joinToString(",") { "'$it'" }})")
+                        filter("outfit_id", FilterOperator.IN, "(${outfitIds.joinToString(",") { it }})")
                     }
                 }
                 .decodeList<OutfitItemRow>()
@@ -316,7 +316,7 @@ class SupabaseOutfitRepository(
                 .from("clothing_items")
                 .select {
                     filter {
-                        filter("id", FilterOperator.IN, "(${clothingIds.joinToString(",") { "'$it'" }})")
+                        filter("id", FilterOperator.IN, "(${clothingIds.joinToString(",") { it }})")
                     }
                 }
                 .decodeList<ClothingCategoryRow>()
