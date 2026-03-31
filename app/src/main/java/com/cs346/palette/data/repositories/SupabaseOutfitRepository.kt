@@ -301,12 +301,65 @@ class SupabaseOutfitRepository(
                 }
                 .decodeList<OutfitRow>()
 
-            coroutineScope {
-                rows.map { row ->
-                    async { mapRowToOutfit(row) }
-                }.awaitAll()
-            }
+            val outfitIds = rows.map { UUID.fromString(it.id) }
+            val outfitItems = supabase
+                .from("outfit_items")
+                .select {
+                    filter {
+                        filter("outfit_id", FilterOperator.IN, "(${outfitIds.joinToString(",") { "'$it'" }})")
+                    }
+                }
+                .decodeList<OutfitItemRow>()
 
+            val clothingIds = outfitItems.map { it.clothingItemId }.distinct()
+            val clothingRows = supabase
+                .from("clothing_items")
+                .select {
+                    filter {
+                        filter("id", FilterOperator.IN, "(${clothingIds.joinToString(",") { "'$it'" }})")
+                    }
+                }
+                .decodeList<ClothingCategoryRow>()
+
+            val clothingCategoryMap = clothingRows.associateBy(
+                { it.id },
+                { it.category.uppercase() }
+            )
+            val outfitToItems = outfitItems.groupBy { it.outfitId }
+
+            return rows.map { row ->
+                val outfitId = UUID.fromString(row.id)
+
+                val items = outfitToItems[row.id] ?: emptyList()
+
+                var hat: UUID? = null
+                var shirt: UUID? = null
+                var pants: UUID? = null
+                var shoes: UUID? = null
+
+                for (item in items) {
+                    val category = clothingCategoryMap[item.clothingItemId]?.uppercase()
+
+                    val uuid = UUID.fromString(item.clothingItemId)
+
+                    when (category) {
+                        "HAT" -> hat = uuid
+                        "SHIRT" -> shirt = uuid
+                        "PANTS" -> pants = uuid
+                        "SHOES" -> shoes = uuid
+                    }
+                }
+
+                Outfit(
+                    id = outfitId,
+                    clothingItemIds = listOfNotNull(hat, shirt, pants, shoes),
+                    paletteId = row.paletteId?.let(UUID::fromString),
+                    tags = row.tags,
+                    isPublic = row.isPublic,
+                    isFavourite = row.isFavourite,
+                    metadata = row.metadata
+                )
+            }
         } catch (e: Exception) {
             throw e
         }
