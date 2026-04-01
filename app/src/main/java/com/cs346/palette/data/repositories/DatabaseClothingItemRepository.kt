@@ -218,9 +218,9 @@ class DatabaseClothingItemRepository(
         val response = supabase
             .from("clothing_items")
             .select {
-                filter {
-                    eq("profile_id", profileId.toString())
-                }
+//                filter {
+//                    eq("profile_id", profileId.toString())
+//                }
                 filter {
                     eq("id", id.toString())
                 }

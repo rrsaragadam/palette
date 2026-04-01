@@ -98,7 +98,7 @@ fun PaletteSelectorScreen(
                     start = requestOffset,
                     size = pageSize,
                     targetColors = filterColors,
-                    threshold_palette_component = 25000,
+                    threshold_palette_component = 20000,
                     filterBy = "User"
                 )
             }
