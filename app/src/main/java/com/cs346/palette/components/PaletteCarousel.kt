@@ -15,31 +15,25 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
-import androidx.compose.material3.carousel.HorizontalUncontainedCarousel
-import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import coil.compose.rememberAsyncImagePainter
 import com.cs346.palette.domain.PaletteColors
 import kotlinx.coroutines.launch
 import java.util.UUID
-import kotlin.math.abs
-import kotlin.math.absoluteValue
-import kotlin.math.max
-import kotlin.math.min
 
 sealed class CarouselItem(open val uuid: UUID) {
     data class ImageItem(val resId: Int, override val uuid: UUID) : CarouselItem(uuid)
@@ -255,13 +249,46 @@ fun PaletteCarouselSection(
         modifier = Modifier.fillMaxWidth()
     ) {
 
-        Text(
-            title,
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.clickable {
-                onTitleClick?.invoke()
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(
+                    if (onTitleClick != null) Modifier.clickable { onTitleClick() }
+                    else Modifier
+                )
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+
+            Spacer(modifier = Modifier.weight(1f))
+
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge
+            )
+
+            Row(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (onTitleClick != null) {
+                    Text(
+                        text = "Grid view",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                    Spacer(modifier = Modifier.width(4.dp))
+
+                    Icon(
+                        imageVector = Icons.Default.ChevronRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
-        )
+        }
 
         PaletteCarousel(
             items = items,
@@ -304,27 +331,46 @@ fun <T> rememberPagedItems(
 fun <T> rememberPagedItemsSuspend(
     pageSize: Int = 4,
     loadPage: suspend (offset: Int, size: Int) -> List<T>
-): Pair<MutableState<List<T>>, () -> Unit> {
+): Triple<MutableState<List<T>>, () -> Unit, () -> Unit> {
+
     var offset by remember { mutableIntStateOf(0) }
     val items = remember { mutableStateOf<List<T>>(emptyList()) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(Unit) {
-        val newItems = loadPage(offset, pageSize)
+    var requestVersion by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(requestVersion) {
+        val currentVersion = requestVersion
+
+        val newItems = loadPage(0, pageSize)
+
+        if (currentVersion != requestVersion) return@LaunchedEffect
+
         items.value = newItems
-        offset += newItems.size
+        offset = newItems.size
     }
 
     val loadMore: () -> Unit = {
+        val currentVersion = requestVersion
+        val currentOffset = offset
+
         scope.launch {
             val newItems = loadPage(offset, pageSize)
+
+            if (currentVersion != requestVersion) return@launch
+
             if (newItems.isNotEmpty()) {
                 items.value = items.value + newItems
-                offset += newItems.size
+                offset = currentOffset + newItems.size
             }
         }
     }
 
-    return items to loadMore
-}
+    val refresh: () -> Unit = {
+        requestVersion++
+        offset = 0
+        items.value = emptyList()
+    }
 
+    return Triple(items, loadMore, refresh)
+}

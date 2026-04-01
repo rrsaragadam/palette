@@ -1,7 +1,5 @@
 package com.cs346.palette.data.repositories
 
-import android.R.attr.maxHeight
-import android.R.attr.maxWidth
 import android.content.Context
 import android.graphics.Bitmap
 import com.cs346.palette.domain.ClothingItem
@@ -19,25 +17,14 @@ import android.graphics.BitmapFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
-import java.io.ByteArrayOutputStream
 import java.util.UUID
 import id.zelory.compressor.Compressor
 import id.zelory.compressor.constraint.format
-import id.zelory.compressor.constraint.quality
 import id.zelory.compressor.constraint.size
 import java.io.File
 import java.io.FileOutputStream
-import io.github.jan.supabase.postgrest.from
-import io.github.jan.supabase.postgrest.postgrest
-import io.github.jan.supabase.storage.storage
-import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import id.zelory.compressor.constraint.format
-import id.zelory.compressor.constraint.quality
-import id.zelory.compressor.constraint.size
-import kotlin.math.max
 
 class DatabaseClothingItemRepository(
     private val context: Context,
@@ -127,12 +114,14 @@ class DatabaseClothingItemRepository(
         val b = value and 0xFF
         return Triple(r, g, b)
     }
+
     override suspend fun getRange(
         start: Int,
         size: Int,
         sortBy: String?,
         ascending: Boolean,
-        category: String?
+        category: String?,
+        isFavourite: Boolean,
     ): List<ClothingItem> {
 
         val orderColumn = when (sortBy?.uppercase()) {
@@ -158,6 +147,9 @@ class DatabaseClothingItemRepository(
 
                 filter {
                     eq("profile_id", profileId.toString())
+                    if (isFavourite) {
+                        eq("is_favourite", true)
+                    }
                 }
             }
 
@@ -167,6 +159,9 @@ class DatabaseClothingItemRepository(
             android.util.Log.e("ClothingRepo", "decodeList failed in getRange: ${e.message}", e)
             emptyList()
         }
+
+        println("Return from getrange on clothing items with $start $size $sortBy $ascending $category $isFavourite")
+        println(rows)
 
         return rows.map {
             val url = supabase.storage

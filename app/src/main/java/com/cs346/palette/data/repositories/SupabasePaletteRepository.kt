@@ -11,7 +11,6 @@ import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
-import io.github.jan.supabase.postgrest.query.filter.FilterOperator
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -133,20 +132,31 @@ class SupabasePaletteRepository(
         val paletteRows = supabase
             .from("palettes")
             .select {
-                if (filterBy == "User") {
-                    filter {
-                        eq("profile_id", profileId.toString())
-                        eq("metadata->>owner", "User")
+                when (filterBy) {
+                    "User" -> {
+                        filter {
+                            eq("profile_id", profileId.toString())
+                            eq("metadata->>owner", "User")
+                        }
                     }
-                } else {
-                    filter {
-                        eq("metadata->>owner", "Palette")
+                    "favourite" -> {
+                        filter {
+                            eq("profile_id", profileId.toString())
+                            eq("is_favourite", true)
+                        }
+                    }
+                    else -> {
+                        filter {
+                            eq("metadata->>owner", "Palette")
+                        }
                     }
                 }
 
                 when (sortBy) {
                     "name" -> order("name", order = Order.ASCENDING)
+                    "name_desc" -> order("name", order = Order.DESCENDING)
                     "updated_at" -> order("updated_at", order = Order.DESCENDING)
+                    "updated_at_asc" -> order("updated_at", order = Order.ASCENDING)
                     else -> order("updated_at", order = Order.DESCENDING)
                 }
 

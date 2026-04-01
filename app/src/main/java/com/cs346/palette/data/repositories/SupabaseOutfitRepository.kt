@@ -15,6 +15,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.postgrest.query.filter.FilterOperator
 
 @Serializable
 private data class OutfitRow(
@@ -252,8 +253,9 @@ class SupabaseOutfitRepository(
         return try {
             ensureStartupSeedIfNeeded()
 
+            val rawFilter = filterBy?.trim()
             val normalizedSort = sortBy?.trim()?.lowercase()
-            val normalizedFilter = filterBy?.trim()?.lowercase()
+            val normalizedFilter = rawFilter?.lowercase()
 
             val orderColumn = when (normalizedSort) {
                 "tags", "tags_asc", "tags_desc" -> "tags"
@@ -276,18 +278,87 @@ class SupabaseOutfitRepository(
                     filter {
                         eq("profile_id", profileId.toString())
 
-                        when (normalizedFilter) {
-                            "favourite", "favorite" -> eq("is_favourite", true)
-                            "public" -> eq("is_public", true)
+                        when {
+                            normalizedFilter == "favourite" || normalizedFilter == "favorite" -> {
+                                eq("is_favourite", true)
+                            }
+
+                            normalizedFilter == "public" -> {
+                                eq("is_public", true)
+                            }
+
+                            normalizedFilter == "private" -> {
+                                eq("is_public", false)
+                            }
+
+                            !normalizedFilter.isNullOrEmpty() && normalizedFilter.startsWith("tag-") -> {
+                                val tagNameRaw = rawFilter!!.removePrefix("tag-")
+
+                                filter("tags", FilterOperator.CS, "{${tagNameRaw}}")
+                            }
                         }
                     }
                 }
                 .decodeList<OutfitRow>()
 
-            coroutineScope {
-                rows.map { row ->
-                    async { mapRowToOutfit(row) }
-                }.awaitAll()
+            val outfitIds = rows.map { it.id }
+            val outfitItems = supabase
+                .from("outfit_items")
+                .select {
+                    filter {
+                        filter("outfit_id", FilterOperator.IN, "(${outfitIds.joinToString(",") { it }})")
+                    }
+                }
+                .decodeList<OutfitItemRow>()
+
+            val clothingIds = outfitItems.map { it.clothingItemId }.distinct()
+            val clothingRows = supabase
+                .from("clothing_items")
+                .select {
+                    filter {
+                        filter("id", FilterOperator.IN, "(${clothingIds.joinToString(",") { it }})")
+                    }
+                }
+                .decodeList<ClothingCategoryRow>()
+
+            val clothingCategoryMap = clothingRows.associateBy(
+                { it.id },
+                { it.category.uppercase() }
+            )
+            val outfitToItems = outfitItems.groupBy { it.outfitId }
+
+            return rows.map { row ->
+                val outfitId = UUID.fromString(row.id)
+
+                val items = outfitToItems[row.id] ?: emptyList()
+
+                var hat: UUID? = null
+                var shirt: UUID? = null
+                var pants: UUID? = null
+                var shoes: UUID? = null
+
+                for (item in items) {
+                    val category = clothingCategoryMap[item.clothingItemId]?.uppercase()
+
+                    val uuid = UUID.fromString(item.clothingItemId)
+
+                    when (category) {
+                        "HAT" -> hat = uuid
+                        "SHIRT" -> shirt = uuid
+                        "PANTS" -> pants = uuid
+                        "SHOES" -> shoes = uuid
+                    }
+                }
+
+                Outfit(
+                    id = outfitId,
+                    clothingItemIds = listOfNotNull(hat, shirt, pants, shoes),
+                    paletteId = row.paletteId?.let(UUID::fromString),
+                    tags = row.tags,
+                    isPublic = row.isPublic,
+                    isFavourite = row.isFavourite,
+                    metadata = row.metadata
+                )
             }
         } catch (e: Exception) {
             throw e

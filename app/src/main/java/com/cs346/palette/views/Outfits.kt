@@ -111,6 +111,9 @@ fun Outfits(
         PaletteCarouselSection(
             title = "Favourite Outfits",
             items = favouriteOutfits,
+            onTitleClick = {
+                navController.navigate("category/outfit/Favourite")
+            },
             onLoadMore = loadMoreOutfits,
             itemClickableOptionsProvider = { item ->
                 if (item is CarouselItem.OutfitItem) {

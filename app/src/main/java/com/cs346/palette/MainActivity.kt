@@ -139,6 +139,7 @@ fun MainApp() {
                         }
                     }
                 }
+
                 is SessionStatus.NotAuthenticated -> {
                     currentUserProfile = null
                     currentUserProfileId = null
@@ -151,6 +152,7 @@ fun MainApp() {
                         }
                     }
                 }
+
                 else -> {
                     // LoadingFromStorage, NetworkRecovery
                     // Wait until definitely authenticated or not before showing UI
@@ -493,10 +495,20 @@ fun MainApp() {
                         "clothing" -> {
                             ScrollableGridPage(
                                 navController = navController,
-                                title = type,
-                                loadPage = { offset, size ->
+                                title = type.lowercase().replaceFirstChar { it.uppercase() } + "s",
+                                loadPage = { offset, size, sortBy, filterBy ->
+
+                                    val sortField = "UPDATED_AT"
+                                    val descending = when (sortBy) {
+                                        "Date Increasing" -> false
+                                        "Date Decreasing" -> true
+                                        else -> false
+                                    }
+
+                                    val filterFavourite = (filterBy == "Favourite")
+
                                     clothingRepo
-                                        ?.getRange(offset, size, null, false, type)
+                                        ?.getRange(offset, size, sortField, descending, type, filterFavourite)
                                         ?.toCarouselItems(context)
                                         ?: emptyList()
                                 },
@@ -507,24 +519,92 @@ fun MainApp() {
                                         },
                                         "Delete" to { uuid ->
                                             scope.launch {
-                                                if (clothingRepo != null) {
-                                                    clothingRepo.deleteClothingItem(uuid)
-                                                    items.value = items.value.filter { it.uuid != uuid }
-                                                }
+                                                clothingRepo?.deleteClothingItem(uuid)
+                                                items.value = items.value.filter { it.uuid != uuid }
                                             }
                                         }
                                     )
-                                }
+                                },
+                                sortByOptions = listOf("Date Increasing", "Date Decreasing"),
+                                filterByOptions = listOf("All", "Favourite")
                             )
                         }
+
+                        "outfit" -> {
+                            val availableTags = listOf("Casual", "Formal", "Work", "Date", "Gym")
+                            ScrollableGridPage(
+                                navController = navController,
+                                title = "Outfits",
+                                loadPage = { offset, size, sortBy, filterBy ->
+
+                                    val sortParam = when (sortBy) {
+                                        "Date Increasing" -> "updated_at_asc"
+                                        "Date Decreasing" -> "updated_at_desc"
+                                        else -> null
+                                    }
+
+                                    val filterParam = when (filterBy) {
+                                        "Favourite" -> "favourite"
+                                        "Public" -> "public"
+                                        "Private" -> "private"
+                                        else -> {
+                                            if (availableTags.any { it.equals(filterBy, ignoreCase = false) }) {
+                                                "tag-" + filterBy
+                                            } else null
+                                        }
+                                    }
+
+                                    outfitRepo
+                                        ?.getRange(offset, size, sortParam, filterParam)
+                                        ?.map { it.toCarouselItem(context, clothingRepo!!) }
+                                        ?: emptyList()
+                                },
+                                clickableOptionsFactory = { items ->
+                                    mapOf(
+                                        "Edit" to { uuid ->
+                                            navController.navigate("${Screen.OutfitCreator.route}?uuid=$uuid")
+                                        },
+                                        "Delete" to { uuid ->
+                                            scope.launch {
+                                                outfitRepo?.deleteOutfit(uuid)
+                                                items.value = items.value.filter { it.uuid != uuid }
+                                            }
+                                        }
+                                    )
+                                },
+                                sortByOptions = listOf(
+                                    "Date Increasing",
+                                    "Date Decreasing",
+                                ),
+                                filterByOptions = listOf("All", "Favourite", "Public") + availableTags
+                            )
+                        }
+
                         "palette" -> {
                             ScrollableGridPage(
                                 navController = navController,
-                                title = if (type == "YOURS") "Your Palettes" else "Our Palettes",
-                                loadPage = { offset, size ->
+                                title = "Palettes",
+                                loadPage = { offset, size, sortBy, filterBy ->
+
+                                    val sortField = when (sortBy) {
+                                        "Date Increasing" -> "updated_at_asc"
+                                        "Date Decreasing" -> "updated_at"
+                                        "Name A-Z" -> "name"
+                                        "Name Z-A" -> "name_desc"
+                                        else -> "updated_at"
+                                    }
+
+                                    val filterField = when (filterBy) {
+                                        "All" -> "Palette"
+                                        "Favourite" -> "favourite"
+                                        "User" -> "User"
+                                        else -> "Palette"
+                                    }
+
                                     palettesRepo
-                                        .getRange(offset, size, null, if (type == "YOURS") "User" else "Palette")
-                                        .map { it.toCarouselItem(context) }
+                                        ?.getRange(offset, size, sortField, filterField)
+                                        ?.map { it.toCarouselItem(context) } // <- call your Palette -> CarouselItem mapper
+                                        ?: emptyList()
                                 },
                                 clickableOptionsFactory = { items ->
                                     mapOf(
@@ -533,55 +613,16 @@ fun MainApp() {
                                         },
                                         "Delete" to { uuid ->
                                             scope.launch {
-                                                palettesRepo.deletePalette(uuid)
+                                                palettesRepo?.deletePalette(uuid)
                                                 items.value = items.value.filter { it.uuid != uuid }
                                             }
                                         }
                                     )
-                                }
-                            )
-                        }
-                        "outfit" -> {
-                            ScrollableGridPage(
-                                navController = navController,
-                                title = "Your Outfits",
-                                loadPage = { offset, size ->
-                                    if (outfitRepo != null && clothingRepo != null) {
-                                        outfitRepo
-                                            .getRange(offset, size, "updated_at_desc", null)
-                                            .map { it.toCarouselItem(context, clothingRepo) }
-                                    } else {
-                                        emptyList()
-                                    }
                                 },
-                                clickableOptionsFactory = { items ->
-                                    mapOf(
-                                        "Edit" to { uuid ->
-                                            navController.navigate("${Screen.OutfitCreator.route}?uuid=$uuid")
-                                        },
-                                        "Toggle Favourite" to { uuid ->
-                                            scope.launch {
-                                                outfitRepo?.toggleOutfitFavourite(uuid)
-                                            }
-                                        },
-                                        "Toggle Public" to { uuid ->
-                                            scope.launch {
-                                                outfitRepo?.toggleOutfitPublic(uuid)
-                                            }
-                                        },
-                                        "Delete" to { uuid ->
-                                            scope.launch {
-                                                val success = outfitRepo?.deleteOutfit(uuid)
-                                                if (success == true) {
-                                                    items.value = items.value.filter { it.uuid != uuid }
-                                                }
-                                            }
-                                        }
-                                    )
-                                }
+                                sortByOptions = listOf("Name A-Z", "Name Z-A", "Date Increasing", "Date Decreasing"),
+                                filterByOptions = listOf("All")
                             )
                         }
-
                         else -> {
                             Text("Unknown source: $source")
                         }

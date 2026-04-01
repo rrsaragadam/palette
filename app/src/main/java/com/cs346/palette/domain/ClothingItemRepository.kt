@@ -28,6 +28,7 @@ interface ClothingItemRepository {
         sortBy: String? = null,
         ascending: Boolean = false,
         category: String? = null,
+        isFavourite: Boolean = false,
     ): List<ClothingItem>
 
     suspend fun getRangeByColorTarget(
