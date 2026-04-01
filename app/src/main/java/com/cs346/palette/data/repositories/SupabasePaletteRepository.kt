@@ -136,10 +136,12 @@ class SupabasePaletteRepository(
                     "User" -> {
                         filter {
                             eq("profile_id", profileId.toString())
+                            eq("metadata->>owner", "User")
                         }
                     }
                     "favourite" -> {
                         filter {
+                            eq("profile_id", profileId.toString())
                             eq("is_favourite", true)
                         }
                     }
@@ -253,7 +255,11 @@ class SupabasePaletteRepository(
             .select {
                 filter {
                     eq("id", uuid.toString())
-                    eq("profile_id", profileId.toString())
+
+                    or {
+                        eq("profile_id", profileId.toString())
+                        eq("metadata->>owner", "Palette")
+                    }
                 }
             }
             .decodeSingleOrNull<Palettes>()

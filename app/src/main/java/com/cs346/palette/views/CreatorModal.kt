@@ -70,7 +70,7 @@ fun CreatorModal(
                     horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally
                 ) {
                     Text(
-                        text = "No clothing items found for this slot.",
+                        text = "No clothing items matched the current swatch color for this slot.",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -78,7 +78,7 @@ fun CreatorModal(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = "Try adding a new item with the camera.",
+                        text = "Would you like to add a new item with the camera instead?",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -91,7 +91,7 @@ fun CreatorModal(
                             onOpenCamera()
                         }
                     ) {
-                        Text("Open Camera")
+                        Text("Add New Item With Camera")
                     }
                 }
             } else {

@@ -47,12 +47,23 @@ import java.net.URL
 // To show current given uuid invalid
 private val INVALID_UUID_SENTINEL = UUID(0L, 0L)
 
+private fun outfitSlotToCategory(slotName: String?): String? =
+    when (parseOutfitSlotOrNull(slotName)) {
+        OutfitSlot.Head -> ClothingItemCategory.HAT.name
+        OutfitSlot.Body -> ClothingItemCategory.SHIRT.name
+        OutfitSlot.LowerBody -> ClothingItemCategory.PANTS.name
+        OutfitSlot.Shoes -> ClothingItemCategory.SHOES.name
+        null -> null
+    }
+
 @Composable
 fun pictureColourPickerScreen(
     navController: NavController,
     clothingItemRepository: ClothingItemRepository?,
     tempImagePath: String = "",
-    uuidString: String = ""
+    uuidString: String = "",
+    returnTo: String = "wardrobe",
+    targetSlot: String = ""
 ) {
     val context = LocalContext.current
     val controller = rememberColorPickerController()
@@ -99,6 +110,14 @@ fun pictureColourPickerScreen(
     val isEditIntent = hasUuidArg
     val hasBrokenEditState = isEditIntent && (hasInvalidUuid || existingItem == null)
 
+    val forcedCategoryForOutfitSlot = remember(returnTo, targetSlot, isEditIntent) {
+        if (!isEditIntent && returnTo == "outfit_creator") {
+            outfitSlotToCategory(targetSlot)
+        } else {
+            null
+        }
+    }
+
     // When taking photo, load captured image to bitmap from temp cache path
     val decodedBitmap = remember(tempImagePath) {
         loadCapturedBitmap(tempImagePath)
@@ -134,12 +153,19 @@ fun pictureColourPickerScreen(
         }
     }
 
+    LaunchedEffect(forcedCategoryForOutfitSlot) {
+        if (forcedCategoryForOutfitSlot != null) {
+            selectedCategory = forcedCategoryForOutfitSlot
+        }
+    }
+
     // Saving for both create and edit action
     suspend fun saveNewItem() {
         val repo = clothingItemRepository ?: return
         val sampledArgb = selectedColor.toArgb().toLong() and 0xFFFFFFFFL
+        val effectiveCategory = forcedCategoryForOutfitSlot ?: selectedCategory
+        var createdItemId: UUID? = null
 
-        // If edit mode
         if (isEditIntent) {
             val item = existingItem ?: return
 
@@ -147,38 +173,46 @@ fun pictureColourPickerScreen(
                 id = item.id,
                 primaryColor = sampledArgb,
                 metadata = item.metadata.toMutableMap().apply {
-                    // Keep favourite if already present; default only if missing
                     this["favourite"] = this["favourite"] ?: "false"
-
-                    // Update category and sampled color from current UI selection
-                    this["category"] = selectedCategory
+                    this["category"] = effectiveCategory
                     this["sampledColorHex"] = colorToHex(selectedColor)
 
-                    // Only overwrite captureTempPath if a new temp path actually exists
                     if (tempImagePath.isNotBlank()) {
                         this["captureTempPath"] = tempImagePath
                     }
                 }
             )
         } else {
-            // create mode
             val bitmap = decodedBitmap ?: return
 
             val itemId = repo.createClothingItem(bitmap)
+            createdItemId = itemId
 
             repo.setClothingItemMeta(
                 id = itemId,
                 primaryColor = sampledArgb,
                 metadata = mapOf(
                     "favourite" to "false",
-                    "category" to selectedCategory,
+                    "category" to effectiveCategory,
                     "sampledColorHex" to colorToHex(selectedColor),
                     "captureTempPath" to tempImagePath
                 )
             )
         }
 
-        navController.navigate(Screen.Wardrobe.route)
+        if (!isEditIntent && createdItemId != null && returnTo == "outfit_creator" && targetSlot.isNotBlank()) {
+            navController.previousBackStackEntry
+                ?.savedStateHandle
+                ?.set("created_clothing_item_uuid", createdItemId.toString())
+
+            navController.previousBackStackEntry
+                ?.savedStateHandle
+                ?.set("created_clothing_item_slot", targetSlot)
+
+            navController.popBackStack()
+        } else {
+            navController.navigate(Screen.Wardrobe.route)
+        }
     }
 
     AddPageTemplate(
@@ -286,7 +320,21 @@ fun pictureColourPickerScreen(
                 // Category Dropdown
                 Column(modifier = Modifier.weight(2f)) {
                     Text("CATEGORY", style = MaterialTheme.typography.labelSmall, color = Color.Gray)
-                    CategoryDropdown(selected = selectedCategory, onSelect = { selectedCategory = it })
+
+                    CategoryDropdown(
+                        selected = forcedCategoryForOutfitSlot ?: selectedCategory,
+                        enabled = forcedCategoryForOutfitSlot == null,
+                        onSelect = { selectedCategory = it }
+                    )
+
+                    if (forcedCategoryForOutfitSlot != null) {
+                        Text(
+                            text = "Category is locked to this outfit slot.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.Gray,
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
+                    }
                 }
             }
         }
@@ -349,15 +397,29 @@ private suspend fun loadBitmapFromClothingItem(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CategoryDropdown(selected: String, onSelect: (String) -> Unit) {
+fun CategoryDropdown(
+    selected: String,
+    enabled: Boolean = true,
+    onSelect: (String) -> Unit
+) {
     var expanded by remember { mutableStateOf(false) }
-    val categories = ClothingItemCategory.entries.filter { it != ClothingItemCategory.NULL }.map { it.name }
+    val categories = ClothingItemCategory.entries
+        .filter { it != ClothingItemCategory.NULL }
+        .map { it.name }
 
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded }) {
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = {
+            if (enabled) {
+                expanded = !expanded
+            }
+        }
+    ) {
         OutlinedTextField(
             value = selected,
             onValueChange = {},
             readOnly = true,
+            enabled = enabled,
             trailingIcon = { Icon(Icons.Default.KeyboardArrowDown, null) },
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.menuAnchor().fillMaxWidth(),
@@ -366,14 +428,25 @@ fun CategoryDropdown(selected: String, onSelect: (String) -> Unit) {
                 focusedBorderColor = Color(0xFF4F46E5)
             )
         )
-        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            categories.forEach {
-                DropdownMenuItem(text = { Text(it) }, onClick = { onSelect(it); expanded = false })
+
+        if (enabled) {
+            ExposedDropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false }
+            ) {
+                categories.forEach {
+                    DropdownMenuItem(
+                        text = { Text(it) },
+                        onClick = {
+                            onSelect(it)
+                            expanded = false
+                        }
+                    )
+                }
             }
         }
     }
 }
-
 // Normalize loaded bitmap before passing to imagecolorpicker
 private fun normalizeBitmapForPicker(source: Bitmap, maxSize: Int = 1024): Bitmap {
     val srcW = source.width.coerceAtLeast(1)
