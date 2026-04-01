@@ -130,6 +130,7 @@ class SupabasePaletteRepository(
                 if (filterBy == "User") {
                     filter {
                         eq("profile_id", profileId.toString())
+                        eq("metadata->>owner", "User")
                     }
                 } else {
                     filter {

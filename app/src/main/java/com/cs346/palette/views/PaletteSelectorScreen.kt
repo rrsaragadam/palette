@@ -1,6 +1,9 @@
 package com.cs346.palette.views
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.*
@@ -34,7 +37,13 @@ fun PaletteSelectorScreen(
     // todo : these are the same right now but we will need to add some brains
     val (yourPalettes, loadMoreYourPalettes) = rememberPagedItemsSuspend(4) { offset, size ->
         palettesRepo
-            .getRange(offset, size, null, null)
+            .getRange(offset, size, null, "User")
+            .map { it.toCarouselItem(context) }
+    }
+
+    val (ourPalettes, loadMoreOurPalettes) = rememberPagedItemsSuspend(4) { offset, size ->
+        palettesRepo
+            .getRange(offset, size, null, "Palette")
             .map { it.toCarouselItem(context) }
     }
 
@@ -44,21 +53,48 @@ fun PaletteSelectorScreen(
         onSave = {},
         saveText = "",
         content = {
-            // Single palette carousel only
-            PaletteCarouselSection(
-                "",
-                yourPalettes.value,
-                onLoadMore = loadMoreYourPalettes,
-                onItemClick = { item ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    PaletteCarouselSection(
+                        "Your Palettes",
+                        yourPalettes.value,
+                        onLoadMore = loadMoreYourPalettes,
+                        onItemClick = { item ->
 
-                    // Return the selected palette's uuid to the previous page, the creator_page
-                    navController.previousBackStackEntry
-                        ?.savedStateHandle
-                        ?.set("selected_palette_uuid", item.uuid)
+                            // Return the selected palette's uuid to the previous page, the creator_page
+                            navController.previousBackStackEntry
+                                ?.savedStateHandle
+                                ?.set("selected_palette_uuid", item.uuid)
 
-                    navController.popBackStack()
+                            navController.popBackStack()
+                        }
+                    )
+
+                    PaletteCarouselSection(
+                        "Our Palettes",
+                        ourPalettes.value,
+                        onLoadMore = loadMoreOurPalettes,
+                        onItemClick = { item ->
+
+                            // Return the selected palette's uuid to the previous page, the creator_page
+                            navController.previousBackStackEntry
+                                ?.savedStateHandle
+                                ?.set("selected_palette_uuid", item.uuid)
+
+                            navController.popBackStack()
+                        }
+                    )
                 }
-            )
+            }
         }
     )
 }
