@@ -14,6 +14,7 @@ import java.util.UUID
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import io.github.jan.supabase.postgrest.query.Order
 
 @Serializable
 private data class OutfitRow(
@@ -243,47 +244,53 @@ class SupabaseOutfitRepository(
     override suspend fun getRange(
         start: Int,
         size: Int,
-        sortBy: OutfitRepository.SortableAttribute?,
-        ascending: Boolean
+        sortBy: String?,
+        filterBy: String?
     ): List<Outfit> {
+        if (size <= 0) return emptyList()
+
         return try {
             ensureStartupSeedIfNeeded()
+
+            val normalizedSort = sortBy?.trim()?.lowercase()
+            val normalizedFilter = filterBy?.trim()?.lowercase()
+
+            val orderColumn = when (normalizedSort) {
+                "tags", "tags_asc", "tags_desc" -> "tags"
+                "updated_at", "updated_at_asc", "updated_at_desc", null -> "updated_at"
+                else -> "updated_at"
+            }
+
+            val orderDirection = when (normalizedSort) {
+                "updated_at_asc", "tags_asc" -> Order.ASCENDING
+                "updated_at_desc", "tags_desc", "updated_at", "tags", null -> Order.DESCENDING
+                else -> Order.DESCENDING
+            }
 
             val rows = supabase
                 .from("outfits")
                 .select {
+                    range(start.toLong()..(start + size - 1).toLong())
+                    order(orderColumn, orderDirection)
+
                     filter {
                         eq("profile_id", profileId.toString())
+
+                        when (normalizedFilter) {
+                            "favourite", "favorite" -> eq("is_favourite", true)
+                            "public" -> eq("is_public", true)
+                        }
                     }
                 }
                 .decodeList<OutfitRow>()
 
-            val sortedRows = when (sortBy) {
-                OutfitRepository.SortableAttribute.META_NAME -> {
-                    rows.sortedBy { it.metadata["name"] ?: "" }
-                        .let { if (ascending) it else it.reversed() }
-                }
-                OutfitRepository.SortableAttribute.META_OCCASION -> {
-                    rows.sortedBy { it.metadata["occasion"] ?: "" }
-                        .let { if (ascending) it else it.reversed() }
-                }
-                null -> {
-                    rows.sortedByDescending { row ->
-                        row.updatedAt ?: ""
-                    }
-                }
+            coroutineScope {
+                rows.map { row ->
+                    async { mapRowToOutfit(row) }
+                }.awaitAll()
             }
-
-            val pagedRows = sortedRows.drop(start).take(size)
-
-            val result = mutableListOf<Outfit>()
-            for (row in pagedRows) {
-                result += mapRowToOutfit(row)
-            }
-            result
         } catch (e: Exception) {
             throw e
-
         }
     }
 

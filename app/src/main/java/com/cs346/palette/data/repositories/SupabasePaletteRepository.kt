@@ -9,11 +9,17 @@ import com.cs346.palette.domain.Palettes
 import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.from
+import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.postgrest.query.filter.FilterOperator
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /**
  * Supabase-backed implementation of PaletteRepository.
@@ -165,11 +171,72 @@ class SupabasePaletteRepository(
 
         val componentsByPalette = componentRows.groupBy { it.paletteId }
 
-        val palettes = paletteRows.map { paletteRow ->
+        return paletteRows.map { paletteRow ->
             paletteRow.toDomain(componentsByPalette[paletteRow.id].orEmpty())
         }
+    }
 
-        return palettes
+    override suspend fun getRangeByTargetColors(
+        start: Int,
+        size: Int,
+        targetColors: List<Long>,
+        threshold_palette_component: Int,
+        filterBy: String?
+    ): List<Palette> {
+        val normalizedTargetColors = targetColors.distinct()
+
+        if (normalizedTargetColors.isEmpty() || filterBy != "User" || profileId == null) {
+            return getRange(start, size, null, filterBy)
+        }
+
+        val params = buildJsonObject {
+            put("p_profile_id", profileId.toString())
+            put("p_threshold", threshold_palette_component)
+            put("p_limit", size)
+            put("p_offset", start)
+
+            put(
+                "p_target_colors",
+                buildJsonArray {
+                    normalizedTargetColors.forEach { color ->
+                        val (r, g, b) = rgbFromArgbLong(color)
+                        add(
+                            buildJsonArray {
+                                add(r)
+                                add(g)
+                                add(b)
+                            }
+                        )
+                    }
+                }
+            )
+        }
+
+        val paletteRows = supabase.postgrest.rpc(
+            function = "search_palettes_by_target_colors",
+            parameters = params
+        ).decodeList<Palettes>()
+            .distinctBy { it.id }
+
+        if (paletteRows.isEmpty()) return emptyList()
+
+        val paletteIds = paletteRows.map { it.id }
+
+        val componentRows = supabase
+            .from("palette_components")
+            .select {
+                filter {
+                    isIn("palette_id", paletteIds.map { it.toString() })
+                }
+            }
+            .decodeList<PaletteComponents>()
+            .distinctBy { it.id }
+
+        val componentsByPalette = componentRows.groupBy { it.paletteId }
+
+        return paletteRows.map { paletteRow ->
+            paletteRow.toDomain(componentsByPalette[paletteRow.id].orEmpty())
+        }
     }
 
     override suspend fun getPalette(uuid: UUID): Palette? {
@@ -178,7 +245,11 @@ class SupabasePaletteRepository(
             .select {
                 filter {
                     eq("id", uuid.toString())
-                    eq("profile_id", profileId.toString())
+
+                    or {
+                        eq("profile_id", profileId.toString())
+                        eq("metadata->>owner", "Palette")
+                    }
                 }
             }
             .decodeSingleOrNull<Palettes>()
@@ -361,6 +432,14 @@ class SupabasePaletteRepository(
     private fun colorLongToHex(color: Long): String {
         val argb = color and 0xFFFFFFFFL
         return "#%08X".format(argb)
+    }
+
+    private fun rgbFromArgbLong(color: Long): Triple<Int, Int, Int> {
+        val argb = color.toInt()
+        val r = (argb shr 16) and 0xFF
+        val g = (argb shr 8) and 0xFF
+        val b = argb and 0xFF
+        return Triple(r, g, b)
     }
 }
 
