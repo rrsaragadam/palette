@@ -219,10 +219,10 @@ fun WardrobeCreatorScreen(
 
     val canSave =
         selectedTags.isNotEmpty() &&
-                headImage != null ||
-                bodyImage != null ||
-                lowerImage != null ||
-                shoesImage != null &&
+                (headImage != null &&
+                        bodyImage != null &&
+                        lowerImage != null &&
+                        shoesImage != null) &&
                 selectedPaletteName != "Palette Not Selected"
 
     LaunchedEffect(selectedUuid) {

@@ -11,6 +11,7 @@ import io.github.jan.supabase.postgrest.Postgrest
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.postgrest.query.filter.FilterOperator
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -135,6 +136,7 @@ class SupabasePaletteRepository(
                 if (filterBy == "User") {
                     filter {
                         eq("profile_id", profileId.toString())
+                        eq("metadata->>owner", "User")
                     }
                 } else {
                     filter {
@@ -243,7 +245,11 @@ class SupabasePaletteRepository(
             .select {
                 filter {
                     eq("id", uuid.toString())
-                    eq("profile_id", profileId.toString())
+
+                    or {
+                        eq("profile_id", profileId.toString())
+                        eq("metadata->>owner", "Palette")
+                    }
                 }
             }
             .decodeSingleOrNull<Palettes>()
