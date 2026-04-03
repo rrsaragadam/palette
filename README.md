@@ -1,5 +1,7 @@
 # cs346_mywardrobe
 
+# Description
+
 Palette
 An app to collate your personal clothing wardrobe for easy access.
 
@@ -11,9 +13,18 @@ We are a 4 person team
     Gian Pineda gpineda@uwaterloo.ca
     Sam Yao s2yao@uwaterloo.ca
 
-Our [team contract]( https://git.uwaterloo.ca/rsaragad1/cs346_mywardrobe/-/wikis/uploads/6957387753797c4b28a58c4c433b2e0b/Team_Contract__LAB102-5.pdf ) includes details on how we will work together.
+# Project Information
 
-Can access our [Project Proposal](https://git.uwaterloo.ca/rsaragad1/cs346_mywardrobe/-/wikis/Project-Proposal) for further details on the application like demographics and usage.
+[team contract]( https://git.uwaterloo.ca/rsaragad1/cs346_mywardrobe/-/wikis/uploads/6957387753797c4b28a58c4c433b2e0b/Team_Contract__LAB102-5.pdf )
 
-# UML Diagram
-![alt text](image.png)
+[Project Proposal](https://git.uwaterloo.ca/rsaragad1/cs346_mywardrobe/-/wikis/Project-Proposal)
+
+[Meeting Minutes](https://git.uwaterloo.ca/rsaragad1/cs346_mywardrobe/-/wikis/Notes)
+
+[Team Reflections](https://git.uwaterloo.ca/rsaragad1/cs346_mywardrobe/-/wikis/Team-Reflections)
+
+# User Guide
+
+# Design Document
+
+![ERD Diagram](image.png)
