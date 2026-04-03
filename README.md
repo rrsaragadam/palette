@@ -15,7 +15,7 @@ We are a 4 person team
 
 
 ## Screenshot
-![Home Page Logo](https://git.uwaterloo.ca/rsaragad1/cs346_mywardrobe/-/blob/7e4f3695b63013cb97140c2d6cb173ca68d13336/Screenshot_20260403_122124.png)
+![Home Page Logo](https://git.uwaterloo.ca/rsaragad1/cs346_mywardrobe/-/raw/main/Screenshot_20260403_122124.png)
 
 ## Video:
 https://youtube.com/shorts/Ow91h5_A-Oo?feature=share
