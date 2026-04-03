@@ -13,6 +13,22 @@ We are a 4 person team
     Gian Pineda gpineda@uwaterloo.ca
     Sam Yao s2yao@uwaterloo.ca
 
+
+## Screenshot
+![Home Page Logo](https://git.uwaterloo.ca/rsaragad1/cs346_mywardrobe/-/blob/7e4f3695b63013cb97140c2d6cb173ca68d13336/Screenshot_20260403_122124.png)
+
+## Video:
+https://youtube.com/shorts/Ow91h5_A-Oo?feature=share
+
+## Acknowledgements: 
+Compressor: https://github.com/zetbaitsu/compressor
+ColorPicker: https://github.com/skydoves/colorpicker-compose
+
+## Releases: 
+
+
+
+
 # Project Information
 
 [team contract]( https://git.uwaterloo.ca/rsaragad1/cs346_mywardrobe/-/wikis/uploads/6957387753797c4b28a58c4c433b2e0b/Team_Contract__LAB102-5.pdf )
