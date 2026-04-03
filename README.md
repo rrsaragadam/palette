@@ -21,14 +21,11 @@ We are a 4 person team
 https://youtube.com/shorts/Ow91h5_A-Oo?feature=share
 
 ## Acknowledgements: 
-Compressor: https://github.com/zetbaitsu/compressor
-ColorPicker: https://github.com/skydoves/colorpicker-compose
+- Compressor: https://github.com/zetbaitsu/compressor
+- ColorPicker: https://github.com/skydoves/colorpicker-compose
 
 ## Releases: 
 Version 1.0.0 Release: https://git.uwaterloo.ca/rsaragad1/cs346_mywardrobe/-/wikis/Releases/1.0.0
-
-
-
 
 # Project Information
 
