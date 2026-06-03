@@ -30,8 +30,8 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        val url = "https://stpgnbjxsxglnrsmfdwb.supabase.co"
-        val key = "sb_publishable_gVr6dswSYZgFJYqCpqt4qg_zGPgBR0b"
+        val url = localProperties.getProperty("SUPABASE_URL") ?: "placeholder"
+        val key = localProperties.getProperty("SUPABASE_KEY") ?: "placeholder"
 
         buildConfigField("String", "SUPABASE_URL", "\"$url\"")
         buildConfigField("String", "SUPABASE_KEY", "\"$key\"")
